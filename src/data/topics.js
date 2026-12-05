@@ -1,0 +1,138 @@
+export const SECTIONS = [
+  {
+    id: 'linear-algebra',
+    number: 1,
+    title: "1-bo'lim: Chiziqli algebra",
+    shortTitle: 'Chiziqli algebra',
+    description:
+      "Matritsalar, determinantlar, chiziqli tenglamalar sistemalari, vektor fazolari va chiziqli operatorlarning vizual hamda nazariy asoslari.",
+    accent: 'indigo',
+  },
+  {
+    id: 'differential-equations',
+    number: 2,
+    title: "2-bo'lim: Differensial tenglamalar",
+    shortTitle: 'Differensial tenglamalar',
+    description:
+      "Birinchi va yuqori tartibli oddiy differensial tenglamalar, ularni yechish usullari hamda differensial tenglamalar sistemalari.",
+    accent: 'emerald',
+  },
+];
+
+export const TOPIC_STATUS = {
+  READY: 'ready',
+  COMING_SOON: 'coming_soon',
+};
+
+export const TOPICS = [
+  // 1-bo'lim: Chiziqli algebra (1–8)
+  {
+    id: 1,
+    sectionId: 'linear-algebra',
+    title: 'Matritsalar nazariyasi',
+    shortDesc: "Matritsa turlari, qo'shish, songa ko'paytirish, ko'paytirish va transponirlash.",
+    status: TOPIC_STATUS.READY,
+  },
+  {
+    id: 2,
+    sectionId: 'linear-algebra',
+    title: 'Determinantlar nazariyasi (Laplas teoremasi)',
+    shortDesc: "2- va 3-tartibli determinantlar, minor, algebraik to'ldiruvchi va Laplas yoyilmasi.",
+    status: TOPIC_STATUS.READY,
+  },
+  {
+    id: 3,
+    sectionId: 'linear-algebra',
+    title: 'Matritsa rangi va teskari matritsa',
+    shortDesc: "Elementar almashtirishlar, Gauss usuli bilan rang topish va teskari matritsa qurish.",
+    status: TOPIC_STATUS.READY,
+  },
+  {
+    id: 4,
+    sectionId: 'linear-algebra',
+    title: 'Chiziqli algebraik tenglamalar sistemasi',
+    shortDesc: "Kramer qoidasi, matritsa usuli, Gauss usuli va Kroneker-Kapelli teoremasi.",
+    status: TOPIC_STATUS.READY,
+  },
+  {
+    id: 5,
+    sectionId: 'linear-algebra',
+    title: 'Bir jinsli chiziqli tenglamalar sistemasi',
+    shortDesc: "Trivial va notrivial yechimlar, fundamental yechimlar sistemasi (FYS).",
+    status: TOPIC_STATUS.READY,
+  },
+  {
+    id: 6,
+    sectionId: 'linear-algebra',
+    title: 'Vektorlar nazariyasi elementlari',
+    shortDesc: "Vektorlar ustida amallar, skalyar, vektor va aralash ko'paytmalar geometriyasi.",
+    status: TOPIC_STATUS.READY,
+  },
+  {
+    id: 7,
+    sectionId: 'linear-algebra',
+    title: 'Chiziqli fazo. Yevklid fazosi',
+    shortDesc: "Bazis, o'lcham, koordinatalar, ortogonallik va Gram-Shmidt ortogonallashtirish jarayoni.",
+    status: TOPIC_STATUS.READY,
+  },
+  {
+    id: 8,
+    sectionId: 'linear-algebra',
+    title: 'Chiziqli operatorlar va ularning xossalari',
+    shortDesc: "Operator matritsasi, xos qiymatlar, xos vektorlar va diagonalizatsiya.",
+    status: TOPIC_STATUS.READY,
+  },
+
+  // 2-bo'lim: Differensial tenglamalar (9–15)
+  {
+    id: 9,
+    sectionId: 'differential-equations',
+    title: 'Differensial tenglamalar nazariyasiga kirish',
+    shortDesc: "Asosiy tushunchalar, tartib, umumiy va xususiy yechimlar, Koshi masalasi va izoklinlar.",
+    status: TOPIC_STATUS.READY,
+  },
+  {
+    id: 10,
+    sectionId: 'differential-equations',
+    title: "O'zgaruvchilari ajralgan va bir jinsli 1-tartibli tenglamalar",
+    shortDesc: "O'zgaruvchilarni ajratish usuli, bir jinsli funksiyalar va y = u·x almashtirish.",
+    status: TOPIC_STATUS.READY,
+  },
+  {
+    id: 11,
+    sectionId: 'differential-equations',
+    title: 'Birinchi tartibli chiziqli va Bernulli tenglamalari',
+    shortDesc: "Bernulli usuli (y = u·v), variatsiya usuli va chiziqli tenglamalarga keltirish.",
+    status: TOPIC_STATUS.READY,
+  },
+  {
+    id: 12,
+    sectionId: 'differential-equations',
+    title: 'Ikkinchi tartibli differensial tenglamalar',
+    shortDesc: "Tartibni pasaytirish, o'zgarmas koeffitsiyentli bir jinsli va bir jinsli bo'lmagan tenglamalar.",
+    status: TOPIC_STATUS.READY,
+  },
+  {
+    id: 13,
+    sectionId: 'differential-equations',
+    title: "To'la differensialli tenglamalar",
+    shortDesc: "To'la differensial sharti (∂P/∂y = ∂Q/∂x) va integrallovchi ko'paytuvchi usuli.",
+    status: TOPIC_STATUS.READY,
+  },
+  {
+    id: 14,
+    sectionId: 'differential-equations',
+    title: 'Hosilaga nisbatan yechilmagan tenglamalar',
+    shortDesc: "Parametr kiritish usuli, Lagranj va Klero tenglamalari, maxsus yechimlar.",
+    status: TOPIC_STATUS.READY,
+  },
+  {
+    id: 15,
+    sectionId: 'differential-equations',
+    title: 'Oddiy differensial tenglamalar sistemasi',
+    shortDesc: "Normal sistema, eliminatsiya usuli, xos qiymatlar orqali yechish va faza portreti.",
+    status: TOPIC_STATUS.READY,
+  },
+];
+
+export const getTopicById = (id) => TOPICS.find((topic) => topic.id === id);
