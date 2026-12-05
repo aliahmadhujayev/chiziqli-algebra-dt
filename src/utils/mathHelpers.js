@@ -103,6 +103,56 @@ export function minorMatrix(matrix, skipRow, skipCol) {
     .map((row) => row.filter((_, c) => c !== skipCol));
 }
 
+/**
+ * Istalgan N x N matritsa determinantini hisoblash (eng ko'p nol bor qator/ustun bo'yicha Laplas)
+ */
+export function detN(matrix) {
+  const n = matrix.length;
+  if (n === 0) return 0;
+  if (n === 1) return matrix[0][0];
+  if (n === 2) return det2(matrix);
+  if (n === 3) return det3(matrix);
+
+  const best = findBestLaplaceLine(matrix);
+  let sum = 0;
+  for (let i = 0; i < n; i += 1) {
+    const r = best.type === 'row' ? best.index : i;
+    const c = best.type === 'row' ? i : best.index;
+    const val = matrix[r][c];
+    if (Math.abs(val) < 1e-12) continue;
+    const sign = (r + c) % 2 === 0 ? 1 : -1;
+    sum += sign * val * detN(minorMatrix(matrix, r, c));
+  }
+  return sum;
+}
+
+/**
+ * Eng ko'p nol (0) qatnashgan satr yoki ustunni topish
+ */
+export function findBestLaplaceLine(matrix) {
+  const n = matrix.length;
+  let best = { type: 'row', index: 0, zeros: -1 };
+
+  for (let r = 0; r < n; r += 1) {
+    const zeros = matrix[r].filter((v) => Math.abs(v) < 1e-12).length;
+    if (zeros > best.zeros) {
+      best = { type: 'row', index: r, zeros };
+    }
+  }
+
+  for (let c = 0; c < n; c += 1) {
+    let zeros = 0;
+    for (let r = 0; r < n; r += 1) {
+      if (Math.abs(matrix[r][c]) < 1e-12) zeros += 1;
+    }
+    if (zeros > best.zeros) {
+      best = { type: 'col', index: c, zeros };
+    }
+  }
+
+  return best;
+}
+
 export function multiplyMatrices(A, B) {
   const rowsA = A.length;
   const colsA = A[0].length;

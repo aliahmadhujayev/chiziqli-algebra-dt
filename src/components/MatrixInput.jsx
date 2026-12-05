@@ -24,7 +24,7 @@ export default function MatrixInput({
           {label}
         </span>
       )}
-      <div className={`bg-white dark:bg-slate-900 ${borderClass}`}>
+      <div className={`max-w-full overflow-x-auto bg-white dark:bg-slate-900 ${borderClass}`}>
         <div className="grid gap-1.5">
           {matrix.map((row, rIdx) => (
             <div key={rIdx} className="flex items-center gap-1.5">
@@ -35,7 +35,7 @@ export default function MatrixInput({
                   step="any"
                   value={cell}
                   onChange={(e) => handleCellChange(rIdx, cIdx, e.target.value)}
-                  className="w-14 rounded-lg border border-slate-300 bg-slate-50 px-1.5 py-1.5 text-center font-mono text-sm font-bold text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:border-slate-700 dark:bg-slate-800 dark:text-white sm:w-16 sm:text-base"
+                  className="w-12 rounded-lg border border-slate-300 bg-slate-50 px-1 py-1.5 text-center font-mono text-sm font-bold text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:border-slate-700 dark:bg-slate-800 dark:text-white sm:w-14 sm:text-base"
                   aria-label={`${label || 'Matritsa'} [${rIdx + 1}, ${cIdx + 1}]`}
                 />
               ))}
