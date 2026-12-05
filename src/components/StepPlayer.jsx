@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
+import { RichMath } from './MathTex';
 
 export default function StepPlayer({ steps, title = 'Bosqichma-bosqich vizual yechim' }) {
   const [stepIdx, setStepIdx] = useState(0);
@@ -17,7 +18,7 @@ export default function StepPlayer({ steps, title = 'Bosqichma-bosqich vizual ye
             {title}
           </h3>
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            {safeIdx + 1}-qadam / {steps.length}: {current.title}
+            {safeIdx + 1}-qadam / {steps.length}: <RichMath text={current.title} />
           </p>
         </div>
 
@@ -70,7 +71,7 @@ export default function StepPlayer({ steps, title = 'Bosqichma-bosqich vizual ye
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
             }`}
           >
-            {idx + 1}. {s.shortTitle || s.title}
+            {idx + 1}. <RichMath text={s.shortTitle || s.title} />
           </button>
         ))}
       </div>
@@ -78,11 +79,11 @@ export default function StepPlayer({ steps, title = 'Bosqichma-bosqich vizual ye
       {/* Qadam mazmuni */}
       <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/40 sm:p-6">
         <h4 className="text-base font-extrabold text-slate-900 dark:text-white sm:text-lg">
-          {current.title}
+          <RichMath text={current.title} />
         </h4>
         {current.description && (
           <p className="mt-1.5 text-sm leading-relaxed text-slate-700 dark:text-slate-300 sm:text-base">
-            {current.description}
+            <RichMath text={current.description} />
           </p>
         )}
         <div className="mt-4">{current.render ? current.render() : current.content}</div>

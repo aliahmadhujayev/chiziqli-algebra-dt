@@ -2,48 +2,44 @@ import { useState } from 'react';
 import TopicLayout from '../components/TopicLayout';
 import { getTopicById } from '../data/topics';
 import { FormulaCard, MatrixView, SectionTitle, TipBox } from '../components/MathBlock';
+import { MathTex, RichMath } from '../components/MathTex';
 import StepPlayer from '../components/StepPlayer';
 import MiniQuiz from '../components/MiniQuiz';
 import MatrixInput, { normalizeMatrix } from '../components/MatrixInput';
 import { TeachingSteps, AiAskPills } from '../components/AiTutorBox';
-import { det2, det3, fmtNum, minorMatrix } from '../utils/mathHelpers';
+import { det2, det3, fmtNum, matrixToLatex, minorMatrix } from '../utils/mathHelpers';
 
 function Explanation() {
   return (
     <div className="space-y-6">
       <SectionTitle>Determinant nima?</SectionTitle>
       <p className="leading-relaxed text-slate-700 dark:text-slate-300">
-        <strong>Determinant</strong> (<code>det(A)</code> yoki <code>|A|</code>) — faqat{' '}
-        <strong>kvadrat matritsa</strong> uchun aniqlanadigan yagona son. Geometrik jihatdan, 2×2
-        determinant vektorlar hosil qilgan parallelogramm yuzasini (ishora bilan), 3×3 determinant esa
-        parallelepiped hajmini bildiradi.
+        <RichMath text="Determinant ($\det(A)$ yoki $|A|$) — faqat kvadrat matritsa uchun aniqlanadigan yagona son. Geometrik jihatdan, $2 \times 2$ determinant vektorlar hosil qilgan parallelogramm yuzasini, $3 \times 3$ determinant esa parallelepiped hajmini bildiradi." />
       </p>
 
       <div className="grid gap-4 md:grid-cols-2">
         <FormulaCard
           title="2-tartibli determinant"
-          formula="|a  b; c  d| = a·d − b·c"
+          tex="\begin{vmatrix} a & b \\ c & d \end{vmatrix} = a \cdot d - b \cdot c"
           note="Asosiy diagonal ko'paytmasidan yordamchi diagonal ko'paytmasi ayiriladi."
         />
         <FormulaCard
           title="Algebraik to'ldiruvchi"
-          formula="Aᵢⱼ = (−1)ⁱ⁺ʲ · Mᵢⱼ"
-          note="Mᵢⱼ — i-satr va j-ustunni o'chirishdan qoladigan kichik determinant (minor)."
+          tex="A_{ij} = (-1)^{i+j} \cdot M_{ij}"
+          note="$M_{ij}$ — $i$-satr va $j$-ustunni o'chirishdan qoladigan minor."
           accent="emerald"
         />
       </div>
 
       <FormulaCard
-        title="Laplas teoremasi (satr bo'yicha yoyish)"
-        formula="det(A) = aᵢ₁·Aᵢ₁ + aᵢ₂·Aᵢ₂ + ... + aᵢₙ·Aᵢₙ"
-        note="Istalgan satr (yoki ustun) elementlarini o'zining algebraik to'ldiruvchilariga ko'paytirib qo'shish determinantni beradi. Nollar ko'p bo'lgan satrni tanlash hisobni osonlashtiradi!"
+        title="Laplas teoremasi ($i$-satr bo'yicha yoyish)"
+        tex="\det(A) = \sum_{j=1}^{n} a_{ij} A_{ij} = a_{i1}A_{i1} + a_{i2}A_{i2} + \dots + a_{in}A_{in}"
+        note="Nollar ko'p bo'lgan satr yoki ustunni tanlash hisoblashni osonlashtiradi!"
         accent="amber"
       />
 
       <TipBox title="Determinant nolga teng bo'ladigan holatlar">
-        Agar matritsaning biror satri (ustuni) to&apos;liq nollardan iborat bo&apos;lsa, yoki ikki
-        satr bir xil yoxud o&apos;zaro proporsional bo&apos;lsa, <strong>det(A) = 0</strong>{' '}
-        bo&apos;ladi.
+        <RichMath text="Agar matritsaning biror satri (ustuni) to'liq nollardan iborat bo'lsa, yoki ikki satr bir xil yoxud proporsional bo'lsa, $\det(A) = 0$ bo'ladi." />
       </TipBox>
     </div>
   );
@@ -60,55 +56,57 @@ const VISUAL_STEPS = [
     shortTitle: '1-satrni tanlash',
     title: '1-qadam: 1-satr bo‘yicha Laplas yoyilmasi',
     description:
-      'det(A) = a₁₁·A₁₁ + a₁₂·A₁₂ + a₁₃·A₁₃ formulasini qo‘llaymiz. 1-satr elementlari: 2, 1, 3.',
+      '$\\det(A) = a_{11}A_{11} + a_{12}A_{12} + a_{13}A_{13}$ formulasini qo‘llaymiz. 1-satr elementlari: $2, 1, 3$.',
     render: () => (
       <div className="flex flex-col items-center gap-4">
-        <MatrixView label="Matritsa A" matrix={demoM} brackets="bars" highlightRow={0} />
-        <p className="font-mono text-base font-bold text-indigo-700 dark:text-indigo-300">
-          det(A) = 2·(+M₁₁) + 1·(−M₁₂) + 3·(+M₁₃)
-        </p>
+        <MatrixView label="$A$" matrix={demoM} brackets="bars" highlightRow={0} />
+        <MathTex
+          math="\det(A) = 2\cdot(+M_{11}) + 1\cdot(-M_{12}) + 3\cdot(+M_{13})"
+          block
+        />
       </div>
     ),
   },
   {
-    shortTitle: 'A₁₁ ni topish',
-    title: '2-qadam: a₁₁ = 2 uchun minor M₁₁ va to‘ldiruvchi A₁₁',
+    shortTitle: '$A_{11}$ ni topish',
+    title: '2-qadam: $a_{11} = 2$ uchun minor $M_{11}$ va $A_{11}$',
     description:
-      '1-satr va 1-ustunni o‘chiramiz. Qolgan 2×2 minor: M₁₁ = 4·1 − (−1)·2 = 6. Ishora (−1)¹⁺¹ = +1 ⇒ A₁₁ = +6.',
+      '1-satr va 1-ustunni o‘chiramiz: $M_{11} = 4\\cdot 1 - (-1)\\cdot 2 = 6$. Ishora $(-1)^{1+1} = +1 \\implies A_{11} = +6$.',
     render: () => (
       <div className="flex flex-wrap items-center justify-center gap-6">
         <MatrixView matrix={demoM} brackets="bars" highlightRow={0} highlightCol={0} />
-        <span className="text-xl font-bold">⇒</span>
-        <MatrixView label="M₁₁ = 6" matrix={minorMatrix(demoM, 0, 0)} brackets="bars" />
+        <MathTex math="\implies" />
+        <MatrixView label="$M_{11} = 6$" matrix={minorMatrix(demoM, 0, 0)} brackets="bars" />
       </div>
     ),
   },
   {
-    shortTitle: 'A₁₂ ni topish',
-    title: '3-qadam: a₁₂ = 1 uchun minor M₁₂ va to‘ldiruvchi A₁₂',
+    shortTitle: '$A_{12}$ ni topish',
+    title: '3-qadam: $a_{12} = 1$ uchun minor $M_{12}$ va $A_{12}$',
     description:
-      '1-satr va 2-ustunni o‘chiramiz: M₁₂ = 0·1 − (−1)·5 = 5. Ishora (−1)¹⁺² = −1 ⇒ A₁₂ = −5.',
+      '1-satr va 2-ustunni o‘chiramiz: $M_{12} = 0\\cdot 1 - (-1)\\cdot 5 = 5$. Ishora $(-1)^{1+2} = -1 \\implies A_{12} = -5$.',
     render: () => (
       <div className="flex flex-wrap items-center justify-center gap-6">
         <MatrixView matrix={demoM} brackets="bars" highlightRow={0} highlightCol={1} />
-        <span className="text-xl font-bold">⇒</span>
-        <MatrixView label="M₁₂ = 5" matrix={minorMatrix(demoM, 0, 1)} brackets="bars" />
+        <MathTex math="\implies" />
+        <MatrixView label="$M_{12} = 5$" matrix={minorMatrix(demoM, 0, 1)} brackets="bars" />
       </div>
     ),
   },
   {
     shortTitle: 'Yakuniy yig‘indi',
-    title: '4-qadam: A₁₃ va yakuniy determinant',
+    title: '4-qadam: $A_{13}$ va yakuniy determinant',
     description:
-      'M₁₃ = 0·2 − 4·5 = −20, A₁₃ = +M₁₃ = −20. Jami: det(A) = 2·6 + 1·(−5) + 3·(−20) = 12 − 5 − 60 = −53.',
+      '$M_{13} = 0\\cdot 2 - 4\\cdot 5 = -20$, $A_{13} = -20$. Umumiy natija hisoblanadi:',
     render: () => (
       <div className="space-y-3 text-center">
         <div className="flex justify-center">
-          <MatrixView label="M₁₃ = −20" matrix={minorMatrix(demoM, 0, 2)} brackets="bars" />
+          <MatrixView label="$M_{13} = -20$" matrix={minorMatrix(demoM, 0, 2)} brackets="bars" />
         </div>
-        <p className="font-mono text-lg font-extrabold text-emerald-700 dark:text-emerald-300">
-          det(A) = 2·6 − 1·5 + 3·(−20) = −53
-        </p>
+        <MathTex
+          math="\det(A) = 2\cdot 6 + 1\cdot(-5) + 3\cdot(-20) = 12 - 5 - 60 = -53"
+          block
+        />
       </div>
     ),
   },
@@ -116,16 +114,16 @@ const VISUAL_STEPS = [
 
 const QUIZ_QUESTIONS = [
   {
-    question: '|3  5; 2  4| 2-tartibli determinant qiymatini toping.',
-    options: ['2', '22', '-2', '10'],
+    question: '$\\begin{vmatrix} 3 & 5 \\\\ 2 & 4 \\end{vmatrix}$ 2-tartibli determinant qiymatini toping.',
+    options: ['$2$', '$22$', '$-2$', '$10$'],
     correctIndex: 0,
-    explanation: '3·4 − 5·2 = 12 − 10 = 2.',
+    explanation: '$3\\cdot 4 - 5\\cdot 2 = 12 - 10 = 2$.',
   },
   {
-    question: 'a₂₃ elementning algebraik to‘ldiruvchisi A₂₃ qanday ishora bilan olinadi?',
-    options: ['Musbat (+)', 'Manfiy (−)', 'Nol (0)', 'Elementning o‘ziga bog‘liq'],
+    question: '$a_{23}$ elementning algebraik to‘ldiruvchisi $A_{23}$ qanday ishora bilan olinadi?',
+    options: ['Musbat ($+$)', 'Manfiy ($-$)', 'Nol ($0$)', 'Elementning o‘ziga bog‘liq'],
     correctIndex: 1,
-    explanation: '(-1)^(2+3) = (-1)^5 = -1, ya’ni manfiy ishora bilan: A₂₃ = -M₂₃.',
+    explanation: '$(-1)^{2+3} = (-1)^5 = -1$, ya’ni manfiy ishora bilan: $A_{23} = -M_{23}$.',
   },
   {
     question: 'Agar matritsaning ikki satri o‘zaro almashtirilsa, determinant qanday o‘zgaradi?',
@@ -177,50 +175,24 @@ function AiTutor() {
     size === 2
       ? [
           {
-            title: "Asosiy diagonal ko'paytmasini topamiz",
-            explanation: "Chap yuqoridan o'ng pastga qarab elementlarni ko'paytiramiz:",
-            math: `a₁₁ · a₂₂ = (${fmtNum(m2[0][0])}) · (${fmtNum(m2[1][1])}) = ${fmtNum(m2[0][0] * m2[1][1])}`,
-          },
-          {
-            title: "Yordamchi diagonal ko'paytmasini ayiramiz",
-            explanation: "O'ng yuqoridan chap pastga ko'paytmani topib, birinchisidan ayiramiz:",
-            math: `a₁₂ · a₂₁ = (${fmtNum(m2[0][1])}) · (${fmtNum(m2[1][0])}) = ${fmtNum(m2[0][1] * m2[1][0])}\ndet(A) = ${fmtNum(m2[0][0] * m2[1][1])} − (${fmtNum(m2[0][1] * m2[1][0])}) = ${fmtNum(detVal)}`,
+            title: "Asosiy va yordamchi diagonal ko'paytmalarini hisoblaymiz",
+            tex: `${matrixToLatex(m2, { brackets: 'vmatrix' })} = (${fmtNum(m2[0][0])})\\cdot(${fmtNum(m2[1][1])}) - (${fmtNum(m2[0][1])})\\cdot(${fmtNum(m2[1][0])}) = ${fmtNum(m2[0][0] * m2[1][1])} - (${fmtNum(m2[0][1] * m2[1][0])}) = ${fmtNum(detVal)}`,
           },
         ]
       : [
           {
-            title: `${expandRow + 1}-satr bo'yicha Laplas yoyilmasini yozamiz`,
-            explanation: `${expandRow + 1}-satr elementlari [${m3[expandRow].map((v) => fmtNum(v)).join(', ')}] ni ularning algebraik to'ldiruvchilariga ko'paytiramiz:`,
-            math: `det(A) = a${expandRow + 1}₁·A${expandRow + 1}₁ + a${expandRow + 1}₂·A${expandRow + 1}₂ + a${expandRow + 1}₃·A${expandRow + 1}₃`,
+            title: `${expandRow + 1}-satr bo'yicha Laplas yoyilmasi formulasini yozamiz`,
+            tex: `\\det(A) = a_{${expandRow + 1}1}A_{${expandRow + 1}1} + a_{${expandRow + 1}2}A_{${expandRow + 1}2} + a_{${expandRow + 1}3}A_{${expandRow + 1}3}`,
           },
           ...terms3.map((t) => ({
-            title: `Element a${expandRow + 1}${t.col + 1} = ${fmtNum(t.val)} uchun minor va to'ldiruvchi`,
-            explanation: `${expandRow + 1}-satr va ${t.col + 1}-ustunni o'chiramiz. Ishora (−1)^(${expandRow + 1}+${t.col + 1}) = ${t.sign > 0 ? '+1' : '−1'}.`,
-            content: (
-              <div className="flex flex-wrap items-center gap-4">
-                <MatrixView
-                  label={`M${expandRow + 1}${t.col + 1}`}
-                  matrix={t.minor}
-                  brackets="bars"
-                />
-                <div className="font-mono text-sm">
-                  <p>
-                    M = ({fmtNum(t.minor[0][0])})·({fmtNum(t.minor[1][1])}) − ({fmtNum(t.minor[0][1])})·({fmtNum(t.minor[1][0])}) ={' '}
-                    <strong>{fmtNum(t.mVal)}</strong>
-                  </p>
-                  <p>
-                    A<sub>{expandRow + 1}{t.col + 1}</sub> = {t.sign > 0 ? '+' : '−'}({fmtNum(t.mVal)}) ={' '}
-                    <strong>{fmtNum(t.cof)}</strong> ⇒ qo&apos;shiluvchi = {fmtNum(t.val)}·({fmtNum(t.cof)}) ={' '}
-                    <strong className="text-indigo-600 dark:text-indigo-400">{fmtNum(t.prod)}</strong>
-                  </p>
-                </div>
-              </div>
-            ),
+            title: `$a_{${expandRow + 1}${t.col + 1}} = ${fmtNum(t.val)}$ uchun minor va to'ldiruvchi`,
+            explanation: `${expandRow + 1}-satr va ${t.col + 1}-ustunni o'chiramiz. Ishora: $(-1)^{${expandRow + 1}+${t.col + 1}} = ${t.sign > 0 ? '+1' : '-1'}$.`,
+            tex: `M_{${expandRow + 1}${t.col + 1}} = ${matrixToLatex(t.minor, { brackets: 'vmatrix' })} = ${fmtNum(t.mVal)}, \\quad A_{${expandRow + 1}${t.col + 1}} = ${fmtNum(t.cof)}, \\quad a_{${expandRow + 1}${t.col + 1}}A_{${expandRow + 1}${t.col + 1}} = ${fmtNum(t.prod)}`,
           })),
           {
             isCheck: true,
             title: "Yakuniy yig'indini hisoblaymiz",
-            math: `det(A) = ${terms3.map((t) => `(${fmtNum(t.prod)})`).join(' + ')} = ${fmtNum(detVal)}`,
+            tex: `\\det(A) = ${terms3.map((t) => `(${fmtNum(t.prod)})`).join(' + ')} = ${fmtNum(detVal)}`,
           },
         ];
 
@@ -232,7 +204,7 @@ function AiTutor() {
         </h3>
         <p className="text-sm text-slate-600 dark:text-slate-400">
           O&apos;lchamni va matritsa sonlarini kiriting — har bir minor va algebraik to&apos;ldiruvchi
-          qanday topilishi ko&apos;rsatiladi.
+          matematik yozuvda ko&apos;rsatiladi.
         </p>
       </div>
 
@@ -248,7 +220,7 @@ function AiTutor() {
                 : 'border border-slate-300 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
             }`}
           >
-            {n} × {n} Determinant
+            <RichMath text={`$${n} \\times ${n}$ Determinant`} />
           </button>
         ))}
 
@@ -276,7 +248,9 @@ function AiTutor() {
         )}
         <div className="rounded-xl bg-indigo-600 px-5 py-3 text-white shadow-sm dark:bg-indigo-500">
           <p className="text-xs font-bold uppercase opacity-80">Natija</p>
-          <p className="font-mono text-2xl font-extrabold">det(A) = {fmtNum(detVal)}</p>
+          <div className="text-xl font-extrabold">
+            <MathTex math={`\\det(A) = ${fmtNum(detVal)}`} />
+          </div>
         </div>
       </div>
 
@@ -286,11 +260,11 @@ function AiTutor() {
         faqs={[
           {
             q: "Laplas teoremasida boshqa satrni tanlasam natija o'zgaradimi?",
-            a: "Yo'q! Qaysi satr yoki ustunni tanlasangiz ham determinant qiymati aynan bir xil chiqadi. Shu usul bilan o'zingizni tekshirishingiz ham mumkin.",
+            a: "Yo'q! Qaysi satr yoki ustunni tanlasangiz ham $\\det(A)$ qiymati aynan bir xil chiqadi.",
           },
           {
-            q: "Ishoralarni (+, −) qanday tez eslab qolish mumkin?",
-            a: "Shaxmat taxtasi kabi: burchakdagi a₁₁ dan '+' bilan boshlang, keyin har qadamda ishora almashadi (+ − + / − + − / + − +).",
+            q: "Ishoralarni ($+$, $-$) qanday tez eslab qolish mumkin?",
+            a: "Shaxmat taxtasi kabi: $a_{11}$ dan $+$ bilan boshlang, keyin har qadamda ishora almashadi ($+ - + / - + - / + - +$).",
           },
         ]}
       />

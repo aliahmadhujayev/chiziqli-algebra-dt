@@ -2,48 +2,43 @@ import { useState } from 'react';
 import TopicLayout from '../components/TopicLayout';
 import { getTopicById } from '../data/topics';
 import { FormulaCard, MatrixView, SectionTitle, TipBox } from '../components/MathBlock';
+import { MathTex, RichMath } from '../components/MathTex';
 import StepPlayer from '../components/StepPlayer';
 import MiniQuiz from '../components/MiniQuiz';
 import OdeGraph from '../components/OdeGraph';
 import { TeachingSteps, AiAskPills } from '../components/AiTutorBox';
-import { det2, fmtNum, rrefWithSteps, toFraction } from '../utils/mathHelpers';
+import { det2, fmtNum, matrixToLatex, rrefWithSteps, toLatexFrac } from '../utils/mathHelpers';
 
 function Explanation() {
   return (
     <div className="space-y-6">
       <SectionTitle>Chiziqli algebraik tenglamalar sistemasi (ChATS)</SectionTitle>
       <p className="leading-relaxed text-slate-700 dark:text-slate-300">
-        Matritsa ko&apos;rinishida <strong>A · X = B</strong> tarzda yoziladigan tenglamalar
-        sistemasi 3 ta holatdan biriga ega bo&apos;ladi: <strong>yagona yechim</strong>,{' '}
-        <strong>cheksiz ko&apos;p yechim</strong> yoki <strong>yechim yo&apos;q</strong>{' '}
-        (birgalikda emas).
+        <RichMath text="Matritsa ko'rinishida $A \cdot X = B$ tarzda yoziladigan tenglamalar sistemasi $3$ ta holatdan biriga ega bo'ladi: yagona yechim, cheksiz ko'p yechim yoki yechim yo'q (birgalikda emas)." />
       </p>
 
       <div className="grid gap-4 md:grid-cols-3">
         <FormulaCard
           title="1. Kramer qoidasi"
-          formula="xᵢ = Δᵢ / Δ (Δ ≠ 0)"
-          note="Faqat tenglamalar va noma'lumlar soni teng hamda Δ ≠ 0 bo'lganda ishlaydi."
+          tex="x_i = \frac{\Delta_i}{\Delta} \quad (\Delta \neq 0)"
+          note="Kvadrat sistema va $\Delta \neq 0$ bo'lganda ishlaydi."
         />
         <FormulaCard
           title="2. Matritsa usuli"
-          formula="X = A⁻¹ · B"
-          note="Teskari matritsa A⁻¹ topilib, ozod hadlar ustuniga ko'paytiriladi."
+          tex="X = A^{-1} \cdot B"
+          note="Teskari matritsa $A^{-1}$ ozod hadlar ustuniga ko'paytiriladi."
           accent="emerald"
         />
         <FormulaCard
           title="3. Gauss usuli"
-          formula="[ A | B ] → Pog'onasimon"
-          note="Har qanday m × n sistema uchun ishlaydigan eng universal usul."
+          tex="\left[ A \;\middle|\; B \right] \longrightarrow \text{Pog'onasimon}"
+          note="Har qanday $m \times n$ sistema uchun universal usul."
           accent="amber"
         />
       </div>
 
       <TipBox title="Kroneker-Kapelli teoremasi">
-        Sistema birgalikda (yechimga ega) bo&apos;lishi uchun asosiy matritsa rangi{' '}
-        <code>rank(A)</code> kengaytirilgan matritsa rangi <code>rank(A|B)</code> ga teng
-        bo&apos;lishi zarur va yetarlidir. Agar <code>rank(A) &lt; rank(A|B)</code> bo&apos;lsa —
-        yechim yo&apos;q!
+        <RichMath text="Sistema birgalikda (yechimga ega) bo'lishi uchun $\operatorname{rank}(A) = \operatorname{rank}(A \mid B)$ bo'lishi zarur va yetarlidir. Agar $\operatorname{rank}(A) < \operatorname{rank}(A \mid B)$ bo'lsa — yechim yo'q!" />
       </TipBox>
     </div>
   );
@@ -58,7 +53,7 @@ const demoGauss = rrefWithSteps(demoSys);
 const VISUAL_STEPS = [
   {
     shortTitle: 'Geometrik ma’no',
-    title: '1-qadam: 2x + y = 5 va x − y = 1 to‘g‘ri chiziqlari',
+    title: '1-qadam: $2x + y = 5$ va $x - y = 1$ to‘g‘ri chiziqlari',
     description:
       'Har bir chiziqli tenglama tekislikda bitta to‘g‘ri chiziqni beradi. Sistemaning yechimi — bu chiziqlarning kesishish nuqtasi!',
     render: () => (
@@ -94,7 +89,7 @@ const VISUAL_STEPS = [
     description: step.description,
     render: () => (
       <div className="flex justify-center">
-        <MatrixView label="[ A | B ]" matrix={step.matrix} augmentCol={2} fractionMode />
+        <MatrixView label="$[A \mid B]$" matrix={step.matrix} augmentCol={2} fractionMode />
       </div>
     ),
   })),
@@ -103,27 +98,27 @@ const VISUAL_STEPS = [
 const QUIZ_QUESTIONS = [
   {
     question: 'Kramer qoidasini qo‘llash uchun asosiy shart qaysi?',
-    options: ['Δ = 0 bo‘lishi', 'Δ ≠ 0 va kvadrat sistema bo‘lishi', 'B = 0 bo‘lishi', 'Cheksiz yechim bo‘lishi'],
+    options: ['$\\Delta = 0$ bo‘lishi', '$\\Delta \\neq 0$ va kvadrat sistema bo‘lishi', '$B = 0$ bo‘lishi', 'Cheksiz yechim bo‘lishi'],
     correctIndex: 1,
-    explanation: 'xᵢ = Δᵢ / Δ bo‘lgani uchun asosiy determinant Δ nolga teng bo‘lmasligi shart.',
+    explanation: '$x_i = \\frac{\\Delta_i}{\\Delta}$ bo‘lgani uchun asosiy determinant $\\Delta$ nolga teng bo‘lmasligi shart.',
   },
   {
-    question: 'Agar rank(A) = 2 va rank(A|B) = 3 bo‘lsa, sistema haqida nima deyish mumkin?',
+    question: 'Agar $\\operatorname{rank}(A) = 2$ va $\\operatorname{rank}(A \\mid B) = 3$ bo‘lsa, sistema haqida nima deyish mumkin?',
     options: ['Yagona yechimga ega', 'Cheksiz ko‘p yechimga ega', 'Yechimga ega emas', 'Faqat nol yechimga ega'],
     correctIndex: 2,
-    explanation: "Kroneker-Kapelli teoremasiga ko'ra rank(A) ≠ rank(A|B) bo'lsa, sistema birgalikda emas (yechimsiz).",
+    explanation: "Kroneker-Kapelli teoremasiga ko'ra $\\operatorname{rank}(A) \\neq \\operatorname{rank}(A \\mid B)$ bo'lsa, sistema yechimsiz.",
   },
   {
     question: 'Ikki noma’lumli 2 ta tenglamadan iborat sistemada to‘g‘ri chiziqlar parallel bo‘lsa:',
-    options: ['Yagona yechim bor', 'Cheksiz ko‘p yechim bor', 'Yechim yo‘q', 'Δ > 0'],
+    options: ['Yagona yechim bor', 'Cheksiz ko‘p yechim bor', 'Yechim yo‘q', '$\\Delta > 0$'],
     correctIndex: 2,
     explanation: 'Parallel (kesishmaydigan) to‘g‘ri chiziqlar umumiy nuqtaga ega emas, ya’ni yechim yo‘q.',
   },
   {
-    question: '3 ta noma’lumli sistemada rank(A) = rank(A|B) = 2 bo‘lsa nechta yechim mavjud?',
-    options: ['Yagona', 'Cheksiz ko‘p', 'Yechim yo‘q', '2 ta'],
+    question: '3 ta noma’lumli sistemada $\\operatorname{rank}(A) = \\operatorname{rank}(A \\mid B) = 2$ bo‘lsa nechta yechim mavjud?',
+    options: ['Yagona', 'Cheksiz ko‘p', 'Yechim yo‘q', '$2$ ta'],
     correctIndex: 1,
-    explanation: 'Rang noma’lumlar sonidan kichik (2 < 3) bo‘lsa, 1 ta erkin noma’lum qoladi va cheksiz ko‘p yechim chiqadi.',
+    explanation: 'Rang noma’lumlar sonidan kichik ($2 < 3$) bo‘lsa, $1$ ta erkin noma’lum qoladi va cheksiz ko‘p yechim chiqadi.',
   },
 ];
 
@@ -177,95 +172,41 @@ function AiTutor() {
 
   const teachingSteps = [
     {
-      title: '1-qadam: Asosiy determinant Δ ni hisoblaymiz',
-      explanation:
-        "Koeffitsiyentlardan 2×2 determinant tuzamiz. Agar Δ ≠ 0 bo'lsa, yagona yechim mavjud!",
-      content: (
-        <div className="flex flex-wrap items-center gap-4">
-          <MatrixView
-            label="Δ"
-            matrix={[
-              [a1, b1],
-              [a2, b2],
-            ]}
-            brackets="bars"
-          />
-          <p className="font-mono text-sm">
-            = ({fmtNum(a1)})·({fmtNum(b2)}) − ({fmtNum(b1)})·({fmtNum(a2)}) ={' '}
-            <strong>{fmtNum(delta)}</strong>
-          </p>
-        </div>
-      ),
+      title: '1-qadam: Asosiy determinant $\\Delta$ ni hisoblaymiz',
+      tex: `\\Delta = ${matrixToLatex([[a1, b1], [a2, b2]], { brackets: 'vmatrix' })} = (${fmtNum(a1)})(${fmtNum(b2)}) - (${fmtNum(b1)})(${fmtNum(a2)}) = ${fmtNum(delta)}`,
     },
     {
-      title: '2-qadam: Yordamchi determinantlar Δₓ va Δᵧ ni topamiz',
-      explanation:
-        "Δₓ uchun 1-ustunni, Δᵧ uchun 2-ustunni ozod hadlar ustuni [c₁, c₂]ᵀ ga almashtiramiz:",
-      content: (
-        <div className="flex flex-wrap gap-6">
-          <div className="flex items-center gap-3">
-            <MatrixView
-              label="Δₓ"
-              matrix={[
-                [c1, b1],
-                [c2, b2],
-              ]}
-              brackets="bars"
-              highlightCol={0}
-            />
-            <span className="font-mono text-sm">
-              = {fmtNum(c1 * b2)} − ({fmtNum(b1 * c2)}) = <strong>{fmtNum(deltaX)}</strong>
-            </span>
-          </div>
-          <div className="flex items-center gap-3">
-            <MatrixView
-              label="Δᵧ"
-              matrix={[
-                [a1, c1],
-                [a2, c2],
-              ]}
-              brackets="bars"
-              highlightCol={1}
-            />
-            <span className="font-mono text-sm">
-              = {fmtNum(a1 * c2)} − ({fmtNum(c1 * a2)}) = <strong>{fmtNum(deltaY)}</strong>
-            </span>
-          </div>
-        </div>
-      ),
+      title: '2-qadam: Yordamchi determinantlar $\\Delta_x$ va $\\Delta_y$ ni topamiz',
+      texLines: [
+        `\\Delta_x = ${matrixToLatex([[c1, b1], [c2, b2]], { brackets: 'vmatrix' })} = ${fmtNum(c1 * b2)} - (${fmtNum(b1 * c2)}) = ${fmtNum(deltaX)}`,
+        `\\Delta_y = ${matrixToLatex([[a1, c1], [a2, c2]], { brackets: 'vmatrix' })} = ${fmtNum(a1 * c2)} - (${fmtNum(c1 * a2)}) = ${fmtNum(deltaY)}`,
+      ],
     },
   ];
 
   if (hasUnique) {
     teachingSteps.push({
-      title: "3-qadam: Kramer formulasi bilan x va y ni topamiz",
-      math: `x = Δₓ / Δ = ${fmtNum(deltaX)} / ${fmtNum(delta)} = ${toFraction(xSol)} (≈ ${fmtNum(xSol)})\ny = Δᵧ / Δ = ${fmtNum(deltaY)} / ${fmtNum(delta)} = ${toFraction(ySol)} (≈ ${fmtNum(ySol)})`,
+      title: '3-qadam: Kramer formulasi bilan $x$ va $y$ ni topamiz',
+      tex: `x = \\frac{\\Delta_x}{\\Delta} = \\frac{${fmtNum(deltaX)}}{${fmtNum(delta)}} = ${toLatexFrac(xSol)}, \\qquad y = \\frac{\\Delta_y}{\\Delta} = \\frac{${fmtNum(deltaY)}}{${fmtNum(delta)}} = ${toLatexFrac(ySol)}`,
     });
     teachingSteps.push({
-      title: "4-qadam: Taqqoslash uchun Gauss usuli ([A | B]) qadamlari",
-      explanation: "Xuddi shu javobni Gauss usuli bilan ham tekshirib ko'ramiz:",
-      content: (
-        <div className="flex flex-wrap items-center gap-3 overflow-x-auto">
-          {gaussSteps.steps.map((s, idx) => (
-            <div key={idx} className="flex items-center gap-2">
-              <MatrixView label={`${idx + 1}. ${s.title}`} matrix={s.matrix} augmentCol={2} fractionMode />
-              {idx < gaussSteps.steps.length - 1 && <span className="font-bold text-indigo-500">→</span>}
-            </div>
-          ))}
-        </div>
-      ),
+      title: '4-qadam: Gauss usuli ($[A \\mid B]$) qadamlari',
+      tex: gaussSteps.steps.map((s) => matrixToLatex(s.matrix, { augmentCol: 2, fractionMode: true })).join(' \\longrightarrow '),
     });
     teachingSteps.push({
       isCheck: true,
       title: '5-qadam: Javobni tenglamalarga qo‘yib tekshiramiz',
-      math: `1-tenglama: ${fmtNum(a1)}·(${toFraction(xSol)}) + ${fmtNum(b1)}·(${toFraction(ySol)}) = ${fmtNum(a1 * xSol + b1 * ySol)} ✓\n2-tenglama: ${fmtNum(a2)}·(${toFraction(xSol)}) + ${fmtNum(b2)}·(${toFraction(ySol)}) = ${fmtNum(a2 * xSol + b2 * ySol)} ✓`,
+      texLines: [
+        `${fmtNum(a1)} \\cdot \\left(${toLatexFrac(xSol)}\\right) + ${fmtNum(b1)} \\cdot \\left(${toLatexFrac(ySol)}\\right) = ${fmtNum(a1 * xSol + b1 * ySol)} \\; \\checkmark`,
+        `${fmtNum(a2)} \\cdot \\left(${toLatexFrac(xSol)}\\right) + ${fmtNum(b2)} \\cdot \\left(${toLatexFrac(ySol)}\\right) = ${fmtNum(a2 * xSol + b2 * ySol)} \\; \\checkmark`,
+      ],
     });
   } else {
     teachingSteps.push({
       title: isInfinite ? '3-qadam: Cheksiz ko‘p yechim holati' : '3-qadam: Yechim mavjud emas',
       explanation: isInfinite
-        ? 'Δ = 0, Δₓ = 0 va Δᵧ = 0 bo‘lgani uchun ikkala tenglama bitta to‘g‘ri chiziqni ifodalaydi — cheksiz ko‘p yechim!'
-        : 'Δ = 0, lekin yordamchi determinantlardan biri noldan farqli. Chiziqlar parallel va kesishmaydi — yechim yo‘q!',
+        ? '$\\Delta = \\Delta_x = \\Delta_y = 0$ bo‘lgani uchun ikkala tenglama bitta to‘g‘ri chiziqni ifodalaydi — cheksiz ko‘p yechim!'
+        : '$\\Delta = 0$, lekin yordamchi determinantlardan biri noldan farqli. Chiziqlar parallel va kesishmaydi — yechim yo‘q!',
     });
   }
 
@@ -276,37 +217,36 @@ function AiTutor() {
           AI Ustoz — Sistemani Kramer va Gauss Usulida O&apos;rgatuvchi
         </h3>
         <p className="text-sm text-slate-600 dark:text-slate-400">
-          Koeffitsiyentlarni kiriting — AI Ustoz Δ, Δₓ, Δᵧ larni hisoblab, Gauss qadamlari va
-          chiziqlar kesishuvini ko&apos;rsatadi.
+          <RichMath text="Koeffitsiyentlarni kiriting — $\\Delta$, $\\Delta_x$, $\\Delta_y$, Gauss qadamlari va chiziqlar kesishuvi matematik yozuvda chiqariladi." />
         </p>
       </div>
 
-      <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-5 font-mono dark:border-slate-800 dark:bg-slate-800/40">
+      <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-800/40">
         {[
           { a: a1, setA: setA1, b: b1, setB: setB1, c: c1, setC: setC1, label: '1-tenglama' },
           { a: a2, setA: setA2, b: b2, setB: setB2, c: c2, setC: setC2, label: '2-tenglama' },
         ].map((eq, idx) => (
           <div key={idx} className="flex flex-wrap items-center gap-2 text-sm font-bold sm:text-base">
-            <span className="w-24 font-sans text-xs uppercase text-slate-500">{eq.label}:</span>
+            <span className="w-24 text-xs uppercase text-slate-500">{eq.label}:</span>
             <input
               type="number"
               value={eq.a}
               onChange={(e) => eq.setA(Number(e.target.value) || 0)}
-              className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-center dark:border-slate-700 dark:bg-slate-900"
+              className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-center font-mono dark:border-slate-700 dark:bg-slate-900"
             />
-            <span>x +</span>
+            <MathTex math="x +" />
             <input
               type="number"
               value={eq.b}
               onChange={(e) => eq.setB(Number(e.target.value) || 0)}
-              className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-center dark:border-slate-700 dark:bg-slate-900"
+              className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-center font-mono dark:border-slate-700 dark:bg-slate-900"
             />
-            <span>y =</span>
+            <MathTex math="y =" />
             <input
               type="number"
               value={eq.c}
               onChange={(e) => eq.setC(Number(e.target.value) || 0)}
-              className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-center dark:border-slate-700 dark:bg-slate-900"
+              className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-center font-mono dark:border-slate-700 dark:bg-slate-900"
             />
           </div>
         ))}
@@ -328,7 +268,7 @@ function AiTutor() {
             ]}
             points={
               hasUnique && Math.abs(xSol) <= 5 && Math.abs(ySol) <= 5
-                ? [{ x: xSol, y: ySol, label: `(${toFraction(xSol)}, ${toFraction(ySol)})` }]
+                ? [{ x: xSol, y: ySol, label: `(${fmtNum(xSol)}, ${fmtNum(ySol)})` }]
                 : []
             }
             caption="Sistemaning geometrik tasviri"
@@ -339,8 +279,8 @@ function AiTutor() {
       <AiAskPills
         faqs={[
           {
-            q: "Δ = 0 chiqib qolsa Kramer qoidasi bilan yechib bo'ladimi?",
-            a: "Yo'q! Δ = 0 da nolga bo'lish mumkin emas. Bunday paytda faqat Gauss usuli [A | B] orqali yechim cheksiz ko'pmi yoki umuman yo'qmi aniqlanadi.",
+            q: "$\\Delta = 0$ chiqib qolsa Kramer qoidasi bilan yechib bo'ladimi?",
+            a: "Yo'q! $\\Delta = 0$ da nolga bo'lish mumkin emas. Bunday paytda Gauss usuli $\\left[ A \\mid B \\right]$ orqali yechim cheksiz ko'pmi yoki yo'qmi aniqlanadi.",
           },
         ]}
       />

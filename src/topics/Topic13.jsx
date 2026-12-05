@@ -2,41 +2,37 @@ import { useState } from 'react';
 import TopicLayout from '../components/TopicLayout';
 import { getTopicById } from '../data/topics';
 import { FormulaCard, SectionTitle, TipBox } from '../components/MathBlock';
+import { MathTex, RichMath } from '../components/MathTex';
 import StepPlayer from '../components/StepPlayer';
 import MiniQuiz from '../components/MiniQuiz';
 import OdeGraph from '../components/OdeGraph';
 import { TeachingSteps, AiAskPills } from '../components/AiTutorBox';
-import { fmtNum, solveODE_RK4, toFraction } from '../utils/mathHelpers';
+import { fmtNum, solveODE_RK4, toLatexFrac } from '../utils/mathHelpers';
 
 function Explanation() {
   return (
     <div className="space-y-6">
       <SectionTitle>To‘la differensialli tenglama nima?</SectionTitle>
       <p className="leading-relaxed text-slate-700 dark:text-slate-300">
-        <code>P(x, y)dx + Q(x, y)dy = 0</code> ko&apos;rinishidagi tenglamaning chap tomoni biror{' '}
-        <code>U(x, y)</code> funksiyaning to&apos;la differensiali bo&apos;lsa (<code>dU = Pdx + Qdy</code>),
-        bu <strong>to&apos;la differensialli tenglama</strong> deyiladi. Shunda umumiy yechim darhol{' '}
-        <strong>U(x, y) = C</strong> ko&apos;rinishda yoziladi!
+        <RichMath text="$P(x, y)\,dx + Q(x, y)\,dy = 0$ ko'rinishidagi tenglamaning chap tomoni biror $U(x, y)$ funksiyaning to'la differensiali bo'lsa ($dU = P\,dx + Q\,dy$), bu to'la differensialli tenglama deyiladi. Shunda umumiy yechim darhol $U(x, y) = C$ ko'rinishda yoziladi!" />
       </p>
 
       <div className="grid gap-4 md:grid-cols-2">
         <FormulaCard
           title="To'la differensial sharti (Eyler sharti)"
-          formula="∂P / ∂y = ∂Q / ∂x"
-          note="P ni y bo'yicha, Q ni x bo'yicha xususiy hosila olib tengligini tekshiramiz."
+          tex="\frac{\partial P}{\partial y} = \frac{\partial Q}{\partial x}"
+          note="$P$ ni $y$ bo'yicha, $Q$ ni $x$ bo'yicha xususiy hosila olib tengligini tekshiramiz."
         />
         <FormulaCard
-          title="Potensial U(x, y) ni tiklash"
-          formula="U(x, y) = ∫ P(x, y)dx + φ(y),   ∂U/∂y = Q"
-          note="x bo'yicha integrallab, noma'lum φ(y) ni ∂U/∂y = Q tenglikdan topamiz."
+          title="Potensial $U(x, y)$ ni tiklash"
+          tex="U(x, y) = \int P(x, y)\,dx + \varphi(y), \qquad \frac{\partial U}{\partial y} = Q"
+          note="$x$ bo'yicha integrallab, noma'lum $\varphi(y)$ ni $\frac{\partial U}{\partial y} = Q$ tenglikdan topamiz."
           accent="emerald"
         />
       </div>
 
       <TipBox title="Integrallovchi ko'paytuvchi">
-        Agar <code>∂P/∂y ≠ ∂Q/∂x</code> bo&apos;lsa, tenglamaning ikkala tomonini maxsus{' '}
-        <code>μ(x, y)</code> (<strong>integrallovchi ko&apos;paytuvchi</strong>) ga ko&apos;paytirib,
-        to&apos;la differensialli tenglamaga aylantirish mumkin.
+        <RichMath text="Agar $\frac{\partial P}{\partial y} \neq \frac{\partial Q}{\partial x}$ bo'lsa, tenglamaning ikkala tomonini maxsus $\mu(x, y)$ (integrallovchi ko'paytuvchi) ga ko'paytirib, to'la differensialli tenglamaga aylantirish mumkin." />
       </TipBox>
     </div>
   );
@@ -45,22 +41,22 @@ function Explanation() {
 const VISUAL_STEPS = [
   {
     shortTitle: 'Shartni tekshirish',
-    title: '1-qadam: (2xy + 3)dx + (x² + 4y)dy = 0 uchun ∂P/∂y = ∂Q/∂x',
+    title: '1-qadam: $(2xy + 3)\\,dx + (x^2 + 4y)\\,dy = 0$ uchun $\\frac{\\partial P}{\\partial y} = \\frac{\\partial Q}{\\partial x}$',
     description:
-      'P = 2xy + 3 ⇒ ∂P/∂y = 2x. Q = x² + 4y ⇒ ∂Q/∂x = 2x. Ikkalasi teng — demak to‘la differensialli!',
-    render: () => <FormulaCard formula="∂P/∂y = 2x  =  ∂Q/∂x = 2x  ✓" accent="emerald" />,
+      '$P = 2xy + 3 \\implies \\frac{\\partial P}{\\partial y} = 2x$. $Q = x^2 + 4y \\implies \\frac{\\partial Q}{\\partial x} = 2x$. Ikkalasi teng — demak to‘la differensialli!',
+    render: () => <FormulaCard tex="\frac{\partial P}{\partial y} = 2x = \frac{\partial Q}{\partial x} \;\checkmark" accent="emerald" />,
   },
   {
-    shortTitle: 'x bo‘yicha integral',
-    title: '2-qadam: U(x, y) = ∫(2xy + 3)dx + φ(y)',
-    description: 'y ni o‘zgarmas deb olib x bo‘yicha integrallaymiz: U(x, y) = x²y + 3x + φ(y).',
-    render: () => <FormulaCard formula="U(x, y) = x²y + 3x + φ(y)" />,
+    shortTitle: '$x$ bo‘yicha integral',
+    title: '2-qadam: $U(x, y) = \\int (2xy + 3)\\,dx + \\varphi(y)$',
+    description: '$y$ ni o‘zgarmas deb olib $x$ bo‘yicha integrallaymiz:',
+    render: () => <FormulaCard tex="U(x, y) = x^2 y + 3x + \varphi(y)" />,
   },
   {
-    shortTitle: 'φ(y) ni topish',
-    title: '3-qadam: ∂U/∂y = Q(x, y) tenglikdan φ(y) ni topish',
+    shortTitle: '$\\varphi(y)$ ni topish',
+    title: '3-qadam: $\\frac{\\partial U}{\\partial y} = Q(x, y)$ tenglikdan $\\varphi(y)$ ni topish',
     description:
-      "∂U/∂y = x² + φ'(y) = x² + 4y ⇒ φ'(y) = 4y ⇒ φ(y) = 2y². Umumiy yechim: x²y + 3x + 2y² = C.",
+      "$\\frac{\\partial U}{\\partial y} = x^2 + \\varphi'(y) = x^2 + 4y \\implies \\varphi'(y) = 4y \\implies \\varphi(y) = 2y^2$. Umumiy yechim: $x^2 y + 3x + 2y^2 = C$.",
     render: () => (
       <OdeGraph
         xMin={-3}
@@ -92,38 +88,38 @@ const VISUAL_STEPS = [
 
 const QUIZ_QUESTIONS = [
   {
-    question: 'P(x,y)dx + Q(x,y)dy = 0 tenglamaning to‘la differensialli bo‘lish sharti qaysi?',
-    options: ['P = Q', '∂P/∂x = ∂Q/∂y', '∂P/∂y = ∂Q/∂x', 'P·Q = 1'],
+    question: '$P(x,y)\\,dx + Q(x,y)\\,dy = 0$ tenglamaning to‘la differensialli bo‘lish sharti qaysi?',
+    options: ['$P = Q$', '$\\frac{\\partial P}{\\partial x} = \\frac{\\partial Q}{\\partial y}$', '$\\frac{\\partial P}{\\partial y} = \\frac{\\partial Q}{\\partial x}$', '$P \\cdot Q = 1$'],
     correctIndex: 2,
-    explanation: 'Eyler shartiga ko‘ra P ning y bo‘yicha hosilasi Q ning x bo‘yicha hosilasiga teng bo‘lishi kerak.',
+    explanation: 'Eyler shartiga ko‘ra $\\frac{\\partial P}{\\partial y} = \\frac{\\partial Q}{\\partial x}$ bajarilishi kerak.',
   },
   {
-    question: '(3x² + y)dx + (x − 2y)dy = 0 tenglama to‘la differensiallimi?',
+    question: '$(3x^2 + y)\\,dx + (x - 2y)\\,dy = 0$ tenglama to‘la differensiallimi?',
     options: [
-      'Ha, chunki ∂P/∂y = 1 va ∂Q/∂x = 1',
-      'Yo‘q, chunki 3x² ≠ −2y',
-      'Faqat x = 0 da',
+      'Ha, chunki $\\frac{\\partial P}{\\partial y} = 1$ va $\\frac{\\partial Q}{\\partial x} = 1$',
+      'Yo‘q, chunki $3x^2 \\neq -2y$',
+      'Faqat $x = 0$ da',
       'Aniqlab bo‘lmaydi',
     ],
     correctIndex: 0,
-    explanation: '∂(3x² + y)/∂y = 1 va ∂(x − 2y)/∂x = 1. Teng bo‘lgani uchun ha, to‘la differensialli!',
+    explanation: '$\\frac{\\partial(3x^2 + y)}{\\partial y} = 1$ va $\\frac{\\partial(x - 2y)}{\\partial x} = 1$. Teng bo‘lgani uchun ha, to‘la differensialli!',
   },
   {
     question: 'To‘la differensialli tenglamaning umumiy yechimi qanday ko‘rinishda bo‘ladi?',
-    options: ['U(x, y) = C', 'y = C·x', 'P(x, y) = 0', 'Q(x, y) = C'],
+    options: ['$U(x, y) = C$', '$y = Cx$', '$P(x, y) = 0$', '$Q(x, y) = C$'],
     correctIndex: 0,
-    explanation: 'dU = 0 bo‘lgani uchun U(x, y) = const (C) uning umumiy integralidir.',
+    explanation: '$dU = 0$ bo‘lgani uchun $U(x, y) = C$ uning umumiy integralidir.',
   },
   {
-    question: 'Agar ∂P/∂y ≠ ∂Q/∂x bo‘lsa, tenglamani qanday qilib to‘la differensialliga keltiramiz?',
+    question: 'Agar $\\frac{\\partial P}{\\partial y} \\neq \\frac{\\partial Q}{\\partial x}$ bo‘lsa, tenglamani qanday qilib to‘la differensialliga keltiramiz?',
     options: [
       'Differensiallab',
-      'Integrallovchi ko‘paytuvchi μ ga ko‘paytirib',
+      'Integrallovchi ko‘paytuvchi $\\mu$ ga ko‘paytirib',
       'Tartibini oshirib',
       'Kramer qoidasini qo‘llab',
     ],
     correctIndex: 1,
-    explanation: 'μ(x, y) integrallovchi ko‘paytuvchiga ko‘paytirish shartni qanoatlantiradi.',
+    explanation: '$\\mu(x, y)$ integrallovchi ko‘paytuvchiga ko‘paytirish shartni qanoatlantiradi.',
   },
 ];
 
@@ -142,27 +138,33 @@ function AiTutor() {
 
   const teachingSteps = [
     {
-      title: '1-qadam: Eyler shartini (∂P/∂y = ∂Q/∂x) tekshiramiz',
+      title: '1-qadam: Eyler shartini ($\\frac{\\partial P}{\\partial y} = \\frac{\\partial Q}{\\partial x}$) tekshiramiz',
       explanation: isExact
         ? 'Ikkala xususiy hosila teng chiqdi — demak bu to‘la differensialli tenglama!'
-        : `∂P/∂y = ${fmtNum(b)} va ∂Q/∂x = ${fmtNum(c)} teng emas! To'la differensialli bo'lishi uchun b = c bo'lishi shart.`,
-      math: `P(x, y) = ${fmtNum(a)}x + ${fmtNum(b)}y  ⇒  ∂P/∂y = ${fmtNum(b)}\nQ(x, y) = ${fmtNum(c)}x + ${fmtNum(d)}y  ⇒  ∂Q/∂x = ${fmtNum(c)}`,
+        : `$\\frac{\\partial P}{\\partial y} = ${fmtNum(b)}$ va $\\frac{\\partial Q}{\\partial x} = ${fmtNum(c)}$ teng emas! To'la differensialli bo'lishi uchun $b = c$ bo'lishi shart.`,
+      texLines: [
+        `P(x, y) = ${fmtNum(a)}x + (${fmtNum(b)})y \\implies \\frac{\\partial P}{\\partial y} = ${fmtNum(b)}`,
+        `Q(x, y) = ${fmtNum(c)}x + (${fmtNum(d)})y \\implies \\frac{\\partial Q}{\\partial x} = ${fmtNum(c)}`,
+      ],
     },
   ];
 
   if (isExact) {
     teachingSteps.push({
-      title: '2-qadam: P(x, y) ni x bo‘yicha integrallaymiz (y — o‘zgarmas)',
-      math: `U(x, y) = ∫(${fmtNum(a)}x + ${fmtNum(b)}y)dx + φ(y) = (${toFraction(a / 2)})x² + (${fmtNum(b)})xy + φ(y)`,
+      title: '2-qadam: $P(x, y)$ ni $x$ bo‘yicha integrallaymiz ($y$ — o‘zgarmas)',
+      tex: `U(x, y) = \\int (${fmtNum(a)}x + (${fmtNum(b)})y)\\,dx + \\varphi(y) = \\left(${toLatexFrac(a / 2)}\\right)x^2 + (${fmtNum(b)})xy + \\varphi(y)`,
     });
     teachingSteps.push({
-      title: "3-qadam: U ni y bo'yicha differensiallab Q ga tenglaymiz (φ(y) ni topish)",
-      math: `∂U/∂y = (${fmtNum(b)})x + φ'(y) = ${fmtNum(c)}x + ${fmtNum(d)}y\n⇒ φ'(y) = ${fmtNum(d)}y  ⇒  φ(y) = (${toFraction(d / 2)})y²`,
+      title: '3-qadam: $U$ ni $y$ bo‘yicha differensiallab $Q$ ga tenglaymiz',
+      tex: `\\frac{\\partial U}{\\partial y} = (${fmtNum(b)})x + \\varphi'(y) = ${fmtNum(c)}x + (${fmtNum(d)})y \\implies \\varphi'(y) = ${fmtNum(d)}y \\implies \\varphi(y) = \\left(${toLatexFrac(d / 2)}\\right)y^2`,
     });
     teachingSteps.push({
       isCheck: true,
-      title: '4-qadam: Umumiy integral U(x, y) = C',
-      math: `(${toFraction(a / 2)})x² + (${fmtNum(b)})xy + (${toFraction(d / 2)})y² = C\nTekshiruv: ∂U/∂x = ${fmtNum(a)}x + ${fmtNum(b)}y = P ✓,  ∂U/∂y = ${fmtNum(b)}x + ${fmtNum(d)}y = Q ✓`,
+      title: '4-qadam: Umumiy integral $U(x, y) = C$ va tekshiruv',
+      texLines: [
+        `\\left(${toLatexFrac(a / 2)}\\right)x^2 + (${fmtNum(b)})xy + \\left(${toLatexFrac(d / 2)}\\right)y^2 = C`,
+        `\\frac{\\partial U}{\\partial x} = P \\; \\checkmark, \\qquad \\frac{\\partial U}{\\partial y} = Q \\; \\checkmark`,
+      ],
     });
   }
 
@@ -173,20 +175,21 @@ function AiTutor() {
           AI Ustoz — To&apos;la Differensialli Tenglamani Qadamma-Qadam O&apos;rgatuvchi
         </h3>
         <p className="text-sm text-slate-600 dark:text-slate-400">
-          <code>(a·x + b·y)dx + (c·x + d·y)dy = 0</code> koeffitsiyentlarini kiriting — Eyler sharti
-          va potensial U(x, y) ni tiklash bosqichlari ko&apos;rsatiladi.
+          <MathTex math="(ax + by)\,dx + (cx + dy)\,dy = 0" /> koeffitsiyentlarini kiriting — Eyler
+          sharti va potensial <MathTex math="U(x, y)" /> ni tiklash bosqichlari matematik yozuvda
+          ko&apos;rsatiladi.
         </p>
       </div>
 
       <div className="grid gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-4 dark:border-slate-800 dark:bg-slate-800/40">
         {[
-          { label: 'a', val: a, set: setA },
-          { label: 'b (∂P/∂y)', val: b, set: setB },
-          { label: 'c (∂Q/∂x)', val: c, set: setC },
-          { label: 'd', val: d, set: setD },
+          { label: '$a$', val: a, set: setA },
+          { label: '$b = \\frac{\\partial P}{\\partial y}$', val: b, set: setB },
+          { label: '$c = \\frac{\\partial Q}{\\partial x}$', val: c, set: setC },
+          { label: '$d$', val: d, set: setD },
         ].map((item) => (
           <label key={item.label} className="text-sm font-bold">
-            <span>{item.label} =</span>
+            <RichMath text={`${item.label} =`} />
             <input
               type="number"
               value={item.val}
@@ -217,8 +220,8 @@ function AiTutor() {
       <AiAskPills
         faqs={[
           {
-            q: "P ni integrallaganda nima uchun o'zgarmas C emas, φ(y) funksiya qo'shamiz?",
-            a: "Chunki biz faqat x bo'yicha integralladik — y ga bog'liq har qanday funksiya x bo'yicha hosilada nolga aylanib ketadi!",
+            q: "$P$ ni integrallaganda nima uchun o'zgarmas $C$ emas, $\\varphi(y)$ funksiya qo'shamiz?",
+            a: "Chunki biz faqat $x$ bo'yicha integralladik — $y$ ga bog'liq har qanday funksiya $x$ bo'yicha hosilada nolga aylanib ketadi!",
           },
         ]}
       />

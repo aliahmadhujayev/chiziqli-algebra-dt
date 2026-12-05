@@ -2,39 +2,37 @@ import { useState } from 'react';
 import TopicLayout from '../components/TopicLayout';
 import { getTopicById } from '../data/topics';
 import { FormulaCard, SectionTitle, TipBox } from '../components/MathBlock';
+import { MathTex, RichMath } from '../components/MathTex';
 import StepPlayer from '../components/StepPlayer';
 import MiniQuiz from '../components/MiniQuiz';
 import OdeGraph from '../components/OdeGraph';
 import { TeachingSteps, AiAskPills } from '../components/AiTutorBox';
-import { fmtNum, solveODE_RK4, toFraction } from '../utils/mathHelpers';
+import { fmtNum, solveODE_RK4, toLatexFrac } from '../utils/mathHelpers';
 
 function Explanation() {
   return (
     <div className="space-y-6">
       <SectionTitle>Birinchi tartibli chiziqli differensial tenglama</SectionTitle>
       <p className="leading-relaxed text-slate-700 dark:text-slate-300">
-        Noma&apos;lum funksiya <code>y</code> va uning birinchi hosilasi <code>y&apos;</code> faqat
-        1-darajada qatnashadigan tenglama <strong>chiziqli</strong> deyiladi:
+        <RichMath text="Noma'lum funksiya $y$ va uning birinchi hosilasi $y'$ faqat $1$-darajada qatnashadigan tenglama chiziqli deyiladi:" />
       </p>
 
       <div className="grid gap-4 md:grid-cols-2">
         <FormulaCard
           title="Chiziqli 1-tartibli DT (Bernulli usuli)"
-          formula="y' + P(x)·y = Q(x)   ⇒   y = u(x) · v(x)"
-          note="y' = u'v + uv' qo'yilib, avval v' + P(x)v = 0 dan v topiladi, keyin u'·v = Q(x) dan u topiladi."
+          tex="y' + P(x)y = Q(x) \implies y = u(x) \cdot v(x)"
+          note="$y' = u'v + uv'$ qo'yilib, avval $v' + P(x)v = 0$ dan $v$, keyin $u'v = Q(x)$ dan $u$ topiladi."
         />
         <FormulaCard
           title="Bernulli tenglamasi"
-          formula="y' + P(x)·y = Q(x)·yⁿ   (n ≠ 0, 1)"
-          note="z = y¹⁻ⁿ almashtirish kiritilsa, z ga nisbatan oddiy chiziqli tenglama hosil bo'ladi!"
+          tex="y' + P(x)y = Q(x)y^n \quad (n \neq 0, 1)"
+          note="$z = y^{1-n}$ almashtirish kiritilsa, $z$ ga nisbatan chiziqli tenglama hosil bo'ladi!"
           accent="emerald"
         />
       </div>
 
       <TipBox title="Variatsiya (Lagranj) usuli">
-        Avval o&apos;ng tomonini nol deb (<code>y&apos; + P(x)y = 0</code>) <code>y = C·e^(−∫Pdx)</code>{' '}
-        topiladi, so&apos;ng o&apos;zgarmas <code>C</code> ni <code>C(x)</code> funksiya deb olib
-        tenglamaga qo&apos;yiladi. Har ikkala usul bir xil natija beradi!
+        <RichMath text="Avval o'ng tomonini nol deb ($y' + P(x)y = 0$) $y = C e^{-\\int P(x)\\,dx}$ topiladi, so'ng o'zgarmas $C$ ni $C(x)$ funksiya deb olib tenglamaga qo'yiladi." />
       </TipBox>
     </div>
   );
@@ -42,22 +40,22 @@ function Explanation() {
 
 const VISUAL_STEPS = [
   {
-    shortTitle: 'y = u·v qo‘yish',
-    title: "1-qadam: y' + y = eˣ tenglamasida y = u·v almashtirish",
-    description: "y' = u'·v + u·v' ni qo‘yib, u bo‘yicha guruhlaymiz: u'·v + u·(v' + v) = eˣ.",
-    render: () => <FormulaCard formula="u'·v + u·(v' + v) = eˣ" />,
+    shortTitle: '$y = u\\cdot v$ qo‘yish',
+    title: "1-qadam: $y' + y = e^x$ tenglamasida $y = u\\cdot v$ almashtirish",
+    description: "$y' = u'v + uv'$ ni qo‘yib, $u$ bo‘yicha guruhlaymiz:",
+    render: () => <FormulaCard tex="u'v + u(v' + v) = e^x" />,
   },
   {
-    shortTitle: 'v ni topish',
-    title: "2-qadam: Qavs ichini nolga tenglashtiramiz: v' + v = 0",
-    description: 'dv/v = −dx ⇒ ln|v| = −x ⇒ xususiy yechim sifatida C = 1 olib v = e⁻ˣ tanlaymiz.',
-    render: () => <FormulaCard formula="v(x) = e⁻ˣ" accent="emerald" />,
+    shortTitle: '$v$ ni topish',
+    title: "2-qadam: Qavs ichini nolga tenglashtiramiz: $v' + v = 0$",
+    description: '$\\frac{dv}{v} = -dx \\implies \\ln|v| = -x \\implies$ xususiy yechim sifatida $v(x) = e^{-x}$ tanlaymiz.',
+    render: () => <FormulaCard tex="v(x) = e^{-x}" accent="emerald" />,
   },
   {
-    shortTitle: 'u ni topish',
-    title: "3-qadam: u'·e⁻ˣ = eˣ dan u(x) ni topamiz",
+    shortTitle: '$u$ ni topish',
+    title: "3-qadam: $u' e^{-x} = e^x$ dan $u(x)$ ni topamiz",
     description:
-      "u' = e²ˣ ⇒ u = ½·e²ˣ + C. Yakuniy yechim y = u·v = (½·e²ˣ + C)·e⁻ˣ = ½·eˣ + C·e⁻ˣ.",
+      "$u' = e^{2x} \\implies u = \\frac{1}{2}e^{2x} + C$. Yakuniy yechim: $y = u\\cdot v = \\frac{1}{2}e^x + C e^{-x}$.",
     render: () => (
       <OdeGraph
         xMin={-2}
@@ -78,28 +76,28 @@ const VISUAL_STEPS = [
 
 const QUIZ_QUESTIONS = [
   {
-    question: "Bernulli usulida y' + P(x)y = Q(x) ni yechish uchun qanday almashtirish qilinadi?",
-    options: ['y = u + v', 'y = u · v', 'y = u / x', 'y = C·x'],
+    question: "Bernulli usulida $y' + P(x)y = Q(x)$ ni yechish uchun qanday almashtirish qilinadi?",
+    options: ['$y = u + v$', '$y = u \\cdot v$', '$y = \\frac{u}{x}$', '$y = Cx$'],
     correctIndex: 1,
-    explanation: 'Bernulli usulida noma’lum funksiya ikki funksiya ko‘paytmasi y = u(x)·v(x) shaklida izlanadi.',
+    explanation: 'Bernulli usulida noma’lum funksiya $y = u(x)\\cdot v(x)$ ko‘paytma shaklida izlanadi.',
   },
   {
-    question: "y' + 2xy = x·y³ Bernulli tenglamasini chiziqliga keltirish uchun qaysi almashtirish qilinadi?",
-    options: ['z = y²', 'z = y⁻² (ya’ni 1/y²)', 'z = y³', 'z = y·x'],
+    question: "$y' + 2xy = xy^3$ Bernulli tenglamasini chiziqliga keltirish uchun qaysi almashtirish qilinadi?",
+    options: ['$z = y^2$', '$z = y^{-2} = \\frac{1}{y^2}$', '$z = y^3$', '$z = yx$'],
     correctIndex: 1,
-    explanation: 'n = 3 bo‘lgani uchun z = y¹⁻ⁿ = y¹⁻³ = y⁻² almashtirish chiziqli tenglama beradi.',
+    explanation: '$n = 3$ bo‘lgani uchun $z = y^{1-n} = y^{1-3} = y^{-2}$ almashtirish chiziqli tenglama beradi.',
   },
   {
     question: 'Qaysi tenglama 1-tartibli chiziqli tenglama EMAS?',
-    options: ["y' + x·y = sin x", "y' − y/x = x²", "y' + y² = x", "y' = 3y + 1"],
+    options: ["$y' + xy = \\sin x$", "$y' - \\frac{y}{x} = x^2$", "$y' + y^2 = x$", "$y' = 3y + 1$"],
     correctIndex: 2,
-    explanation: 'y² chiziqli emas (2-daraja), shuning uchun y\' + y² = x chiziqli tenglama emas.',
+    explanation: "$y^2$ chiziqli emas ($2$-daraja), shuning uchun $y' + y^2 = x$ chiziqli tenglama emas.",
   },
   {
-    question: 'Chiziqli bir jinsli (Q(x)=0) tenglama y\' + P(x)y = 0 ning umumiy yechimi qanday?',
-    options: ['y = C·e^(−∫P(x)dx)', 'y = C·∫P(x)dx', 'y = P(x) + C', 'y = C / P(x)'],
+    question: "Chiziqli bir jinsli ($Q(x)=0$) tenglama $y' + P(x)y = 0$ ning umumiy yechimi qanday?",
+    options: ['$y = C e^{-\\int P(x)\\,dx}$', '$y = C \\int P(x)\\,dx$', '$y = P(x) + C$', '$y = \\frac{C}{P(x)}$'],
     correctIndex: 0,
-    explanation: "dy/y = −P(x)dx integrallanganda y = C·e^(−∫P(x)dx) hosil bo'ladi.",
+    explanation: "$\\frac{dy}{y} = -P(x)\\,dx$ integrallanganda $y = C e^{-\\int P(x)\\,dx}$ hosil bo'ladi.",
   },
 ];
 
@@ -118,27 +116,30 @@ function AiTutor() {
 
   const teachingSteps = [
     {
-      title: '1-qadam: Bernulli usulida y = u·v almashtirish qilamiz',
-      explanation: "y' = u'·v + u·v' ni tenglamaga qo'yib u bo'yicha guruhlaymiz:",
-      math: `u'·v + u·(v' + (${fmtNum(p)})v) = ${fmtNum(q)}`,
+      title: '1-qadam: Bernulli usulida $y = u\\cdot v$ almashtirish qilamiz',
+      tex: `u'v + u\\big(v' + (${fmtNum(p)})v\\big) = ${fmtNum(q)}`,
     },
     {
-      title: `2-qadam: Qavs ichini 0 ga tenglab v(x) ni topamiz: v' + (${fmtNum(p)})v = 0`,
-      math: `dv / v = −(${fmtNum(p)})dx  ⇒  v(x) = e^(${fmtNum(-p)}x)`,
+      title: `2-qadam: $v' + (${fmtNum(p)})v = 0$ dan $v(x)$ ni topamiz`,
+      tex: `\\frac{dv}{v} = -(${fmtNum(p)})\\,dx \\implies v(x) = e^{${fmtNum(-p)}x}`,
     },
     hasP
       ? {
-          title: '3-qadam: u(x) ni topamiz va C ni y(0) = y₀ dan hisoblaymiz',
-          math: `u' · e^(${fmtNum(-p)}x) = ${fmtNum(q)}  ⇒  u' = ${fmtNum(q)}·e^(${fmtNum(p)}x)\nu(x) = (${toFraction(steady)})·e^(${fmtNum(p)}x) + C\ny = u·v = ${toFraction(steady)} + C·e^(${fmtNum(-p)}x)\ny(0) = ${fmtNum(y0)} ⇒ C = ${fmtNum(y0)} − (${toFraction(steady)}) = ${toFraction(cVal)}\n⇒ y(x) = ${toFraction(steady)} + (${toFraction(cVal)})·e^(${fmtNum(-p)}x)`,
+          title: '3-qadam: $u(x)$ ni topamiz va $C$ ni $y(0) = y_0$ dan hisoblaymiz',
+          texLines: [
+            `u' e^{${fmtNum(-p)}x} = ${fmtNum(q)} \\implies u' = ${fmtNum(q)} e^{${fmtNum(p)}x} \\implies u(x) = \\left(${toLatexFrac(steady)}\\right)e^{${fmtNum(p)}x} + C`,
+            `y = u\\cdot v = ${toLatexFrac(steady)} + C e^{${fmtNum(-p)}x}`,
+            `y(0) = ${fmtNum(y0)} \\implies C = ${toLatexFrac(cVal)} \\implies y(x) = ${toLatexFrac(steady)} + \\left(${toLatexFrac(cVal)}\\right)e^{${fmtNum(-p)}x}`,
+          ],
         }
       : {
-          title: "3-qadam: p = 0 bo'lgani uchun bevosita integrallaymiz",
-          math: `y' = ${fmtNum(q)}  ⇒  y(x) = ${fmtNum(q)}x + C\ny(0) = ${fmtNum(y0)} ⇒ C = ${fmtNum(y0)}\n⇒ y(x) = ${fmtNum(q)}x + ${fmtNum(y0)}`,
+          title: "3-qadam: $p = 0$ bo'lgani uchun bevosita integrallaymiz",
+          tex: `y' = ${fmtNum(q)} \\implies y(x) = ${fmtNum(q)}x + ${fmtNum(y0)}`,
         },
     {
       isCheck: true,
-      title: '4-qadam: Tekshiruv (x = 0 da y(0) va y\'(0) + p·y(0) = q)',
-      math: `y'(0) = ${fmtNum(q - p * y0)},  y'(0) + (${fmtNum(p)})·(${fmtNum(y0)}) = ${fmtNum(q)} ✓`,
+      title: "4-qadam: Tekshiruv ($x = 0$ da $y'(0) + p y(0) = q$)",
+      tex: `y'(0) = ${fmtNum(q - p * y0)}, \\qquad y'(0) + (${fmtNum(p)})(${fmtNum(y0)}) = ${fmtNum(q)} \\; \\checkmark`,
     },
   ];
 
@@ -146,25 +147,25 @@ function AiTutor() {
     <div className="space-y-6">
       <div>
         <h3 className="text-lg font-extrabold text-slate-900 dark:text-white sm:text-xl">
-          AI Ustoz — Chiziqli DT ni y = u·v Usulida O&apos;rgatuvchi
+          <RichMath text="AI Ustoz — Chiziqli DT ni $y = u\\cdot v$ Usulida O'rgatuvchi" />
         </h3>
         <p className="text-sm text-slate-600 dark:text-slate-400">
-          <code>p, q</code> va <code>y(0)</code> ni kiriting — Bernulli usulining barcha qadamlari
-          batafsil chiqadi.
+          <MathTex math="y' + py = q" /> uchun parametrlarni kiriting — Bernulli usulining barcha
+          qadamlari matematik yozuvda chiqadi.
         </p>
       </div>
 
       <div className="grid gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-3 dark:border-slate-800 dark:bg-slate-800/40">
         <label className="text-sm font-bold">
-          <span>p = {fmtNum(p)}</span>
+          <MathTex math={`p = ${fmtNum(p)}`} />
           <input type="range" min="-2" max="3" step="0.5" value={p} onChange={(e) => setP(Number(e.target.value))} className="mt-1 w-full accent-indigo-600" />
         </label>
         <label className="text-sm font-bold">
-          <span>q = {fmtNum(q)}</span>
+          <MathTex math={`q = ${fmtNum(q)}`} />
           <input type="range" min="-3" max="4" step="0.5" value={q} onChange={(e) => setQ(Number(e.target.value))} className="mt-1 w-full accent-indigo-600" />
         </label>
         <label className="text-sm font-bold">
-          <span>y(0) = {fmtNum(y0)}</span>
+          <MathTex math={`y(0) = ${fmtNum(y0)}`} />
           <input type="range" min="-3" max="4" step="0.5" value={y0} onChange={(e) => setY0(Number(e.target.value))} className="mt-1 w-full accent-indigo-600" />
         </label>
       </div>
@@ -189,8 +190,8 @@ function AiTutor() {
       <AiAskPills
         faqs={[
           {
-            q: "v(x) ni topganda nega + C yozmaymiz?",
-            a: "Bizga v' + P(x)v = 0 ni nolga aylantiruvchi ISTALGAN bitta xususiy v(x) kifoya, chunki umumiy C baribir keyingi bosqichda u(x) ichida paydo bo'ladi.",
+            q: "$v(x)$ ni topganda nega $+ C$ yozmaymiz?",
+            a: "Bizga $v' + P(x)v = 0$ ni nolga aylantiruvchi ISTALGAN bitta xususiy $v(x)$ kifoya, chunki umumiy $C$ baribir keyingi bosqichda $u(x)$ ichida paydo bo'ladi.",
           },
         ]}
       />

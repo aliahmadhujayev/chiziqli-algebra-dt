@@ -48,6 +48,43 @@ export function toFraction(value, maxDen = 10000) {
   return `${sign}${h1}/${k1}`;
 }
 
+/**
+ * O'nli sonni haqiqiy LaTeX kasriga aylantirish: -0.0294 -> -\frac{1}{34}
+ */
+export function toLatexFrac(value, maxDen = 10000) {
+  const frac = toFraction(value, maxDen);
+  if (!frac.includes('/')) return frac;
+  const isNeg = frac.startsWith('-');
+  const clean = isNeg ? frac.slice(1) : frac;
+  const [num, den] = clean.split('/');
+  return `${isNeg ? '-' : ''}\\frac{${num}}{${den}}`;
+}
+
+/**
+ * Matritsani LaTeX formatiga o'girish (pmatrix, vmatrix yoki kengaytirilgan array)
+ */
+export function matrixToLatex(
+  matrix,
+  { brackets = 'pmatrix', fractionMode = false, augmentCol = -1 } = {},
+) {
+  if (!matrix || matrix.length === 0) return '';
+  const fmtCell = (val) => {
+    if (typeof val !== 'number') return String(val);
+    return fractionMode ? toLatexFrac(val) : fmtNum(val);
+  };
+
+  const rowsTex = matrix.map((row) => row.map(fmtCell).join(' & ')).join(' \\\\ ');
+
+  if (augmentCol > 0) {
+    const cols = matrix[0].length;
+    const leftCols = 'c'.repeat(augmentCol);
+    const rightCols = 'c'.repeat(Math.max(1, cols - augmentCol));
+    return `\\left(\\begin{array}{${leftCols}|${rightCols}} ${rowsTex} \\end{array}\\right)`;
+  }
+
+  return `\\begin{${brackets}} ${rowsTex} \\end{${brackets}}`;
+}
+
 export function det2(m) {
   return m[0][0] * m[1][1] - m[0][1] * m[1][0];
 }

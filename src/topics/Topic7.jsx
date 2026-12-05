@@ -2,42 +2,37 @@ import { useState } from 'react';
 import TopicLayout from '../components/TopicLayout';
 import { getTopicById } from '../data/topics';
 import { FormulaCard, SectionTitle, TipBox } from '../components/MathBlock';
+import { MathTex, RichMath } from '../components/MathTex';
 import StepPlayer from '../components/StepPlayer';
 import MiniQuiz from '../components/MiniQuiz';
 import OdeGraph from '../components/OdeGraph';
 import { TeachingSteps, AiAskPills } from '../components/AiTutorBox';
-import { det2, fmtNum, toFraction } from '../utils/mathHelpers';
+import { det2, fmtNum, matrixToLatex, toLatexFrac } from '../utils/mathHelpers';
 
 function Explanation() {
   return (
     <div className="space-y-6">
       <SectionTitle>Chiziqli fazo va bazis</SectionTitle>
       <p className="leading-relaxed text-slate-700 dark:text-slate-300">
-        <strong>Chiziqli (vektor) fazo</strong> — qo&apos;shish va songa ko&apos;paytirish amallari
-        aniqlangan (8 ta aksiomani qanoatlantiruvchi) elementlar to&apos;plami. Fazoning barcha
-        vektorlarini yagona tarzda chiziqli kombinatsiya qilib ifodalash mumkin bo&apos;lgan
-        chiziqli mustaqil vektorlar sistemasi <strong>bazis</strong>, ularning soni esa fazoning{' '}
-        <strong>o&apos;lchami (dim V)</strong> deyiladi.
+        <RichMath text="Chiziqli (vektor) fazo — qo'shish va songa ko'paytirish amallari aniqlangan elementlar to'plami. Fazoning barcha vektorlarini yagona tarzda chiziqli kombinatsiya qilib ifodalash mumkin bo'lgan chiziqli mustaqil vektorlar sistemasi bazis, ularning soni esa fazoning o'lchami ($\dim V$) deyiladi." />
       </p>
 
       <div className="grid gap-4 md:grid-cols-2">
         <FormulaCard
           title="Yevklid fazosi va norma"
-          formula="‖x‖ = √(x, x),   |(x, y)| ≤ ‖x‖·‖y‖"
+          tex="\|x\| = \sqrt{(x, x)}, \qquad |(x, y)| \le \|x\| \cdot \|y\|"
           note="Skalyar ko'paytma kiritilgan chiziqli fazo Yevklid fazosi deyiladi (Koshi-Bunyakovskiy tengsizligi)."
         />
         <FormulaCard
           title="Gram-Shmidt ortogonallashtirish"
-          formula="u₁ = v₁,   u₂ = v₂ − [(v₂, u₁)/(u₁, u₁)] · u₁"
+          tex="u_1 = v_1, \qquad u_2 = v_2 - \frac{(v_2, u_1)}{(u_1, u_1)} u_1"
           note="Ixtiyoriy bazisni o'zaro perpendikulyar (ortogonal) bazisga aylantirish algoritmi."
           accent="emerald"
         />
       </div>
 
       <TipBox title="Ortonormal bazis qulayligi">
-        Agar bazis vektorlari o&apos;zaro perpendikulyar va uzunliklari 1 ga teng bo&apos;lsa (
-        <code>eᵢ = uᵢ / ‖uᵢ‖</code>), bu <strong>ortonormal bazis</strong> deyiladi — bunda
-        vektor koordinatalari oddiy skalyar ko&apos;paytma orqali topiladi!
+        <RichMath text="Agar bazis vektorlari o'zaro perpendikulyar va uzunliklari $1$ ga teng bo'lsa ($e_i = \frac{u_i}{\|u_i\|}$), bu ortonormal bazis deyiladi!" />
       </TipBox>
     </div>
   );
@@ -46,8 +41,8 @@ function Explanation() {
 const VISUAL_STEPS = [
   {
     shortTitle: 'Boshlang‘ich bazis',
-    title: '1-qadam: v₁ = (3, 1) va v₂ = (2, 3) bazis vektorlari',
-    description: 'Ular chiziqli mustaqil, lekin o‘zaro perpendikulyar emas (v₁ · v₂ = 9 ≠ 0).',
+    title: '1-qadam: $v_1 = (3, 1)$ va $v_2 = (2, 3)$ bazis vektorlari',
+    description: 'Ular chiziqli mustaqil, lekin o‘zaro perpendikulyar emas ($v_1 \\cdot v_2 = 9 \\neq 0$).',
     render: () => (
       <OdeGraph
         xMin={-1}
@@ -63,9 +58,9 @@ const VISUAL_STEPS = [
   },
   {
     shortTitle: 'Proyeksiyani ayirish',
-    title: '2-qadam: v₂ ning v₁ ga proyeksiyasini ayiramiz',
+    title: '2-qadam: $v_2$ ning $v_1$ ga proyeksiyasini ayiramiz',
     description:
-      'proj = (v₂·u₁ / u₁·u₁)·u₁ = (9 / 10)·(3, 1) = (2.7, 0.9). Shunda u₂ = v₂ − proj = (−0.7, 2.1) — u₁ ga perpendikulyar!',
+      '$\\operatorname{proj} = \\frac{9}{10}(3, 1) = (2.7, 0.9)$. Shunda $u_2 = v_2 - \\operatorname{proj} = (-0.7, 2.1)$ — $u_1$ ga perpendikulyar!',
     render: () => (
       <OdeGraph
         xMin={-2}
@@ -86,10 +81,10 @@ const VISUAL_STEPS = [
 
 const QUIZ_QUESTIONS = [
   {
-    question: 'ℝ³ fazosida bazis nechta vektordan iborat bo‘ladi?',
-    options: ['2 ta', '3 ta', '4 ta', 'Cheksiz ko‘p'],
+    question: '$\\mathbb{R}^3$ fazosida bazis nechta vektordan iborat bo‘ladi?',
+    options: ['$2$ ta', '$3$ ta', '$4$ ta', 'Cheksiz ko‘p'],
     correctIndex: 1,
-    explanation: "Fazodagi har bir bazis elementlari soni fazoning o'lchamiga (dim ℝ³ = 3) teng.",
+    explanation: "Fazodagi har bir bazis elementlari soni fazoning o'lchamiga ($\\dim \\mathbb{R}^3 = 3$) teng.",
   },
   {
     question: 'Yevklid fazosini oddiy chiziqli fazodan nima ajratib turadi?',
@@ -114,10 +109,10 @@ const QUIZ_QUESTIONS = [
     explanation: 'Gram-Shmidt algoritmi chiziqli mustaqil vektorlardan ortogonal bazis yasaydi.',
   },
   {
-    question: 'Ortonormal bazis vektorlari e₁, e₂ uchun e₁ · e₂ va ‖e₁‖ nimaga teng?',
-    options: ['1 va 0', '0 va 1', '1 va 1', '0 va 0'],
+    question: 'Ortonormal bazis vektorlari $e_1, e_2$ uchun $e_1 \\cdot e_2$ va $\\|e_1\\|$ nimaga teng?',
+    options: ['$1$ va $0$', '$0$ va $1$', '$1$ va $1$', '$0$ va $0$'],
     correctIndex: 1,
-    explanation: 'Turli bazis vektorlari ortogonal (e₁·e₂ = 0), har birining uzunligi esa birlik (‖e₁‖ = 1).',
+    explanation: 'Turli bazis vektorlari ortogonal ($e_1 \\cdot e_2 = 0$), har birining uzunligi esa birlik ($\\|e_1\\| = 1$).',
   },
 ];
 
@@ -145,33 +140,39 @@ function AiTutor() {
   const teachingSteps = [
     {
       title: '1-qadam: Chiziqli mustaqillikni (bazis shartini) tekshiramiz',
-      explanation:
-        independent
-          ? `Vektorlardan tuzilgan determinant det = ${fmtNum(d)} ≠ 0. Demak, v₁ va v₂ chiziqli mustaqil va ℝ² da bazis hosil qiladi!`
-          : 'det = 0 chiqdi! Vektorlar bitta to‘g‘ri chiziq ustida yotadi (chiziqli bog‘liq), bazis bo‘la olmaydi.',
-      math: `det = (${fmtNum(v1x)})·(${fmtNum(v2y)}) − (${fmtNum(v1y)})·(${fmtNum(v2x)}) = ${fmtNum(d)}`,
+      explanation: independent
+        ? `Determinant $\\det = ${fmtNum(d)} \\neq 0$. Demak, $v_1$ va $v_2$ chiziqli mustaqil va $\\mathbb{R}^2$ da bazis hosil qiladi!`
+        : '$\\det = 0$ chiqdi! Vektorlar bitta to‘g‘ri chiziq ustida yotadi, bazis bo‘la olmaydi.',
+      tex: `${matrixToLatex([[v1x, v1y], [v2x, v2y]], { brackets: 'vmatrix' })} = (${fmtNum(v1x)})(${fmtNum(v2y)}) - (${fmtNum(v1y)})(${fmtNum(v2x)}) = ${fmtNum(d)}`,
     },
   ];
 
   if (independent) {
     teachingSteps.push({
-      title: '2-qadam: Birinchi ortogonal vektor u₁ = v₁ va proyeksiya koeffitsiyenti',
-      explanation: "u₁ ni o'zgarishsiz olamiz, so'ngra v₂ ning u₁ yo'nalishidagi proyeksiyasini topamiz:",
-      math: `u₁ = (${fmtNum(v1x)}, ${fmtNum(v1y)})\nv₂ · u₁ = (${fmtNum(v2x)})(${fmtNum(v1x)}) + (${fmtNum(v2y)})(${fmtNum(v1y)}) = ${fmtNum(v2u1Dot)}\nu₁ · u₁ = ${fmtNum(v1x)}² + ${fmtNum(v1y)}² = ${fmtNum(u1Dot)}\nProyeksiya koeffitsiyenti k = ${fmtNum(v2u1Dot)} / ${fmtNum(u1Dot)} = ${toFraction(coef)}`,
+      title: '2-qadam: $u_1 = v_1$ va proyeksiya koeffitsiyentini topamiz',
+      texLines: [
+        `u_1 = (${fmtNum(v1x)}, ${fmtNum(v1y)}), \\quad (v_2, u_1) = ${fmtNum(v2u1Dot)}, \\quad (u_1, u_1) = ${fmtNum(u1Dot)}`,
+        `k = \\frac{(v_2, u_1)}{(u_1, u_1)} = \\frac{${fmtNum(v2u1Dot)}}{${fmtNum(u1Dot)}} = ${toLatexFrac(coef)}`,
+      ],
     });
     teachingSteps.push({
-      title: '3-qadam: Proyeksiyani ayirib u₂ (u₁ ga perpendikulyar) ni olamiz',
-      explanation: "v₂ dan uning u₁ dagi soyasini (proj) ayirib tashlasak, qolgan qism u₁ ga tik bo'ladi:",
-      math: `proj = (${toFraction(coef)}) · (${fmtNum(v1x)}, ${fmtNum(v1y)}) = (${toFraction(projX)}, ${toFraction(projY)})\nu₂ = v₂ − proj = (${toFraction(u2x)}, ${toFraction(u2y)})`,
+      title: '3-qadam: Proyeksiyani ayirib $u_2$ ($u_2 \\perp u_1$) ni olamiz',
+      texLines: [
+        `\\operatorname{proj}_{u_1} v_2 = ${toLatexFrac(coef)} \\cdot (${fmtNum(v1x)}, ${fmtNum(v1y)}) = \\left(${toLatexFrac(projX)},\\; ${toLatexFrac(projY)}\\right)`,
+        `u_2 = v_2 - \\operatorname{proj}_{u_1} v_2 = \\left(${toLatexFrac(u2x)},\\; ${toLatexFrac(u2y)}\\right)`,
+      ],
     });
     teachingSteps.push({
-      title: '4-qadam: Uzunlikka bo‘lib ortonormal bazis (e₁, e₂) yasaymiz',
-      math: `‖u₁‖ ≈ ${fmtNum(lenU1)},  e₁ = (${fmtNum(v1x / lenU1)}, ${fmtNum(v1y / lenU1)})\n‖u₂‖ ≈ ${fmtNum(lenU2)},  e₂ = (${fmtNum(u2x / lenU2)}, ${fmtNum(u2y / lenU2)})`,
+      title: '4-qadam: Uzunlikka bo‘lib ortonormal bazis ($e_1, e_2$) yasaymiz',
+      texLines: [
+        `e_1 = \\frac{u_1}{\\|u_1\\|} = \\frac{1}{\\sqrt{${fmtNum(u1Dot)}}}(${fmtNum(v1x)}, ${fmtNum(v1y)}) \\approx (${fmtNum(v1x / lenU1)}, ${fmtNum(v1y / lenU1)})`,
+        `e_2 = \\frac{u_2}{\\|u_2\\|} \\approx (${fmtNum(u2x / lenU2)}, ${fmtNum(u2y / lenU2)})`,
+      ],
     });
     teachingSteps.push({
       isCheck: true,
-      title: '5-qadam: Ortogonallikni tekshiramiz (u₁ · u₂ = 0)',
-      math: `u₁ · u₂ = (${fmtNum(v1x)})·(${toFraction(u2x)}) + (${fmtNum(v1y)})·(${toFraction(u2y)}) = ${fmtNum(v1x * u2x + v1y * u2y)} ✓`,
+      title: '5-qadam: Ortogonallikni tekshiramiz ($(u_1, u_2) = 0$)',
+      tex: `(u_1, u_2) = (${fmtNum(v1x)})\\cdot\\left(${toLatexFrac(u2x)}\\right) + (${fmtNum(v1y)})\\cdot\\left(${toLatexFrac(u2y)}\\right) = ${fmtNum(v1x * u2x + v1y * u2y)} \\; \\checkmark`,
     });
   }
 
@@ -179,28 +180,28 @@ function AiTutor() {
     <div className="space-y-6">
       <div>
         <h3 className="text-lg font-extrabold text-slate-900 dark:text-white sm:text-xl">
-          AI Ustoz — Gram-Shmidt Jarayonini Qadamma-Qadam O&apos;rgatuvchi (ℝ²)
+          <RichMath text="AI Ustoz — Gram-Shmidt Jarayonini Qadamma-Qadam O'rgatuvchi ($\\mathbb{R}^2$)" />
         </h3>
         <p className="text-sm text-slate-600 dark:text-slate-400">
           Ikki vektor kiriting — chiziqli mustaqillik, proyeksiya ayirish va ortonormal bazis
-          qurilishi qadamma-qadam ko&apos;rsatiladi.
+          qurilishi matematik yozuvda ko&apos;rsatiladi.
         </p>
       </div>
 
       <div className="grid gap-4 rounded-xl border border-slate-200 bg-slate-50 p-5 sm:grid-cols-2 dark:border-slate-800 dark:bg-slate-800/40">
-        <div className="flex items-center gap-2 font-mono text-sm font-bold">
-          <span>v₁ = (</span>
-          <input type="number" value={v1x} onChange={(e) => setV1x(Number(e.target.value) || 0)} className="w-16 rounded-lg border px-2 py-1 text-center dark:border-slate-700 dark:bg-slate-900" />
+        <div className="flex items-center gap-2 text-sm font-bold">
+          <MathTex math="v_1 = (" />
+          <input type="number" value={v1x} onChange={(e) => setV1x(Number(e.target.value) || 0)} className="w-16 rounded-lg border px-2 py-1 text-center font-mono dark:border-slate-700 dark:bg-slate-900" />
           <span>,</span>
-          <input type="number" value={v1y} onChange={(e) => setV1y(Number(e.target.value) || 0)} className="w-16 rounded-lg border px-2 py-1 text-center dark:border-slate-700 dark:bg-slate-900" />
-          <span>)</span>
+          <input type="number" value={v1y} onChange={(e) => setV1y(Number(e.target.value) || 0)} className="w-16 rounded-lg border px-2 py-1 text-center font-mono dark:border-slate-700 dark:bg-slate-900" />
+          <MathTex math=")" />
         </div>
-        <div className="flex items-center gap-2 font-mono text-sm font-bold">
-          <span>v₂ = (</span>
-          <input type="number" value={v2x} onChange={(e) => setV2x(Number(e.target.value) || 0)} className="w-16 rounded-lg border px-2 py-1 text-center dark:border-slate-700 dark:bg-slate-900" />
+        <div className="flex items-center gap-2 text-sm font-bold">
+          <MathTex math="v_2 = (" />
+          <input type="number" value={v2x} onChange={(e) => setV2x(Number(e.target.value) || 0)} className="w-16 rounded-lg border px-2 py-1 text-center font-mono dark:border-slate-700 dark:bg-slate-900" />
           <span>,</span>
-          <input type="number" value={v2y} onChange={(e) => setV2y(Number(e.target.value) || 0)} className="w-16 rounded-lg border px-2 py-1 text-center dark:border-slate-700 dark:bg-slate-900" />
-          <span>)</span>
+          <input type="number" value={v2y} onChange={(e) => setV2y(Number(e.target.value) || 0)} className="w-16 rounded-lg border px-2 py-1 text-center font-mono dark:border-slate-700 dark:bg-slate-900" />
+          <MathTex math=")" />
         </div>
       </div>
 
@@ -235,8 +236,8 @@ function AiTutor() {
       <AiAskPills
         faqs={[
           {
-            q: "Nima uchun v₂ dan (v₂·u₁)/(u₁·u₁)·u₁ ni ayiramiz?",
-            a: "Bu v₂ ning u₁ ustidagi soyasi (proyeksiyasi). Soyani olib tashlasak, faqat u₁ ga tik bo'lgan tashkil etuvchi qoladi!",
+            q: "Nima uchun $v_2$ dan $\\frac{(v_2, u_1)}{(u_1, u_1)} u_1$ ni ayiramiz?",
+            a: "Bu $v_2$ ning $u_1$ ustidagi soyasi (proyeksiyasi). Soyani olib tashlasak, faqat $u_1$ ga tik bo'lgan tashkil etuvchi qoladi!",
           },
         ]}
       />

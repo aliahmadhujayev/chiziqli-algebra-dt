@@ -2,11 +2,12 @@ import { useState } from 'react';
 import TopicLayout from '../components/TopicLayout';
 import { getTopicById } from '../data/topics';
 import { FormulaCard, SectionTitle, TipBox } from '../components/MathBlock';
+import { MathTex, RichMath } from '../components/MathTex';
 import StepPlayer from '../components/StepPlayer';
 import MiniQuiz from '../components/MiniQuiz';
 import OdeGraph from '../components/OdeGraph';
 import { TeachingSteps, AiAskPills } from '../components/AiTutorBox';
-import { fmtNum, solveODE_RK4, toFraction } from '../utils/mathHelpers';
+import { fmtNum, solveODE_RK4, toLatexFrac } from '../utils/mathHelpers';
 
 function Explanation() {
   return (
@@ -21,22 +22,19 @@ function Explanation() {
       <div className="grid gap-4 md:grid-cols-2">
         <FormulaCard
           title="O'zgaruvchilari ajraladigan DT"
-          formula="y' = f(x)·g(y)  ⇒  ∫ dy/g(y) = ∫ f(x)dx + C"
-          note="g(y) = 0 bo'ladigan ildizlarni alohida tekshirish kerak (maxsus yechim yo'qolmasligi uchun)."
+          tex="y' = f(x)g(y) \implies \int \frac{dy}{g(y)} = \int f(x)\,dx + C"
+          note="$g(y) = 0$ bo'ladigan ildizlarni alohida tekshirish kerak (maxsus yechim yo'qolmasligi uchun)."
         />
         <FormulaCard
           title="Bir jinsli 1-tartibli DT"
-          formula="y' = φ(y / x)   ⇒   y = u · x"
-          note="y = u(x)·x almashtirish qilsak, y' = u'·x + u bo'lib, tenglama u va x bo'yicha ajraladigan shaklga o'tadi!"
+          tex="y' = \varphi\!\left(\frac{y}{x}\right) \implies y = u \cdot x, \quad y' = u'x + u"
+          note="$y = u(x)\cdot x$ almashtirish tenglamani $u$ va $x$ bo'yicha ajraladigan shaklga o'tkazadi!"
           accent="emerald"
         />
       </div>
 
       <TipBox title="Tenglama bir jinsli ekanini qanday bilamiz?">
-        Agar <code>M(x, y)dx + N(x, y)dy = 0</code> tenglamada <code>x → tx</code> va{' '}
-        <code>y → ty</code> almashtirilganda <code>M</code> va <code>N</code> bir xil{' '}
-        <code>tᵏ</code> darajaga ko&apos;payib chiqsa, tenglama <strong>bir jinsli</strong>{' '}
-        hisoblanadi.
+        <RichMath text="Agar $M(x, y)\\,dx + N(x, y)\\,dy = 0$ tenglamada $x \\to tx$ va $y \\to ty$ almashtirilganda $M$ va $N$ bir xil $t^k$ darajaga ko'payib chiqsa, tenglama bir jinsli hisoblanadi." />
       </TipBox>
     </div>
   );
@@ -45,23 +43,23 @@ function Explanation() {
 const VISUAL_STEPS = [
   {
     shortTitle: 'Bir jinsli shakl',
-    title: "1-qadam: y' = (x + y) / x tenglamani tekshirish",
+    title: "1-qadam: $y' = \\frac{x + y}{x}$ tenglamani tekshirish",
     description:
-      'Surat va maxrajni x ga bo‘lamiz: y\' = 1 + (y/x). Tenglama faqat y/x nisbatiga bog‘liq — demak u bir jinsli!',
-    render: () => <FormulaCard formula="y' = 1 + (y / x)" />,
+      'Surat va maxrajni $x$ ga bo‘lamiz: $y\' = 1 + \\frac{y}{x}$. Tenglama faqat $\\frac{y}{x}$ nisbatiga bog‘liq — demak u bir jinsli!',
+    render: () => <FormulaCard tex="y' = 1 + \frac{y}{x}" />,
   },
   {
     shortTitle: 'Almashtirish',
-    title: "2-qadam: y = u·x,  y' = u'·x + u almashtirish",
+    title: "2-qadam: $y = ux, \\; y' = u'x + u$ almashtirish",
     description:
-      "Tenglamaga qo‘yamiz: u'·x + u = 1 + u. Har ikki tomondagi u lar qisqarib ketadi: x · (du/dx) = 1.",
-    render: () => <FormulaCard formula="x · (du / dx) = 1  ⇒  du = dx / x" accent="emerald" />,
+      "Tenglamaga qo‘yamiz: $u'x + u = 1 + u$. Har ikki tomondagi $u$ lar qisqarib ketadi:",
+    render: () => <FormulaCard tex="x \frac{du}{dx} = 1 \implies du = \frac{dx}{x}" accent="emerald" />,
   },
   {
     shortTitle: 'Integrallash',
-    title: '3-qadam: Integrallash va u = y/x ga qaytish',
+    title: '3-qadam: Integrallash va $u = \\frac{y}{x}$ ga qaytish',
     description:
-      '∫du = ∫(1/x)dx ⇒ u = ln|x| + C. Endi u = y/x ni qaytarsak: y = x·(ln|x| + C).',
+      '$\\int du = \\int \\frac{dx}{x} \\implies u = \\ln|x| + C$. Endi $u = \\frac{y}{x}$ ni qaytarsak: $y = x(\\ln|x| + C)$.',
     render: () => (
       <OdeGraph
         xMin={0.1}
@@ -82,7 +80,7 @@ const VISUAL_STEPS = [
 
 const QUIZ_QUESTIONS = [
   {
-    question: "y' = x² · y tenglama qaysi turga kiradi?",
+    question: "$y' = x^2 y$ tenglama qaysi turga kiradi?",
     options: [
       "O'zgaruvchilari ajraladigan",
       '2-tartibli tenglama',
@@ -90,25 +88,25 @@ const QUIZ_QUESTIONS = [
       'Klero tenglamasi',
     ],
     correctIndex: 0,
-    explanation: "dy/y = x² dx ko'rinishida x va y larni to'liq ajratish mumkin.",
+    explanation: "$\\frac{dy}{y} = x^2\\,dx$ ko'rinishida $x$ va $y$ larni to'liq ajratish mumkin.",
   },
   {
     question: 'Bir jinsli 1-tartibli tenglamani yechishda qanday almashtirish ishlatiladi?',
-    options: ['y = u + x', 'y = u · x', 'y = u / x²', 'x = sin u'],
+    options: ['$y = u + x$', '$y = u \\cdot x$', '$y = \\frac{u}{x^2}$', '$x = \\sin u$'],
     correctIndex: 1,
-    explanation: "y = u·x (ya'ni u = y/x) almashtirish tenglamani o'zgaruvchilari ajraladigan shaklga keltiradi.",
+    explanation: "$y = ux$ ($u = \\frac{y}{x}$) almashtirish tenglamani o'zgaruvchilari ajraladigan shaklga keltiradi.",
   },
   {
-    question: "y = u·x almashtirishda y' (dy/dx) nimaga teng bo'ladi?",
-    options: ["u'", "u'·x + u", "u'·x − u", 'u / x'],
+    question: "$y = ux$ almashtirishda $y' = \\frac{dy}{dx}$ nimaga teng bo'ladi?",
+    options: ["$u'$", "$u'x + u$", "$u'x - u$", '$\\frac{u}{x}$'],
     correctIndex: 1,
-    explanation: "Ko'paytma hosilasi qoidasiga ko'ra (u·x)' = u'·x + u·1 = u'·x + u.",
+    explanation: "Ko'paytma hosilasi qoidasiga ko'ra $(ux)' = u'x + u$.",
   },
   {
-    question: "dy/y = dx/x tenglamaning umumiy yechimi qanday?",
-    options: ['y = x + C', 'y = C·x', 'y = C / x', 'y = eˣ + C'],
+    question: "$\\frac{dy}{y} = \\frac{dx}{x}$ tenglamaning umumiy yechimi qanday?",
+    options: ['$y = x + C$', '$y = Cx$', '$y = \\frac{C}{x}$', '$y = e^x + C$'],
     correctIndex: 1,
-    explanation: 'ln|y| = ln|x| + ln|C| ⇒ y = C·x.',
+    explanation: '$\\ln|y| = \\ln|x| + \\ln|C| \\implies y = Cx$.',
   },
 ];
 
@@ -126,22 +124,27 @@ function AiTutor() {
 
   const teachingSteps = [
     {
-      title: '1-qadam: O‘zgaruvchilarni ajratamiz (y ni chapga, x ni o‘ngga)',
-      explanation: "dy/dx = k·(y/x) tenglamaning ikkala tomonini y ga bo'lib, dx ga ko'paytiramiz:",
-      math: `dy / y = (${fmtNum(k)} / x) · dx`,
+      title: '1-qadam: O‘zgaruvchilarni ajratamiz ($y$ ni chapga, $x$ ni o‘ngga)',
+      tex: `\\frac{dy}{y} = ${fmtNum(k)}\\,\\frac{dx}{x}`,
     },
     {
       title: '2-qadam: Ikkala tomonni integrallaymiz',
-      math: `∫ (1/y) dy = ${fmtNum(k)} · ∫ (1/x) dx\nln|y| = ${fmtNum(k)} · ln|x| + ln|C| = ln(|C| · x^${fmtNum(k)})\n⇒ Umumiy yechim: y = C · x^${fmtNum(k)}`,
+      texLines: [
+        `\\int \\frac{dy}{y} = ${fmtNum(k)} \\int \\frac{dx}{x}`,
+        `\\ln|y| = ${fmtNum(k)}\\ln|x| + \\ln|C| \\implies y = C\\,x^{${fmtNum(k)}}`,
+      ],
     },
     {
-      title: `3-qadam: Koshi shartidan y(${fmtNum(safeX0)}) = ${fmtNum(y0)} o'zgarmas C ni topamiz`,
-      math: `${fmtNum(y0)} = C · (${fmtNum(safeX0)})^${fmtNum(k)} = C · ${fmtNum(x0PowK)}\n⇒ C = ${fmtNum(y0)} / ${fmtNum(x0PowK)} = ${toFraction(cVal)}\nXususiy yechim: y(x) = (${toFraction(cVal)}) · x^${fmtNum(k)}`,
+      title: `3-qadam: Koshi shartidan $y(${fmtNum(safeX0)}) = ${fmtNum(y0)}$ o'zgarmas $C$ ni topamiz`,
+      texLines: [
+        `${fmtNum(y0)} = C \\cdot (${fmtNum(safeX0)})^{${fmtNum(k)}} = C \\cdot ${fmtNum(x0PowK)} \\implies C = \\frac{${fmtNum(y0)}}{${fmtNum(x0PowK)}} = ${toLatexFrac(cVal)}`,
+        `y(x) = \\left(${toLatexFrac(cVal)}\\right) x^{${fmtNum(k)}}`,
+      ],
     },
     {
       isCheck: true,
-      title: '4-qadam: Tekshiruv (x₀ nuqtadagi qiymat va hosila)',
-      math: `y(${fmtNum(safeX0)}) = (${toFraction(cVal)})·(${fmtNum(safeX0)})^${fmtNum(k)} = ${fmtNum(y0)} ✓\ny'(${fmtNum(safeX0)}) = ${fmtNum((k * y0) / safeX0)} = k·y₀/x₀ ✓`,
+      title: '4-qadam: Tekshiruv ($x_0$ nuqtadagi qiymat va hosila)',
+      tex: `y(${fmtNum(safeX0)}) = ${fmtNum(y0)} \\; \\checkmark, \\qquad y'(${fmtNum(safeX0)}) = ${fmtNum(k)}\\cdot\\frac{${fmtNum(y0)}}{${fmtNum(safeX0)}} = ${fmtNum((k * y0) / safeX0)} \\; \\checkmark`,
     },
   ];
 
@@ -152,22 +155,22 @@ function AiTutor() {
           AI Ustoz — O&apos;zgaruvchilari Ajraladigan DT ni Qadamma-Qadam O&apos;rgatuvchi
         </h3>
         <p className="text-sm text-slate-600 dark:text-slate-400">
-          <code>y&apos; = k · (y / x)</code> tenglama uchun <code>k</code> va boshlang&apos;ich
-          shartni kiriting — integrallash va C ni topish bosqichlari chiqadi.
+          <MathTex math="y' = k \frac{y}{x}" /> tenglama uchun <MathTex math="k" /> va boshlang&apos;ich
+          shartni kiriting — integrallash va <MathTex math="C" /> ni topish bosqichlari chiqadi.
         </p>
       </div>
 
       <div className="grid gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-3 dark:border-slate-800 dark:bg-slate-800/40">
         <label className="text-sm font-bold">
-          <span>k = {fmtNum(k)}</span>
+          <MathTex math={`k = ${fmtNum(k)}`} />
           <input type="range" min="-2" max="3" step="0.5" value={k} onChange={(e) => setK(Number(e.target.value))} className="mt-1 w-full accent-indigo-600" />
         </label>
         <label className="text-sm font-bold">
-          <span>x₀ = {fmtNum(safeX0)}</span>
+          <MathTex math={`x_0 = ${fmtNum(safeX0)}`} />
           <input type="range" min="0.5" max="2.5" step="0.5" value={safeX0} onChange={(e) => setX0(Number(e.target.value))} className="mt-1 w-full accent-indigo-600" />
         </label>
         <label className="text-sm font-bold">
-          <span>y₀ = {fmtNum(y0)}</span>
+          <MathTex math={`y_0 = ${fmtNum(y0)}`} />
           <input type="range" min="-2" max="3" step="0.5" value={y0} onChange={(e) => setY0(Number(e.target.value))} className="mt-1 w-full accent-indigo-600" />
         </label>
       </div>
@@ -192,8 +195,8 @@ function AiTutor() {
       <AiAskPills
         faqs={[
           {
-            q: 'Nima uchun integrallashda C o‘rniga ln|C| yozdik?',
-            a: "Ikkala tomonda ln bo'lgani uchun o'zgarmasni ham ln|C| deb yozsak, logarifmlar yig'indisini ko'paytmaga (ln|C·xᵏ|) aylantirish va javobni chiroyli yozish juda oson bo'ladi.",
+            q: 'Nima uchun integrallashda $C$ o‘rniga $\\ln|C|$ yozdik?',
+            a: "Ikkala tomonda $\\ln$ bo'lgani uchun o'zgarmasni ham $\\ln|C|$ deb yozsak, logarifmlar yig'indisini ko'paytmaga ($\\ln|Cx^k|$) aylantirish juda oson bo'ladi.",
           },
         ]}
       />

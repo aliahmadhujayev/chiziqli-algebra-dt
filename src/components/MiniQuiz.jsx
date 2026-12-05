@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CheckCircle2, XCircle, RotateCcw, Award } from 'lucide-react';
+import { RichMath } from './MathTex';
 
 export default function MiniQuiz({ questions, title = "Mavzu bo'yicha mini-test" }) {
   const [answers, setAnswers] = useState({});
@@ -65,7 +66,7 @@ export default function MiniQuiz({ questions, title = "Mavzu bo'yicha mini-test"
               className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/40 sm:p-5"
             >
               <p className="font-bold text-slate-900 dark:text-white">
-                {qIdx + 1}. {q.question}
+                {qIdx + 1}. <RichMath text={q.question} />
               </p>
 
               <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -97,7 +98,9 @@ export default function MiniQuiz({ questions, title = "Mavzu bo'yicha mini-test"
                       onClick={() => handleSelect(qIdx, optIdx)}
                       className={`flex items-center justify-between gap-2 rounded-xl border px-4 py-3 text-left text-sm font-medium transition-all sm:text-base ${btnStyle}`}
                     >
-                      <span>{opt}</span>
+                      <span>
+                        <RichMath text={opt} />
+                      </span>
                       {isAnswered && isThisCorrect && (
                         <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                       )}
@@ -120,7 +123,7 @@ export default function MiniQuiz({ questions, title = "Mavzu bo'yicha mini-test"
                   <span className="font-bold">
                     {isCorrect ? "To'g'ri! " : 'Izoh: '}
                   </span>
-                  {q.explanation}
+                  <RichMath text={q.explanation} />
                 </div>
               )}
             </div>

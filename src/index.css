@@ -58,6 +58,19 @@
   padding: 0.875rem 1.25rem;
 }
 
+/* KaTeX formulalar o'lchami va proyektor moslashuvi */
+.katex-block .katex {
+  font-size: 1.18em;
+}
+
+.projector-active .katex-block .katex {
+  font-size: 1.32em;
+}
+
+.katex-display {
+  margin: 0.35em 0 !important;
+}
+
 /* Maxsus skrollbar */
 ::-webkit-scrollbar {
   width: 8px;

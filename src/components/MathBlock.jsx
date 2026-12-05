@@ -1,7 +1,8 @@
 import { Lightbulb, BookMarked, AlertTriangle } from 'lucide-react';
-import { fmtNum, toFraction } from '../utils/mathHelpers';
+import { fmtNum, toLatexFrac } from '../utils/mathHelpers';
+import { MathTex, RichMath } from './MathTex';
 
-export function FormulaCard({ title, formula, note, accent = 'indigo' }) {
+export function FormulaCard({ title, formula, tex, note, accent = 'indigo' }) {
   const styles = {
     indigo:
       'border-indigo-200 bg-indigo-50/70 text-indigo-950 dark:border-indigo-800/70 dark:bg-indigo-950/40 dark:text-indigo-100',
@@ -16,8 +17,18 @@ export function FormulaCard({ title, formula, note, accent = 'indigo' }) {
       {title && (
         <p className="mb-2 text-xs font-bold uppercase tracking-wider opacity-80">{title}</p>
       )}
-      <div className="overflow-x-auto font-mono text-base font-bold sm:text-lg">{formula}</div>
-      {note && <p className="mt-2 text-sm leading-relaxed opacity-90">{note}</p>}
+      {tex ? (
+        <MathTex math={tex} block className="text-base sm:text-lg" />
+      ) : (
+        <div className="overflow-x-auto font-mono text-base font-bold sm:text-lg">
+          <RichMath text={formula} />
+        </div>
+      )}
+      {note && (
+        <p className="mt-2 text-sm leading-relaxed opacity-90">
+          <RichMath text={note} />
+        </p>
+      )}
     </div>
   );
 }
@@ -42,20 +53,22 @@ export function MatrixView({
     <div className="inline-flex flex-col items-center gap-1.5">
       {label && (
         <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-          {label}
+          <RichMath text={label} />
         </span>
       )}
       <div className={`inline-block bg-white/70 dark:bg-slate-900/70 ${borderClass}`}>
-        <div className="grid gap-1.5 font-mono text-sm font-semibold sm:text-base">
+        <div className="grid gap-1.5 text-sm font-semibold sm:text-base">
           {matrix.map((row, rIdx) => (
             <div key={rIdx} className="flex items-center gap-2">
               {row.map((val, cIdx) => {
                 const isHighlighted = rIdx === highlightRow || cIdx === highlightCol;
                 const hasAugment = augmentCol > 0 && cIdx === augmentCol;
+                const isNum = typeof val === 'number';
+
                 return (
                   <span
                     key={cIdx}
-                    className={`inline-flex min-w-[2.6rem] items-center justify-center rounded-md px-1.5 py-1 text-center ${
+                    className={`inline-flex min-w-[2.75rem] items-center justify-center rounded-md px-1.5 py-1 text-center ${
                       hasAugment
                         ? 'border-l-2 border-dashed border-indigo-400 pl-3 dark:border-indigo-500'
                         : ''
@@ -65,11 +78,15 @@ export function MatrixView({
                         : 'text-slate-900 dark:text-slate-100'
                     }`}
                   >
-                    {typeof val === 'number'
-                      ? fractionMode
-                        ? toFraction(val)
-                        : fmtNum(val)
-                      : val}
+                    {isNum ? (
+                      fractionMode ? (
+                        <MathTex math={toLatexFrac(val)} />
+                      ) : (
+                        <MathTex math={fmtNum(val)} />
+                      )
+                    ) : (
+                      <RichMath text={val} />
+                    )}
                   </span>
                 );
               })}
@@ -95,8 +112,10 @@ export function TipBox({ title = 'Muhim eslatma', children, variant = 'tip' }) {
     >
       <Icon className="mt-0.5 h-5 w-5 shrink-0" />
       <div className="space-y-1 text-sm leading-relaxed sm:text-base">
-        <p className="font-bold">{title}</p>
-        <div>{children}</div>
+        <p className="font-bold">
+          <RichMath text={title} />
+        </p>
+        <div>{typeof children === 'string' ? <RichMath text={children} /> : children}</div>
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Sparkles, HelpCircle, CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
+import { MathTex, RichMath } from './MathTex';
 
 /**
  * AI Ustoz bo'limi uchun qadamma-qadam o'rgatuvchi kartochkalar va interaktiv savol-javob bloki
@@ -31,16 +32,28 @@ export function TeachingSteps({ title = "AI Ustoz qadamma-qadam o'rgatadi", step
 
               <div className="min-w-0 flex-1 space-y-2">
                 <p className="text-sm font-extrabold text-slate-900 dark:text-white sm:text-base">
-                  {step.title}
+                  <RichMath text={step.title} />
                 </p>
                 {step.explanation && (
                   <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
-                    {step.explanation}
+                    <RichMath text={step.explanation} />
                   </p>
                 )}
-                {step.math && (
+                {step.tex && (
+                  <div className="overflow-x-auto rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-slate-900 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-100">
+                    <MathTex math={step.tex} block />
+                  </div>
+                )}
+                {step.texLines && step.texLines.length > 0 && (
+                  <div className="space-y-1.5 overflow-x-auto rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-slate-900 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-100">
+                    {step.texLines.map((line, lIdx) => (
+                      <MathTex key={lIdx} math={line} block />
+                    ))}
+                  </div>
+                )}
+                {step.math && !step.tex && !step.texLines && (
                   <div className="overflow-x-auto rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 font-mono text-sm font-semibold text-slate-900 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-100">
-                    {step.math}
+                    <RichMath text={step.math} />
                   </div>
                 )}
                 {step.content && <div className="pt-1">{step.content}</div>}
@@ -80,7 +93,9 @@ export function AiAskPills({ faqs = [] }) {
                 onClick={() => setOpenIndex(isOpen ? -1 : idx)}
                 className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left text-sm font-bold text-slate-800 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800/60"
               >
-                <span>{item.q}</span>
+                <span>
+                  <RichMath text={item.q} />
+                </span>
                 {isOpen ? (
                   <ChevronUp className="h-4 w-4 shrink-0 text-slate-500" />
                 ) : (
@@ -89,7 +104,7 @@ export function AiAskPills({ faqs = [] }) {
               </button>
               {isOpen && (
                 <div className="border-t border-slate-100 px-4 py-3 text-sm leading-relaxed text-slate-700 dark:border-slate-800 dark:text-slate-300">
-                  {item.a}
+                  <RichMath text={item.a} />
                 </div>
               )}
             </div>
