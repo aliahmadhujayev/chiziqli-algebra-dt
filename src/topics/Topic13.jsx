@@ -5,7 +5,8 @@ import { FormulaCard, SectionTitle, TipBox } from '../components/MathBlock';
 import StepPlayer from '../components/StepPlayer';
 import MiniQuiz from '../components/MiniQuiz';
 import OdeGraph from '../components/OdeGraph';
-import { fmtNum, solveODE_RK4 } from '../utils/mathHelpers';
+import { TeachingSteps, AiAskPills } from '../components/AiTutorBox';
+import { fmtNum, solveODE_RK4, toFraction } from '../utils/mathHelpers';
 
 function Explanation() {
   return (
@@ -132,7 +133,6 @@ function AiTutor() {
   const [c, setC] = useState(1);
   const [d, setD] = useState(-2);
 
-  // (a*x + b*y)dx + (c*x + d*y)dy = 0
   const isExact = Math.abs(b - c) < 1e-9;
   const slopeFn = (x, y) => {
     const den = c * x + d * y;
@@ -140,14 +140,41 @@ function AiTutor() {
   };
   const curve = solveODE_RK4(slopeFn, 1, 1, 3, 0.04);
 
+  const teachingSteps = [
+    {
+      title: '1-qadam: Eyler shartini (∂P/∂y = ∂Q/∂x) tekshiramiz',
+      explanation: isExact
+        ? 'Ikkala xususiy hosila teng chiqdi — demak bu to‘la differensialli tenglama!'
+        : `∂P/∂y = ${fmtNum(b)} va ∂Q/∂x = ${fmtNum(c)} teng emas! To'la differensialli bo'lishi uchun b = c bo'lishi shart.`,
+      math: `P(x, y) = ${fmtNum(a)}x + ${fmtNum(b)}y  ⇒  ∂P/∂y = ${fmtNum(b)}\nQ(x, y) = ${fmtNum(c)}x + ${fmtNum(d)}y  ⇒  ∂Q/∂x = ${fmtNum(c)}`,
+    },
+  ];
+
+  if (isExact) {
+    teachingSteps.push({
+      title: '2-qadam: P(x, y) ni x bo‘yicha integrallaymiz (y — o‘zgarmas)',
+      math: `U(x, y) = ∫(${fmtNum(a)}x + ${fmtNum(b)}y)dx + φ(y) = (${toFraction(a / 2)})x² + (${fmtNum(b)})xy + φ(y)`,
+    });
+    teachingSteps.push({
+      title: "3-qadam: U ni y bo'yicha differensiallab Q ga tenglaymiz (φ(y) ni topish)",
+      math: `∂U/∂y = (${fmtNum(b)})x + φ'(y) = ${fmtNum(c)}x + ${fmtNum(d)}y\n⇒ φ'(y) = ${fmtNum(d)}y  ⇒  φ(y) = (${toFraction(d / 2)})y²`,
+    });
+    teachingSteps.push({
+      isCheck: true,
+      title: '4-qadam: Umumiy integral U(x, y) = C',
+      math: `(${toFraction(a / 2)})x² + (${fmtNum(b)})xy + (${toFraction(d / 2)})y² = C\nTekshiruv: ∂U/∂x = ${fmtNum(a)}x + ${fmtNum(b)}y = P ✓,  ∂U/∂y = ${fmtNum(b)}x + ${fmtNum(d)}y = Q ✓`,
+    });
+  }
+
   return (
     <div className="space-y-6">
       <div>
         <h3 className="text-lg font-extrabold text-slate-900 dark:text-white sm:text-xl">
-          AI Ustoz — To&apos;la Differensiallik Tekshiruvchi
+          AI Ustoz — To&apos;la Differensialli Tenglamani Qadamma-Qadam O&apos;rgatuvchi
         </h3>
         <p className="text-sm text-slate-600 dark:text-slate-400">
-          <code>(a·x + b·y)dx + (c·x + d·y)dy = 0</code> tenglama koeffitsiyentlarini kiriting.
+          <code>(a·x + b·y)dx + (c·x + d·y)dy = 0</code> koeffitsiyentlarini kiriting — Eyler sharti
+          va potensial U(x, y) ni tiklash bosqichlari ko&apos;rsatiladi.
         </p>
       </div>
 
@@ -170,34 +197,31 @@ function AiTutor() {
         ))}
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-5 font-mono text-sm dark:border-indigo-800/70 dark:bg-indigo-950/40">
-          <p>P = {fmtNum(a)}x + {fmtNum(b)}y ⇒ ∂P/∂y = {fmtNum(b)}</p>
-          <p>Q = {fmtNum(c)}x + {fmtNum(d)}y ⇒ ∂Q/∂x = {fmtNum(c)}</p>
-          {isExact ? (
-            <div className="pt-2 text-emerald-700 dark:text-emerald-300">
-              <p className="font-bold">∂P/∂y = ∂Q/∂x = {fmtNum(b)} ✓ To&apos;la differensialli!</p>
-              <p className="mt-1 font-extrabold">
-                U(x, y) = {fmtNum(a / 2)}x² + {fmtNum(b)}xy + {fmtNum(d / 2)}y² = C
-              </p>
-            </div>
-          ) : (
-            <p className="pt-2 font-bold text-amber-800 dark:text-amber-300">
-              ∂P/∂y ({fmtNum(b)}) ≠ ∂Q/∂x ({fmtNum(c)}). To&apos;la differensialli bo&apos;lishi uchun b = c qilib o&apos;zgartiring yoki integrallovchi ko&apos;paytuvchi toping!
-            </p>
-          )}
+      <div className="grid gap-5 lg:grid-cols-5">
+        <div className="lg:col-span-3">
+          <TeachingSteps steps={teachingSteps} />
         </div>
-
-        <OdeGraph
-          xMin={-3}
-          xMax={3}
-          yMin={-3}
-          yMax={3}
-          slopeFn={slopeFn}
-          curves={[{ color: '#4f46e5', points: curve }]}
-          points={[{ x: 1, y: 1, label: '(1, 1)' }]}
-        />
+        <div className="lg:col-span-2">
+          <OdeGraph
+            xMin={-3}
+            xMax={3}
+            yMin={-3}
+            yMax={3}
+            slopeFn={slopeFn}
+            curves={[{ color: '#4f46e5', points: curve }]}
+            points={[{ x: 1, y: 1, label: '(1, 1)' }]}
+          />
+        </div>
       </div>
+
+      <AiAskPills
+        faqs={[
+          {
+            q: "P ni integrallaganda nima uchun o'zgarmas C emas, φ(y) funksiya qo'shamiz?",
+            a: "Chunki biz faqat x bo'yicha integralladik — y ga bog'liq har qanday funksiya x bo'yicha hosilada nolga aylanib ketadi!",
+          },
+        ]}
+      />
     </div>
   );
 }

@@ -5,7 +5,8 @@ import { FormulaCard, SectionTitle, TipBox } from '../components/MathBlock';
 import StepPlayer from '../components/StepPlayer';
 import MiniQuiz from '../components/MiniQuiz';
 import OdeGraph from '../components/OdeGraph';
-import { fmtNum, solveSystemRK4 } from '../utils/mathHelpers';
+import { TeachingSteps, AiAskPills } from '../components/AiTutorBox';
+import { fmtNum, solveSystemRK4, toFraction } from '../utils/mathHelpers';
 
 function Explanation() {
   return (
@@ -154,33 +155,65 @@ function AiTutor() {
   const disc = p * p - 4 * q;
   const curve = getSecondOrderCurve(p, q, y0, v0);
 
-  let rootDesc = '';
+  let rootStepMath = '';
   let generalFormula = '';
+  let koshiMath = '';
+
   if (disc > 1e-6) {
     const k1 = (-p + Math.sqrt(disc)) / 2;
     const k2 = (-p - Math.sqrt(disc)) / 2;
-    rootDesc = `D = ${fmtNum(disc)} > 0 ⇒ Haqiqiy ildizlar: k₁ = ${fmtNum(k1)}, k₂ = ${fmtNum(k2)}`;
+    const c2 = (v0 - k1 * y0) / (k2 - k1);
+    const c1 = y0 - c2;
+    rootStepMath = `D = (${fmtNum(p)})² − 4·(${fmtNum(q)}) = ${fmtNum(disc)} > 0\nk₁ = ${fmtNum(k1)},  k₂ = ${fmtNum(k2)}`;
     generalFormula = `y = C₁·e^(${fmtNum(k1)}x) + C₂·e^(${fmtNum(k2)}x)`;
+    koshiMath = `y(0) = C₁ + C₂ = ${fmtNum(y0)}\ny'(0) = ${fmtNum(k1)}C₁ + ${fmtNum(k2)}C₂ = ${fmtNum(v0)}\n⇒ C₁ = ${toFraction(c1)},  C₂ = ${toFraction(c2)}\nXususiy: y = (${toFraction(c1)})e^(${fmtNum(k1)}x) + (${toFraction(c2)})e^(${fmtNum(k2)}x)`;
   } else if (Math.abs(disc) <= 1e-6) {
     const k = -p / 2;
-    rootDesc = `D = 0 ⇒ Karrali ildiz: k₁ = k₂ = ${fmtNum(k)}`;
+    const c1 = y0;
+    const c2 = v0 - k * y0;
+    rootStepMath = `D = 0  ⇒  Karrali ildiz: k₁ = k₂ = −(${fmtNum(p)})/2 = ${fmtNum(k)}`;
     generalFormula = `y = (C₁ + C₂x)·e^(${fmtNum(k)}x)`;
+    koshiMath = `y(0) = C₁ = ${fmtNum(c1)}\ny'(0) = k·C₁ + C₂ = ${fmtNum(v0)} ⇒ C₂ = ${fmtNum(c2)}\nXususiy: y = (${fmtNum(c1)} + ${fmtNum(c2)}x)·e^(${fmtNum(k)}x)`;
   } else {
     const alpha = -p / 2;
     const beta = Math.sqrt(-disc) / 2;
-    rootDesc = `D = ${fmtNum(disc)} < 0 ⇒ Kompleks ildizlar: ${fmtNum(alpha)} ± ${fmtNum(beta)}i`;
+    const c1 = y0;
+    const c2 = (v0 - alpha * y0) / beta;
+    rootStepMath = `D = (${fmtNum(p)})² − 4·(${fmtNum(q)}) = ${fmtNum(disc)} < 0 (Tebranish!)\nα = −p/2 = ${fmtNum(alpha)},  β = √|D|/2 = ${fmtNum(beta)}`;
     generalFormula = `y = e^(${fmtNum(alpha)}x)·(C₁cos(${fmtNum(beta)}x) + C₂sin(${fmtNum(beta)}x))`;
+    koshiMath = `y(0) = C₁ = ${fmtNum(c1)}\ny'(0) = α·C₁ + β·C₂ = ${fmtNum(v0)} ⇒ C₂ = ${fmtNum(c2)}\nXususiy: y = e^(${fmtNum(alpha)}x)·(${fmtNum(c1)}cos(${fmtNum(beta)}x) + ${fmtNum(c2)}sin(${fmtNum(beta)}x))`;
   }
+
+  const teachingSteps = [
+    {
+      title: '1-qadam: Xarakteristik kvadrat tenglamani tuzamiz',
+      explanation: "y'' o'rniga k², y' o'rniga k, y o'rniga 1 qo'yamiz:",
+      math: `k² + (${fmtNum(p)})·k + (${fmtNum(q)}) = 0`,
+    },
+    {
+      title: '2-qadam: Diskriminant D va xarakteristik ildizlarni topamiz',
+      math: rootStepMath,
+    },
+    {
+      title: '3-qadam: Umumiy yechimni yozamiz',
+      math: generalFormula,
+    },
+    {
+      isCheck: true,
+      title: `4-qadam: Koshi shartlaridan y(0)=${fmtNum(y0)}, y'(0)=${fmtNum(v0)} o'zgarmaslarni topamiz`,
+      math: koshiMath,
+    },
+  ];
 
   return (
     <div className="space-y-6">
       <div>
         <h3 className="text-lg font-extrabold text-slate-900 dark:text-white sm:text-xl">
-          AI Ustoz — 2-Tartibli DT Kalkulyatori (y&apos;&apos; + p·y&apos; + q·y = 0)
+          AI Ustoz — 2-Tartibli DT ni Qadamma-Qadam O&apos;rgatuvchi
         </h3>
         <p className="text-sm text-slate-600 dark:text-slate-400">
           Koeffitsiyentlar va boshlang&apos;ich shartlarni o&apos;zgartiring — xarakteristik
-          ildizlar va integral egri chiziq jonli ko&apos;rsatiladi.
+          ildizlar, C₁, C₂ ni topish va grafik jonli ko&apos;rsatiladi.
         </p>
       </div>
 
@@ -203,26 +236,32 @@ function AiTutor() {
         </label>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-5 font-mono text-sm dark:border-indigo-800/70 dark:bg-indigo-950/40">
-          <p>Xarakteristik tenglama: k² + ({fmtNum(p)})k + ({fmtNum(q)}) = 0</p>
-          <p>{rootDesc}</p>
-          <p className="pt-2 text-base font-extrabold text-emerald-700 dark:text-emerald-300">
-            Umumiy yechim: {generalFormula}
-          </p>
+      <div className="grid gap-5 lg:grid-cols-5">
+        <div className="lg:col-span-3">
+          <TeachingSteps steps={teachingSteps} />
         </div>
-
-        <OdeGraph
-          xMin={0}
-          xMax={8}
-          yMin={-4}
-          yMax={4}
-          xLabel="x"
-          yLabel="y(x)"
-          curves={[{ color: '#4f46e5', points: curve }]}
-          points={[{ x: 0, y: y0, label: `y(0)=${fmtNum(y0)}` }]}
-        />
+        <div className="lg:col-span-2">
+          <OdeGraph
+            xMin={0}
+            xMax={8}
+            yMin={-4}
+            yMax={4}
+            xLabel="x"
+            yLabel="y(x)"
+            curves={[{ color: '#4f46e5', points: curve }]}
+            points={[{ x: 0, y: y0, label: `y(0)=${fmtNum(y0)}` }]}
+          />
+        </div>
       </div>
+
+      <AiAskPills
+        faqs={[
+          {
+            q: "Nima uchun D < 0 da javobda sin va cos paydo bo'ladi?",
+            a: "Eyler formulasi e^(iβx) = cos(βx) + i·sin(βx) tufayli kompleks eksponentlar haqiqiy tebranuvchi sinus va kosinus funksiyalarga aylanadi!",
+          },
+        ]}
+      />
     </div>
   );
 }

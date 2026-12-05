@@ -1,5 +1,5 @@
 import { Lightbulb, BookMarked, AlertTriangle } from 'lucide-react';
-import { fmtNum } from '../utils/mathHelpers';
+import { fmtNum, toFraction } from '../utils/mathHelpers';
 
 export function FormulaCard({ title, formula, note, accent = 'indigo' }) {
   const styles = {
@@ -29,6 +29,7 @@ export function MatrixView({
   highlightRow = -1,
   highlightCol = -1,
   augmentCol = -1,
+  fractionMode = false,
 }) {
   if (!matrix || matrix.length === 0) return null;
 
@@ -64,7 +65,11 @@ export function MatrixView({
                         : 'text-slate-900 dark:text-slate-100'
                     }`}
                   >
-                    {typeof val === 'number' ? fmtNum(val) : val}
+                    {typeof val === 'number'
+                      ? fractionMode
+                        ? toFraction(val)
+                        : fmtNum(val)
+                      : val}
                   </span>
                 );
               })}

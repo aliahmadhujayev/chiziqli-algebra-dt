@@ -5,7 +5,8 @@ import { FormulaCard, SectionTitle, TipBox } from '../components/MathBlock';
 import StepPlayer from '../components/StepPlayer';
 import MiniQuiz from '../components/MiniQuiz';
 import OdeGraph from '../components/OdeGraph';
-import { fmtNum, solveODE_RK4 } from '../utils/mathHelpers';
+import { TeachingSteps, AiAskPills } from '../components/AiTutorBox';
+import { fmtNum, solveODE_RK4, toFraction } from '../utils/mathHelpers';
 
 function Explanation() {
   return (
@@ -116,22 +117,43 @@ function AiTutor() {
   const [x0, setX0] = useState(1);
   const [y0, setY0] = useState(1);
 
-  // O'zgaruvchilari ajraladigan model: y' = k * y / x => y = C * x^k
   const safeX0 = Math.abs(x0) < 0.2 ? 1 : x0;
-  const cVal = y0 / Math.pow(Math.abs(safeX0), k);
+  const x0PowK = Math.pow(Math.abs(safeX0), k);
+  const cVal = y0 / x0PowK;
   const fn = (x, y) => (Math.abs(x) < 0.08 ? NaN : (k * y) / x);
   const curve = solveODE_RK4(fn, safeX0, y0, 3.5, 0.04);
   const curveBack = solveODE_RK4(fn, safeX0, y0, 0.2, 0.04).reverse();
+
+  const teachingSteps = [
+    {
+      title: '1-qadam: O‘zgaruvchilarni ajratamiz (y ni chapga, x ni o‘ngga)',
+      explanation: "dy/dx = k·(y/x) tenglamaning ikkala tomonini y ga bo'lib, dx ga ko'paytiramiz:",
+      math: `dy / y = (${fmtNum(k)} / x) · dx`,
+    },
+    {
+      title: '2-qadam: Ikkala tomonni integrallaymiz',
+      math: `∫ (1/y) dy = ${fmtNum(k)} · ∫ (1/x) dx\nln|y| = ${fmtNum(k)} · ln|x| + ln|C| = ln(|C| · x^${fmtNum(k)})\n⇒ Umumiy yechim: y = C · x^${fmtNum(k)}`,
+    },
+    {
+      title: `3-qadam: Koshi shartidan y(${fmtNum(safeX0)}) = ${fmtNum(y0)} o'zgarmas C ni topamiz`,
+      math: `${fmtNum(y0)} = C · (${fmtNum(safeX0)})^${fmtNum(k)} = C · ${fmtNum(x0PowK)}\n⇒ C = ${fmtNum(y0)} / ${fmtNum(x0PowK)} = ${toFraction(cVal)}\nXususiy yechim: y(x) = (${toFraction(cVal)}) · x^${fmtNum(k)}`,
+    },
+    {
+      isCheck: true,
+      title: '4-qadam: Tekshiruv (x₀ nuqtadagi qiymat va hosila)',
+      math: `y(${fmtNum(safeX0)}) = (${toFraction(cVal)})·(${fmtNum(safeX0)})^${fmtNum(k)} = ${fmtNum(y0)} ✓\ny'(${fmtNum(safeX0)}) = ${fmtNum((k * y0) / safeX0)} = k·y₀/x₀ ✓`,
+    },
+  ];
 
   return (
     <div className="space-y-6">
       <div>
         <h3 className="text-lg font-extrabold text-slate-900 dark:text-white sm:text-xl">
-          AI Ustoz — O&apos;zgaruvchilari Ajraladigan DT Yechuvchi
+          AI Ustoz — O&apos;zgaruvchilari Ajraladigan DT ni Qadamma-Qadam O&apos;rgatuvchi
         </h3>
         <p className="text-sm text-slate-600 dark:text-slate-400">
-          <code>y&apos; = k · (y / x)</code> ko&apos;rinishidagi tenglama uchun <code>k</code> va
-          boshlang&apos;ich shartni kiriting.
+          <code>y&apos; = k · (y / x)</code> tenglama uchun <code>k</code> va boshlang&apos;ich
+          shartni kiriting — integrallash va C ni topish bosqichlari chiqadi.
         </p>
       </div>
 
@@ -150,26 +172,31 @@ function AiTutor() {
         </label>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-5 font-mono text-sm dark:border-indigo-800/70 dark:bg-indigo-950/40">
-          <p>1) O&apos;zgaruvchilarni ajratamiz: dy / y = {fmtNum(k)} · (dx / x)</p>
-          <p>2) Integrallaymiz: ln|y| = {fmtNum(k)}·ln|x| + ln|C|</p>
-          <p>3) Umumiy yechim: y = C · x^{fmtNum(k)}</p>
-          <p className="pt-2 text-base font-extrabold text-emerald-700 dark:text-emerald-300">
-            Xususiy yechim: y = {fmtNum(cVal)} · x^{fmtNum(k)}
-          </p>
+      <div className="grid gap-5 lg:grid-cols-5">
+        <div className="lg:col-span-3">
+          <TeachingSteps steps={teachingSteps} />
         </div>
-
-        <OdeGraph
-          xMin={0}
-          xMax={3.5}
-          yMin={-3}
-          yMax={5}
-          slopeFn={fn}
-          curves={[{ color: '#4f46e5', points: [...curveBack.slice(0, -1), ...curve] }]}
-          points={[{ x: safeX0, y: y0, label: `(${fmtNum(safeX0)}, ${fmtNum(y0)})` }]}
-        />
+        <div className="lg:col-span-2">
+          <OdeGraph
+            xMin={0}
+            xMax={3.5}
+            yMin={-3}
+            yMax={5}
+            slopeFn={fn}
+            curves={[{ color: '#4f46e5', points: [...curveBack.slice(0, -1), ...curve] }]}
+            points={[{ x: safeX0, y: y0, label: `(${fmtNum(safeX0)}, ${fmtNum(y0)})` }]}
+          />
+        </div>
       </div>
+
+      <AiAskPills
+        faqs={[
+          {
+            q: 'Nima uchun integrallashda C o‘rniga ln|C| yozdik?',
+            a: "Ikkala tomonda ln bo'lgani uchun o'zgarmasni ham ln|C| deb yozsak, logarifmlar yig'indisini ko'paytmaga (ln|C·xᵏ|) aylantirish va javobni chiroyli yozish juda oson bo'ladi.",
+          },
+        ]}
+      />
     </div>
   );
 }

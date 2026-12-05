@@ -5,7 +5,8 @@ import { FormulaCard, MatrixView, SectionTitle, TipBox } from '../components/Mat
 import StepPlayer from '../components/StepPlayer';
 import MiniQuiz from '../components/MiniQuiz';
 import OdeGraph from '../components/OdeGraph';
-import { det2, fmtNum, rrefWithSteps } from '../utils/mathHelpers';
+import { TeachingSteps, AiAskPills } from '../components/AiTutorBox';
+import { det2, fmtNum, rrefWithSteps, toFraction } from '../utils/mathHelpers';
 
 function Explanation() {
   return (
@@ -93,7 +94,7 @@ const VISUAL_STEPS = [
     description: step.description,
     render: () => (
       <div className="flex justify-center">
-        <MatrixView label="[ A | B ]" matrix={step.matrix} augmentCol={2} />
+        <MatrixView label="[ A | B ]" matrix={step.matrix} augmentCol={2} fractionMode />
       </div>
     ),
   })),
@@ -152,6 +153,11 @@ function AiTutor() {
   const ySol = hasUnique ? deltaY / delta : null;
   const isInfinite = !hasUnique && Math.abs(deltaX) < 1e-9 && Math.abs(deltaY) < 1e-9;
 
+  const gaussSteps = rrefWithSteps([
+    [a1, b1, c1],
+    [a2, b2, c2],
+  ]);
+
   const makeLinePoints = (a, b, c) => {
     if (Math.abs(b) > 1e-9) {
       return [
@@ -169,15 +175,109 @@ function AiTutor() {
     return [];
   };
 
+  const teachingSteps = [
+    {
+      title: '1-qadam: Asosiy determinant Δ ni hisoblaymiz',
+      explanation:
+        "Koeffitsiyentlardan 2×2 determinant tuzamiz. Agar Δ ≠ 0 bo'lsa, yagona yechim mavjud!",
+      content: (
+        <div className="flex flex-wrap items-center gap-4">
+          <MatrixView
+            label="Δ"
+            matrix={[
+              [a1, b1],
+              [a2, b2],
+            ]}
+            brackets="bars"
+          />
+          <p className="font-mono text-sm">
+            = ({fmtNum(a1)})·({fmtNum(b2)}) − ({fmtNum(b1)})·({fmtNum(a2)}) ={' '}
+            <strong>{fmtNum(delta)}</strong>
+          </p>
+        </div>
+      ),
+    },
+    {
+      title: '2-qadam: Yordamchi determinantlar Δₓ va Δᵧ ni topamiz',
+      explanation:
+        "Δₓ uchun 1-ustunni, Δᵧ uchun 2-ustunni ozod hadlar ustuni [c₁, c₂]ᵀ ga almashtiramiz:",
+      content: (
+        <div className="flex flex-wrap gap-6">
+          <div className="flex items-center gap-3">
+            <MatrixView
+              label="Δₓ"
+              matrix={[
+                [c1, b1],
+                [c2, b2],
+              ]}
+              brackets="bars"
+              highlightCol={0}
+            />
+            <span className="font-mono text-sm">
+              = {fmtNum(c1 * b2)} − ({fmtNum(b1 * c2)}) = <strong>{fmtNum(deltaX)}</strong>
+            </span>
+          </div>
+          <div className="flex items-center gap-3">
+            <MatrixView
+              label="Δᵧ"
+              matrix={[
+                [a1, c1],
+                [a2, c2],
+              ]}
+              brackets="bars"
+              highlightCol={1}
+            />
+            <span className="font-mono text-sm">
+              = {fmtNum(a1 * c2)} − ({fmtNum(c1 * a2)}) = <strong>{fmtNum(deltaY)}</strong>
+            </span>
+          </div>
+        </div>
+      ),
+    },
+  ];
+
+  if (hasUnique) {
+    teachingSteps.push({
+      title: "3-qadam: Kramer formulasi bilan x va y ni topamiz",
+      math: `x = Δₓ / Δ = ${fmtNum(deltaX)} / ${fmtNum(delta)} = ${toFraction(xSol)} (≈ ${fmtNum(xSol)})\ny = Δᵧ / Δ = ${fmtNum(deltaY)} / ${fmtNum(delta)} = ${toFraction(ySol)} (≈ ${fmtNum(ySol)})`,
+    });
+    teachingSteps.push({
+      title: "4-qadam: Taqqoslash uchun Gauss usuli ([A | B]) qadamlari",
+      explanation: "Xuddi shu javobni Gauss usuli bilan ham tekshirib ko'ramiz:",
+      content: (
+        <div className="flex flex-wrap items-center gap-3 overflow-x-auto">
+          {gaussSteps.steps.map((s, idx) => (
+            <div key={idx} className="flex items-center gap-2">
+              <MatrixView label={`${idx + 1}. ${s.title}`} matrix={s.matrix} augmentCol={2} fractionMode />
+              {idx < gaussSteps.steps.length - 1 && <span className="font-bold text-indigo-500">→</span>}
+            </div>
+          ))}
+        </div>
+      ),
+    });
+    teachingSteps.push({
+      isCheck: true,
+      title: '5-qadam: Javobni tenglamalarga qo‘yib tekshiramiz',
+      math: `1-tenglama: ${fmtNum(a1)}·(${toFraction(xSol)}) + ${fmtNum(b1)}·(${toFraction(ySol)}) = ${fmtNum(a1 * xSol + b1 * ySol)} ✓\n2-tenglama: ${fmtNum(a2)}·(${toFraction(xSol)}) + ${fmtNum(b2)}·(${toFraction(ySol)}) = ${fmtNum(a2 * xSol + b2 * ySol)} ✓`,
+    });
+  } else {
+    teachingSteps.push({
+      title: isInfinite ? '3-qadam: Cheksiz ko‘p yechim holati' : '3-qadam: Yechim mavjud emas',
+      explanation: isInfinite
+        ? 'Δ = 0, Δₓ = 0 va Δᵧ = 0 bo‘lgani uchun ikkala tenglama bitta to‘g‘ri chiziqni ifodalaydi — cheksiz ko‘p yechim!'
+        : 'Δ = 0, lekin yordamchi determinantlardan biri noldan farqli. Chiziqlar parallel va kesishmaydi — yechim yo‘q!',
+    });
+  }
+
   return (
     <div className="space-y-6">
       <div>
         <h3 className="text-lg font-extrabold text-slate-900 dark:text-white sm:text-xl">
-          AI Ustoz — 2×2 Sistema Yechuvchi (Kramer + Grafik)
+          AI Ustoz — Sistemani Kramer va Gauss Usulida O&apos;rgatuvchi
         </h3>
         <p className="text-sm text-slate-600 dark:text-slate-400">
-          Koeffitsiyentlarni kiriting — AI Ustoz Kramer determinantlarini hisoblab, to&apos;g&apos;ri
-          chiziqlar kesishuvini chizib beradi.
+          Koeffitsiyentlarni kiriting — AI Ustoz Δ, Δₓ, Δᵧ larni hisoblab, Gauss qadamlari va
+          chiziqlar kesishuvini ko&apos;rsatadi.
         </p>
       </div>
 
@@ -212,49 +312,38 @@ function AiTutor() {
         ))}
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/70 p-5 dark:border-indigo-800/70 dark:bg-indigo-950/40">
-          <p className="text-sm font-extrabold text-indigo-950 dark:text-indigo-100">
-            Kramer hisob-kitobi:
-          </p>
-          <p className="font-mono text-sm">Δ = {fmtNum(delta)}</p>
-          <p className="font-mono text-sm">Δₓ = {fmtNum(deltaX)}</p>
-          <p className="font-mono text-sm">Δᵧ = {fmtNum(deltaY)}</p>
-          <div className="border-t border-indigo-200 pt-3 dark:border-indigo-800">
-            {hasUnique ? (
-              <p className="font-mono text-lg font-extrabold text-emerald-700 dark:text-emerald-300">
-                Yagona yechim: x = {fmtNum(xSol)}, y = {fmtNum(ySol)}
-              </p>
-            ) : isInfinite ? (
-              <p className="font-bold text-amber-800 dark:text-amber-300">
-                Δ = Δₓ = Δᵧ = 0 ⇒ To&apos;g&apos;ri chiziqlar ustma-ust tushdi: cheksiz ko&apos;p
-                yechim!
-              </p>
-            ) : (
-              <p className="font-bold text-rose-700 dark:text-rose-300">
-                Δ = 0, lekin Δₓ yoki Δᵧ ≠ 0 ⇒ Chiziqlar parallel: yechim yo&apos;q!
-              </p>
-            )}
-          </div>
+      <div className="grid gap-5 lg:grid-cols-5">
+        <div className="lg:col-span-3">
+          <TeachingSteps steps={teachingSteps} />
         </div>
-
-        <OdeGraph
-          xMin={-5}
-          xMax={5}
-          yMin={-5}
-          yMax={5}
-          curves={[
-            { color: '#4f46e5', points: makeLinePoints(a1, b1, c1) },
-            { color: '#10b981', points: makeLinePoints(a2, b2, c2) },
-          ]}
-          points={
-            hasUnique && Math.abs(xSol) <= 5 && Math.abs(ySol) <= 5
-              ? [{ x: xSol, y: ySol, label: `(${fmtNum(xSol)}, ${fmtNum(ySol)})` }]
-              : []
-          }
-          caption="Sistemaning geometrik tasviri"
-        />
+        <div className="lg:col-span-2">
+          <OdeGraph
+            xMin={-5}
+            xMax={5}
+            yMin={-5}
+            yMax={5}
+            curves={[
+              { color: '#4f46e5', points: makeLinePoints(a1, b1, c1) },
+              { color: '#10b981', points: makeLinePoints(a2, b2, c2) },
+            ]}
+            points={
+              hasUnique && Math.abs(xSol) <= 5 && Math.abs(ySol) <= 5
+                ? [{ x: xSol, y: ySol, label: `(${toFraction(xSol)}, ${toFraction(ySol)})` }]
+                : []
+            }
+            caption="Sistemaning geometrik tasviri"
+          />
+        </div>
       </div>
+
+      <AiAskPills
+        faqs={[
+          {
+            q: "Δ = 0 chiqib qolsa Kramer qoidasi bilan yechib bo'ladimi?",
+            a: "Yo'q! Δ = 0 da nolga bo'lish mumkin emas. Bunday paytda faqat Gauss usuli [A | B] orqali yechim cheksiz ko'pmi yoki umuman yo'qmi aniqlanadi.",
+          },
+        ]}
+      />
     </div>
   );
 }

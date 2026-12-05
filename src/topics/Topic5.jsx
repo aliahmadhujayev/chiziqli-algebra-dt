@@ -5,7 +5,8 @@ import { FormulaCard, MatrixView, SectionTitle, TipBox } from '../components/Mat
 import StepPlayer from '../components/StepPlayer';
 import MiniQuiz from '../components/MiniQuiz';
 import MatrixInput, { normalizeMatrix } from '../components/MatrixInput';
-import { fmtNum, rrefWithSteps } from '../utils/mathHelpers';
+import { TeachingSteps, AiAskPills } from '../components/AiTutorBox';
+import { fmtNum, rrefWithSteps, toFraction } from '../utils/mathHelpers';
 
 function Explanation() {
   return (
@@ -167,58 +168,101 @@ function AiTutor() {
   ]);
 
   const A = normalizeMatrix(mat);
-  const { rref, rank } = rrefWithSteps(A);
-  const { freeCols, basis } = computeNullspace(rref, 3);
+  const { rref, rank, steps: rrefSteps } = rrefWithSteps(A);
+  const { pivotCols, freeCols, basis } = computeNullspace(rref, 3);
+
+  const equationsText = pivotCols.map((pCol, rIdx) => {
+    const terms = freeCols
+      .map((fCol) => {
+        const coeff = -rref[rIdx][fCol];
+        if (Math.abs(coeff) < 1e-8) return null;
+        return `(${toFraction(coeff)})·x${fCol + 1}`;
+      })
+      .filter(Boolean);
+    return `x${pCol + 1} = ${terms.length > 0 ? terms.join(' + ') : '0'}`;
+  });
+
+  const teachingSteps = [
+    {
+      title: '1-qadam: Matritsani Gauss-Jordan (RREF) shaklga keltiramiz',
+      explanation: 'Satrlar ustida elementar amallar bajarib asosiy (yetakchi) ustunlarni ajratamiz:',
+      content: (
+        <div className="flex flex-wrap items-center gap-3 overflow-x-auto">
+          {rrefSteps.map((s, idx) => (
+            <div key={idx} className="flex items-center gap-2">
+              <MatrixView label={`${idx + 1}. ${s.title}`} matrix={s.matrix} fractionMode />
+              {idx < rrefSteps.length - 1 && <span className="font-bold text-indigo-500">→</span>}
+            </div>
+          ))}
+        </div>
+      ),
+    },
+    {
+      title: `2-qadam: Rang va erkin noma'lumlar sonini aniqlaymiz`,
+      explanation: `Nol bo'lmagan satrlar soni rank(A) = ${rank}. Noma'lumlar n = 3 ta bo'lgani uchun erkin noma'lumlar soni k = 3 − ${rank} = ${3 - rank} ta.`,
+      math:
+        basis.length === 0
+          ? 'Erkin noma’lumlar yo‘q ⇒ Faqat trivial yechim: x₁ = 0, x₂ = 0, x₃ = 0'
+          : `Asosiy noma'lumlar: ${pivotCols.map((c) => `x${c + 1}`).join(', ')}  |  Erkin noma'lumlar: ${freeCols.map((c) => `x${c + 1}`).join(', ')}\n${equationsText.join('\n')}`,
+    },
+  ];
+
+  if (basis.length > 0) {
+    teachingSteps.push({
+      title: '3-qadam: Erkin noma’lumlarga (1, 0, ...) berib FYS vektorlarini topamiz',
+      explanation: "Har bir erkin noma'lumni navbat bilan 1 ga, qolgan erkinlarini 0 ga tenglashtiramiz:",
+      content: (
+        <div className="flex flex-wrap gap-5">
+          {basis.map((vec, i) => (
+            <div key={i} className="space-y-1">
+              <p className="font-mono text-xs font-bold text-indigo-700 dark:text-indigo-300">
+                x{freeCols[i] + 1} = 1, qolganlari = 0:
+              </p>
+              <MatrixView label={`E${i + 1}`} matrix={vec.map((v) => [v])} fractionMode />
+            </div>
+          ))}
+        </div>
+      ),
+    });
+
+    const firstVec = basis[0];
+    const checkProd = A.map((row) =>
+      row[0] * firstVec[0] + row[1] * firstVec[1] + row[2] * firstVec[2],
+    );
+    teachingSteps.push({
+      isCheck: true,
+      title: '4-qadam: Tekshiruv (A · E₁ = 0)',
+      math: `A · E₁ = [${checkProd.map((v) => fmtNum(v)).join(', ')}]ᵀ = [0, 0, 0]ᵀ ✓`,
+    });
+  }
 
   return (
     <div className="space-y-6">
       <div>
         <h3 className="text-lg font-extrabold text-slate-900 dark:text-white sm:text-xl">
-          AI Ustoz — Bir Jinsli Sistema va FYS Topuvchi
+          AI Ustoz — Bir Jinsli Sistema va FYS Qadamma-Qadam O&apos;rgatuvchi
         </h3>
         <p className="text-sm text-slate-600 dark:text-slate-400">
-          3 noma&apos;lumli bir jinsli sistema koeffitsiyentlarini kiriting — rang, erkin
-          noma&apos;lumlar va fundamental yechimlar sistemasi avtomatik topiladi.
+          3 noma&apos;lumli bir jinsli sistema koeffitsiyentlarini kiriting — Gauss qadamlari, erkin
+          noma&apos;lumlar va FYS tuzilishi batafsil ko&apos;rsatiladi.
         </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-6 rounded-xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-800/40">
         <MatrixInput label="Koeffitsiyentlar A (A·X = 0)" matrix={mat} onChange={setMat} />
-        <MatrixView label="Keltirilgan shakl (RREF)" matrix={rref} />
+        <MatrixView label="Keltirilgan shakl (RREF)" matrix={rref} fractionMode />
       </div>
 
-      <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-5 dark:border-indigo-800/70 dark:bg-indigo-950/40">
-        <p className="text-sm font-extrabold text-indigo-950 dark:text-indigo-100">
-          Natija: rank(A) = {rank}, Erkin noma&apos;lumlar soni = {3 - rank}
-        </p>
+      <TeachingSteps steps={teachingSteps} />
 
-        {basis.length === 0 ? (
-          <p className="mt-2 font-mono text-base font-bold text-emerald-700 dark:text-emerald-300">
-            rank(A) = 3 = n ⇒ Faqat trivial (nol) yechim mavjud: X = (0, 0, 0)ᵀ.
-          </p>
-        ) : (
-          <div className="mt-3 space-y-2">
-            <p className="text-sm text-indigo-900 dark:text-indigo-200">
-              Erkin noma&apos;lumlar:{' '}
-              <strong>{freeCols.map((c) => `x${c + 1}`).join(', ')}</strong>. Fundamental yechimlar
-              sistemasi (FYS):
-            </p>
-            <div className="flex flex-wrap gap-4 pt-1">
-              {basis.map((vec, i) => (
-                <MatrixView
-                  key={i}
-                  label={`E${i + 1}`}
-                  matrix={vec.map((v) => [v])}
-                />
-              ))}
-            </div>
-            <p className="pt-2 font-mono text-sm font-bold text-emerald-700 dark:text-emerald-300">
-              Umumiy yechim: X = {basis.map((_, i) => `C${i + 1}·E${i + 1}`).join(' + ')}
-              {basis.length > 0 && `  (bu yerda E₁ = (${basis[0].map((v) => fmtNum(v)).join(', ')})ᵀ)`}
-            </p>
-          </div>
-        )}
-      </div>
+      <AiAskPills
+        faqs={[
+          {
+            q: "Nima uchun erkin noma'lumlarga aynan 1 va 0 qiymatlar beramiz?",
+            a: "Bu eng oddiy chiziqli mustaqil tanlovdir (birlik bazis). Aslida ixtiyoriy chiziqli mustaqil sonlar bersa ham bo'ladi, lekin 1 va 0 hisoblashni juda osonlashtiradi.",
+          },
+        ]}
+      />
     </div>
   );
 }

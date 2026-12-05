@@ -9,6 +9,45 @@ export function fmtNum(value, decimals = 2) {
   return Number(rounded.toFixed(decimals)).toString();
 }
 
+/**
+ * O'nli sonni aniq oddiy kasrga aylantirish (masalan -0.02941 -> "-1/34")
+ */
+export function toFraction(value, maxDen = 10000) {
+  if (!Number.isFinite(value)) return 'Aniqlanmagan';
+  if (Math.abs(value) < 1e-9) return '0';
+  const sign = value < 0 ? '-' : '';
+  const absVal = Math.abs(value);
+  if (Math.abs(absVal - Math.round(absVal)) < 1e-8) {
+    return `${sign}${Math.round(absVal)}`;
+  }
+
+  let h1 = 1;
+  let h2 = 0;
+  let k1 = 0;
+  let k2 = 1;
+  let b = absVal;
+  for (let i = 0; i < 20; i += 1) {
+    const a = Math.floor(b);
+    const auxH = h1;
+    h1 = a * h1 + h2;
+    h2 = auxH;
+    const auxK = k1;
+    k1 = a * k1 + k2;
+    k2 = auxK;
+    const frac = b - a;
+    if (k1 > maxDen) {
+      return `${sign}${fmtNum(absVal, 3)}`;
+    }
+    if (frac < 1e-9 || Math.abs(absVal - h1 / k1) < 1e-8) {
+      break;
+    }
+    b = 1 / frac;
+  }
+
+  if (k1 === 1) return `${sign}${h1}`;
+  return `${sign}${h1}/${k1}`;
+}
+
 export function det2(m) {
   return m[0][0] * m[1][1] - m[0][1] * m[1][0];
 }

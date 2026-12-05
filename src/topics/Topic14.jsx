@@ -5,7 +5,8 @@ import { FormulaCard, SectionTitle, TipBox } from '../components/MathBlock';
 import StepPlayer from '../components/StepPlayer';
 import MiniQuiz from '../components/MiniQuiz';
 import OdeGraph from '../components/OdeGraph';
-import { fmtNum } from '../utils/mathHelpers';
+import { TeachingSteps, AiAskPills } from '../components/AiTutorBox';
+import { fmtNum, toFraction } from '../utils/mathHelpers';
 
 function Explanation() {
   return (
@@ -149,15 +150,38 @@ function AiTutor() {
   const tangentX = -2 * safeA * cParam;
   const tangentY = cParam * tangentX + safeA * cParam * cParam;
 
+  const teachingSteps = [
+    {
+      title: "1-qadam: y' = p deb belgilab x bo'yicha differensiallaymiz",
+      explanation: "dy/dx = p ekanini eslab, tenglamaning har ikki tomonidan x bo'yicha hosila olamiz:",
+      math: `y = x·p + (${fmtNum(safeA)})·p²\np = p + (x + (${fmtNum(2 * safeA)})p) · (dp/dx)\n⇒ (x + (${fmtNum(2 * safeA)})p) · (dp/dx) = 0`,
+    },
+    {
+      title: "2-qadam: Birinchi ko'paytuvchi dp/dx = 0 ⇒ Umumiy yechim",
+      explanation: "dp/dx = 0 dan p = C (o'zgarmas) kelib chiqadi — bu to'g'ri chiziqlar oilasi:",
+      math: `Umumiy yechim: y = C·x + (${fmtNum(safeA)})·C²\nC = ${fmtNum(cParam)} da: y = ${fmtNum(cParam)}x + (${fmtNum(safeA * cParam * cParam)})`,
+    },
+    {
+      title: "3-qadam: Ikkinchi ko'paytuvchi = 0 ⇒ Maxsus yechim (o'rama egri chiziq)",
+      explanation: `x + (${fmtNum(2 * safeA)})p = 0 dan p ni x orqali topib tenglamaga qo'yamiz:`,
+      math: `p = −x / (${fmtNum(2 * safeA)}) = (${toFraction(-1 / (2 * safeA))})x\ny = x·p + (${fmtNum(safeA)})·p² = −x² / (${fmtNum(4 * safeA)}) = (${toFraction(-1 / (4 * safeA))})x²`,
+    },
+    {
+      isCheck: true,
+      title: `4-qadam: Urinish nuqtasi tekshiruvi (C = ${fmtNum(cParam)})`,
+      math: `x = ${fmtNum(tangentX)} da chiziq ham, parabola ham y = ${fmtNum(tangentY)} dan o'tadi ✓`,
+    },
+  ];
+
   return (
     <div className="space-y-6">
       <div>
         <h3 className="text-lg font-extrabold text-slate-900 dark:text-white sm:text-xl">
-          AI Ustoz — Klero Tenglamasi Laboratoriyasi (y = x·y&apos; + a·(y&apos;)²)
+          AI Ustoz — Klero Tenglamasini Qadamma-Qadam O&apos;rgatuvchi
         </h3>
         <p className="text-sm text-slate-600 dark:text-slate-400">
-          <code>a</code> koeffitsiyentini va <code>C</code> parametrini suring — to&apos;g&apos;ri
-          chiziq parabolaga qanday urinishini kuzating!
+          <code>a</code> koeffitsiyentini va <code>C</code> parametrini suring — umumiy to&apos;g&apos;ri
+          chiziqlar va o&apos;rama parabola qanday topilishi tushuntiriladi.
         </p>
       </div>
 
@@ -172,38 +196,38 @@ function AiTutor() {
         </label>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-5 font-mono text-sm dark:border-indigo-800/70 dark:bg-indigo-950/40">
-          <p>Tenglama: y = x·y&apos; + ({fmtNum(safeA)})·(y&apos;)²</p>
-          <p>Umumiy yechim: y = C·x + ({fmtNum(safeA)})·C²</p>
-          <p className="font-bold text-indigo-700 dark:text-indigo-300">
-            Tanlangan chiziq (C={fmtNum(cParam)}): y = {fmtNum(cParam)}x + ({fmtNum(safeA * cParam * cParam)})
-          </p>
-          <p className="pt-1 text-base font-extrabold text-rose-700 dark:text-rose-300">
-            Maxsus yechim (o&apos;rama): y = −x² / ({fmtNum(4 * safeA)})
-          </p>
-          <p className="font-sans text-slate-700 dark:text-slate-300">
-            Urinish nuqtasi: ({fmtNum(tangentX)}, {fmtNum(tangentY)}).
-          </p>
+      <div className="grid gap-5 lg:grid-cols-5">
+        <div className="lg:col-span-3">
+          <TeachingSteps steps={teachingSteps} />
         </div>
-
-        <OdeGraph
-          xMin={-4}
-          xMax={4}
-          yMin={-4}
-          yMax={5}
-          curves={[
-            ...[-1.5, -0.5, 0.5, 1.5].map((c) => ({
-              color: '#cbd5e1',
-              dashed: true,
-              points: makeLine(c, safeA),
-            })),
-            { color: '#ef4444', strokeWidth: 3, points: makeParabola(safeA) },
-            { color: '#4f46e5', strokeWidth: 2.8, points: makeLine(cParam, safeA) },
-          ]}
-          points={[{ x: tangentX, y: tangentY, label: 'Urinish nuqtasi', color: '#10b981' }]}
-        />
+        <div className="lg:col-span-2">
+          <OdeGraph
+            xMin={-4}
+            xMax={4}
+            yMin={-4}
+            yMax={5}
+            curves={[
+              ...[-1.5, -0.5, 0.5, 1.5].map((c) => ({
+                color: '#cbd5e1',
+                dashed: true,
+                points: makeLine(c, safeA),
+              })),
+              { color: '#ef4444', strokeWidth: 3, points: makeParabola(safeA) },
+              { color: '#4f46e5', strokeWidth: 2.8, points: makeLine(cParam, safeA) },
+            ]}
+            points={[{ x: tangentX, y: tangentY, label: 'Urinish', color: '#10b981' }]}
+          />
+        </div>
       </div>
+
+      <AiAskPills
+        faqs={[
+          {
+            q: "Nima uchun maxsus yechim umumiy yechimdan C ni tanlab olinmaydi?",
+            a: "Maxsus yechimning har bir nuqtasida egri chiziqqa turlicha C qiymatli to'g'ri chiziqlar urinadi. Shu bois u oilaga kirmaydi, lekin tenglamaning haqiqiy yechimi bo'lib qoladi!",
+          },
+        ]}
+      />
     </div>
   );
 }

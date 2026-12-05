@@ -5,6 +5,7 @@ import { FormulaCard, MatrixView, SectionTitle, TipBox } from '../components/Mat
 import StepPlayer from '../components/StepPlayer';
 import MiniQuiz from '../components/MiniQuiz';
 import MatrixInput, { normalizeMatrix } from '../components/MatrixInput';
+import { TeachingSteps, AiAskPills } from '../components/AiTutorBox';
 import { det2, det3, fmtNum, minorMatrix } from '../utils/mathHelpers';
 
 function Explanation() {
@@ -161,7 +162,6 @@ function AiTutor() {
 
   const m2 = normalizeMatrix(mat2);
   const m3 = normalizeMatrix(mat3);
-
   const detVal = size === 2 ? det2(m2) : det3(m3);
 
   const terms3 = [0, 1, 2].map((col) => {
@@ -170,44 +170,87 @@ function AiTutor() {
     const minor = minorMatrix(m3, expandRow, col);
     const mVal = det2(minor);
     const cof = sign * mVal;
-    return { col, val, sign, mVal, cof, prod: val * cof };
+    return { col, val, sign, minor, mVal, cof, prod: val * cof };
   });
+
+  const teachingSteps =
+    size === 2
+      ? [
+          {
+            title: "Asosiy diagonal ko'paytmasini topamiz",
+            explanation: "Chap yuqoridan o'ng pastga qarab elementlarni ko'paytiramiz:",
+            math: `a₁₁ · a₂₂ = (${fmtNum(m2[0][0])}) · (${fmtNum(m2[1][1])}) = ${fmtNum(m2[0][0] * m2[1][1])}`,
+          },
+          {
+            title: "Yordamchi diagonal ko'paytmasini ayiramiz",
+            explanation: "O'ng yuqoridan chap pastga ko'paytmani topib, birinchisidan ayiramiz:",
+            math: `a₁₂ · a₂₁ = (${fmtNum(m2[0][1])}) · (${fmtNum(m2[1][0])}) = ${fmtNum(m2[0][1] * m2[1][0])}\ndet(A) = ${fmtNum(m2[0][0] * m2[1][1])} − (${fmtNum(m2[0][1] * m2[1][0])}) = ${fmtNum(detVal)}`,
+          },
+        ]
+      : [
+          {
+            title: `${expandRow + 1}-satr bo'yicha Laplas yoyilmasini yozamiz`,
+            explanation: `${expandRow + 1}-satr elementlari [${m3[expandRow].map((v) => fmtNum(v)).join(', ')}] ni ularning algebraik to'ldiruvchilariga ko'paytiramiz:`,
+            math: `det(A) = a${expandRow + 1}₁·A${expandRow + 1}₁ + a${expandRow + 1}₂·A${expandRow + 1}₂ + a${expandRow + 1}₃·A${expandRow + 1}₃`,
+          },
+          ...terms3.map((t) => ({
+            title: `Element a${expandRow + 1}${t.col + 1} = ${fmtNum(t.val)} uchun minor va to'ldiruvchi`,
+            explanation: `${expandRow + 1}-satr va ${t.col + 1}-ustunni o'chiramiz. Ishora (−1)^(${expandRow + 1}+${t.col + 1}) = ${t.sign > 0 ? '+1' : '−1'}.`,
+            content: (
+              <div className="flex flex-wrap items-center gap-4">
+                <MatrixView
+                  label={`M${expandRow + 1}${t.col + 1}`}
+                  matrix={t.minor}
+                  brackets="bars"
+                />
+                <div className="font-mono text-sm">
+                  <p>
+                    M = ({fmtNum(t.minor[0][0])})·({fmtNum(t.minor[1][1])}) − ({fmtNum(t.minor[0][1])})·({fmtNum(t.minor[1][0])}) ={' '}
+                    <strong>{fmtNum(t.mVal)}</strong>
+                  </p>
+                  <p>
+                    A<sub>{expandRow + 1}{t.col + 1}</sub> = {t.sign > 0 ? '+' : '−'}({fmtNum(t.mVal)}) ={' '}
+                    <strong>{fmtNum(t.cof)}</strong> ⇒ qo&apos;shiluvchi = {fmtNum(t.val)}·({fmtNum(t.cof)}) ={' '}
+                    <strong className="text-indigo-600 dark:text-indigo-400">{fmtNum(t.prod)}</strong>
+                  </p>
+                </div>
+              </div>
+            ),
+          })),
+          {
+            isCheck: true,
+            title: "Yakuniy yig'indini hisoblaymiz",
+            math: `det(A) = ${terms3.map((t) => `(${fmtNum(t.prod)})`).join(' + ')} = ${fmtNum(detVal)}`,
+          },
+        ];
 
   return (
     <div className="space-y-6">
       <div>
         <h3 className="text-lg font-extrabold text-slate-900 dark:text-white sm:text-xl">
-          AI Ustoz — Determinant va Laplas Kalkulyatori
+          AI Ustoz — Determinant va Laplasni Qadamma-Qadam O&apos;rgatuvchi
         </h3>
         <p className="text-sm text-slate-600 dark:text-slate-400">
-          O&apos;lchamni va matritsa sonlarini kiriting — minorlar va algebraik to&apos;ldiruvchilar
-          bilan to&apos;liq yechim chiqadi.
+          O&apos;lchamni va matritsa sonlarini kiriting — har bir minor va algebraik to&apos;ldiruvchi
+          qanday topilishi ko&apos;rsatiladi.
         </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={() => setSize(2)}
-          className={`rounded-xl px-4 py-2 text-sm font-bold ${
-            size === 2
-              ? 'bg-indigo-600 text-white'
-              : 'border border-slate-300 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
-          }`}
-        >
-          2 × 2 Determinant
-        </button>
-        <button
-          type="button"
-          onClick={() => setSize(3)}
-          className={`rounded-xl px-4 py-2 text-sm font-bold ${
-            size === 3
-              ? 'bg-indigo-600 text-white'
-              : 'border border-slate-300 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
-          }`}
-        >
-          3 × 3 Determinant (Laplas)
-        </button>
+        {[2, 3].map((n) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => setSize(n)}
+            className={`rounded-xl px-4 py-2 text-sm font-bold ${
+              size === n
+                ? 'bg-indigo-600 text-white'
+                : 'border border-slate-300 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+            }`}
+          >
+            {n} × {n} Determinant
+          </button>
+        ))}
 
         {size === 3 && (
           <label className="flex items-center gap-2 text-sm font-bold text-slate-700 dark:text-slate-300">
@@ -237,33 +280,20 @@ function AiTutor() {
         </div>
       </div>
 
-      <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 dark:border-indigo-800/70 dark:bg-indigo-950/40">
-        <p className="mb-2 text-sm font-extrabold text-indigo-950 dark:text-indigo-100">
-          AI Ustoz yechim bosqichlari:
-        </p>
-        {size === 2 ? (
-          <p className="font-mono text-sm text-indigo-900 dark:text-indigo-200">
-            det(A) = ({fmtNum(m2[0][0])})·({fmtNum(m2[1][1])}) − ({fmtNum(m2[0][1])})·(
-            {fmtNum(m2[1][0])}) = {fmtNum(m2[0][0] * m2[1][1])} − {fmtNum(m2[0][1] * m2[1][0])} ={' '}
-            <strong>{fmtNum(detVal)}</strong>
-          </p>
-        ) : (
-          <ul className="space-y-1.5 font-mono text-sm text-indigo-900 dark:text-indigo-200">
-            {terms3.map((t) => (
-              <li key={t.col}>
-                • Element a<sub>{expandRow + 1},{t.col + 1}</sub> = {fmtNum(t.val)}, M
-                <sub>{expandRow + 1},{t.col + 1}</sub> = {fmtNum(t.mVal)}, A
-                <sub>{expandRow + 1},{t.col + 1}</sub> = {t.sign > 0 ? '+' : '−'}
-                {fmtNum(Math.abs(t.mVal))} = {fmtNum(t.cof)} ⇒ qo&apos;shiluvchi ={' '}
-                <strong>{fmtNum(t.prod)}</strong>
-              </li>
-            ))}
-            <li className="pt-1 font-bold">
-              Jami: {terms3.map((t) => fmtNum(t.prod)).join(' + ')} = {fmtNum(detVal)}
-            </li>
-          </ul>
-        )}
-      </div>
+      <TeachingSteps steps={teachingSteps} />
+
+      <AiAskPills
+        faqs={[
+          {
+            q: "Laplas teoremasida boshqa satrni tanlasam natija o'zgaradimi?",
+            a: "Yo'q! Qaysi satr yoki ustunni tanlasangiz ham determinant qiymati aynan bir xil chiqadi. Shu usul bilan o'zingizni tekshirishingiz ham mumkin.",
+          },
+          {
+            q: "Ishoralarni (+, −) qanday tez eslab qolish mumkin?",
+            a: "Shaxmat taxtasi kabi: burchakdagi a₁₁ dan '+' bilan boshlang, keyin har qadamda ishora almashadi (+ − + / − + − / + − +).",
+          },
+        ]}
+      />
     </div>
   );
 }

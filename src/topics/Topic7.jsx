@@ -5,7 +5,8 @@ import { FormulaCard, SectionTitle, TipBox } from '../components/MathBlock';
 import StepPlayer from '../components/StepPlayer';
 import MiniQuiz from '../components/MiniQuiz';
 import OdeGraph from '../components/OdeGraph';
-import { det2, fmtNum } from '../utils/mathHelpers';
+import { TeachingSteps, AiAskPills } from '../components/AiTutorBox';
+import { det2, fmtNum, toFraction } from '../utils/mathHelpers';
 
 function Explanation() {
   return (
@@ -132,20 +133,57 @@ function AiTutor() {
   ]);
   const independent = Math.abs(d) > 1e-8;
   const u1Dot = v1x * v1x + v1y * v1y;
-  const coef = u1Dot > 1e-9 ? (v2x * v1x + v2y * v1y) / u1Dot : 0;
-  const u2x = v2x - coef * v1x;
-  const u2y = v2y - coef * v1y;
+  const v2u1Dot = v2x * v1x + v2y * v1y;
+  const coef = u1Dot > 1e-9 ? v2u1Dot / u1Dot : 0;
+  const projX = coef * v1x;
+  const projY = coef * v1y;
+  const u2x = v2x - projX;
+  const u2y = v2y - projY;
   const lenU1 = Math.hypot(v1x, v1y);
   const lenU2 = Math.hypot(u2x, u2y);
+
+  const teachingSteps = [
+    {
+      title: '1-qadam: Chiziqli mustaqillikni (bazis shartini) tekshiramiz',
+      explanation:
+        independent
+          ? `Vektorlardan tuzilgan determinant det = ${fmtNum(d)} ≠ 0. Demak, v₁ va v₂ chiziqli mustaqil va ℝ² da bazis hosil qiladi!`
+          : 'det = 0 chiqdi! Vektorlar bitta to‘g‘ri chiziq ustida yotadi (chiziqli bog‘liq), bazis bo‘la olmaydi.',
+      math: `det = (${fmtNum(v1x)})·(${fmtNum(v2y)}) − (${fmtNum(v1y)})·(${fmtNum(v2x)}) = ${fmtNum(d)}`,
+    },
+  ];
+
+  if (independent) {
+    teachingSteps.push({
+      title: '2-qadam: Birinchi ortogonal vektor u₁ = v₁ va proyeksiya koeffitsiyenti',
+      explanation: "u₁ ni o'zgarishsiz olamiz, so'ngra v₂ ning u₁ yo'nalishidagi proyeksiyasini topamiz:",
+      math: `u₁ = (${fmtNum(v1x)}, ${fmtNum(v1y)})\nv₂ · u₁ = (${fmtNum(v2x)})(${fmtNum(v1x)}) + (${fmtNum(v2y)})(${fmtNum(v1y)}) = ${fmtNum(v2u1Dot)}\nu₁ · u₁ = ${fmtNum(v1x)}² + ${fmtNum(v1y)}² = ${fmtNum(u1Dot)}\nProyeksiya koeffitsiyenti k = ${fmtNum(v2u1Dot)} / ${fmtNum(u1Dot)} = ${toFraction(coef)}`,
+    });
+    teachingSteps.push({
+      title: '3-qadam: Proyeksiyani ayirib u₂ (u₁ ga perpendikulyar) ni olamiz',
+      explanation: "v₂ dan uning u₁ dagi soyasini (proj) ayirib tashlasak, qolgan qism u₁ ga tik bo'ladi:",
+      math: `proj = (${toFraction(coef)}) · (${fmtNum(v1x)}, ${fmtNum(v1y)}) = (${toFraction(projX)}, ${toFraction(projY)})\nu₂ = v₂ − proj = (${toFraction(u2x)}, ${toFraction(u2y)})`,
+    });
+    teachingSteps.push({
+      title: '4-qadam: Uzunlikka bo‘lib ortonormal bazis (e₁, e₂) yasaymiz',
+      math: `‖u₁‖ ≈ ${fmtNum(lenU1)},  e₁ = (${fmtNum(v1x / lenU1)}, ${fmtNum(v1y / lenU1)})\n‖u₂‖ ≈ ${fmtNum(lenU2)},  e₂ = (${fmtNum(u2x / lenU2)}, ${fmtNum(u2y / lenU2)})`,
+    });
+    teachingSteps.push({
+      isCheck: true,
+      title: '5-qadam: Ortogonallikni tekshiramiz (u₁ · u₂ = 0)',
+      math: `u₁ · u₂ = (${fmtNum(v1x)})·(${toFraction(u2x)}) + (${fmtNum(v1y)})·(${toFraction(u2y)}) = ${fmtNum(v1x * u2x + v1y * u2y)} ✓`,
+    });
+  }
 
   return (
     <div className="space-y-6">
       <div>
         <h3 className="text-lg font-extrabold text-slate-900 dark:text-white sm:text-xl">
-          AI Ustoz — Bazis va Gram-Shmidt Kalkulyatori (ℝ²)
+          AI Ustoz — Gram-Shmidt Jarayonini Qadamma-Qadam O&apos;rgatuvchi (ℝ²)
         </h3>
         <p className="text-sm text-slate-600 dark:text-slate-400">
-          Ikki vektor kiriting — chiziqli mustaqillik tekshiriladi va ortonormal bazis quriladi.
+          Ikki vektor kiriting — chiziqli mustaqillik, proyeksiya ayirish va ortonormal bazis
+          qurilishi qadamma-qadam ko&apos;rsatiladi.
         </p>
       </div>
 
@@ -166,38 +204,42 @@ function AiTutor() {
         </div>
       </div>
 
-      {!independent ? (
-        <TipBox title="Vektorlar chiziqli bog'liq!" variant="warning">
-          det = {fmtNum(d)} = 0. Bu vektorlar bitta to&apos;g&apos;ri chiziq ustida yotadi va ℝ² da
-          bazis tashkil eta olmaydi.
-        </TipBox>
-      ) : (
-        <div className="grid gap-5 lg:grid-cols-2">
-          <div className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-5 font-mono text-sm dark:border-indigo-800/70 dark:bg-indigo-950/40">
-            <p className="font-bold text-emerald-700 dark:text-emerald-300">
-              det = {fmtNum(d)} ≠ 0 ⇒ Vektorlar bazis hosil qiladi!
-            </p>
-            <p>1) u₁ = ({fmtNum(v1x)}, {fmtNum(v1y)})</p>
-            <p>2) Proyeksiya koeffitsiyenti = {fmtNum(coef)}</p>
-            <p>3) Ortogonal u₂ = ({fmtNum(u2x)}, {fmtNum(u2y)})</p>
-            <p className="pt-1 font-bold">
-              Ortonormal: e₁ = ({fmtNum(v1x / lenU1)}, {fmtNum(v1y / lenU1)}), e₂ = (
-              {fmtNum(u2x / lenU2)}, {fmtNum(u2y / lenU2)})
-            </p>
-          </div>
+      <div className="grid gap-5 lg:grid-cols-5">
+        <div className="lg:col-span-3">
+          <TeachingSteps steps={teachingSteps} />
+        </div>
+        <div className="lg:col-span-2">
           <OdeGraph
             xMin={-4}
             xMax={4}
             yMin={-4}
             yMax={4}
-            vectors={[
-              { x1: v1x, y1: v1y, label: 'u₁', color: '#4f46e5' },
-              { x1: v2x, y1: v2y, label: 'v₂', color: '#94a3b8', dashed: true },
-              { x1: u2x, y1: u2y, label: 'u₂ (⊥)', color: '#ef4444' },
-            ]}
+            vectors={
+              independent
+                ? [
+                    { x1: v1x, y1: v1y, label: 'u₁', color: '#4f46e5' },
+                    { x1: v2x, y1: v2y, label: 'v₂', color: '#94a3b8', dashed: true },
+                    { x1: projX, y1: projY, label: 'proj', color: '#f59e0b' },
+                    { x1: u2x, y1: u2y, label: 'u₂ (⊥)', color: '#ef4444' },
+                  ]
+                : [
+                    { x1: v1x, y1: v1y, label: 'v₁', color: '#4f46e5' },
+                    { x1: v2x, y1: v2y, label: 'v₂', color: '#ef4444' },
+                  ]
+            }
+            caption="Gram-Shmidt proyeksiyasi va ortogonal vektorlar"
           />
         </div>
-      )}
+      </div>
+
+      <AiAskPills
+        faqs={[
+          {
+            q: "Nima uchun v₂ dan (v₂·u₁)/(u₁·u₁)·u₁ ni ayiramiz?",
+            a: "Bu v₂ ning u₁ ustidagi soyasi (proyeksiyasi). Soyani olib tashlasak, faqat u₁ ga tik bo'lgan tashkil etuvchi qoladi!",
+          },
+        ]}
+      />
     </div>
   );
 }

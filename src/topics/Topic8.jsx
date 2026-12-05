@@ -6,7 +6,8 @@ import StepPlayer from '../components/StepPlayer';
 import MiniQuiz from '../components/MiniQuiz';
 import MatrixInput, { normalizeMatrix } from '../components/MatrixInput';
 import OdeGraph from '../components/OdeGraph';
-import { eigenvalues2x2, fmtNum } from '../utils/mathHelpers';
+import { TeachingSteps, AiAskPills } from '../components/AiTutorBox';
+import { eigenvalues2x2, fmtNum, toFraction } from '../utils/mathHelpers';
 
 function Explanation() {
   return (
@@ -118,6 +119,21 @@ const QUIZ_QUESTIONS = [
   },
 ];
 
+function findEigenvector2x2(A, lambda) {
+  const r1a = A[0][0] - lambda;
+  const r1b = A[0][1];
+  const r2a = A[1][0];
+  const r2b = A[1][1] - lambda;
+  if (Math.abs(r1a) + Math.abs(r1b) >= Math.abs(r2a) + Math.abs(r2b)) {
+    if (Math.abs(r1b) > 1e-7) return [1, -r1a / r1b];
+    if (Math.abs(r1a) > 1e-7) return [0, 1];
+  } else {
+    if (Math.abs(r2b) > 1e-7) return [1, -r2a / r2b];
+    if (Math.abs(r2a) > 1e-7) return [0, 1];
+  }
+  return [1, 0];
+}
+
 function AiTutor() {
   const [mat, setMat] = useState(demoOp);
   const [vx, setVx] = useState(1);
@@ -129,15 +145,47 @@ function AiTutor() {
   const avy = A[1][0] * vx + A[1][1] * vy;
   const maxC = Math.max(4, Math.abs(vx), Math.abs(vy), Math.abs(avx), Math.abs(avy)) + 1;
 
+  const teachingSteps = [
+    {
+      title: '1-qadam: Xarakteristik tenglamani tuzamiz (det(A − λE) = 0)',
+      explanation: `Matritsa izi tr(A) = a₁₁ + a₂₂ = ${fmtNum(A[0][0])} + ${fmtNum(A[1][1])} = ${fmtNum(eig.trace)}, determinant det(A) = ${fmtNum(eig.det)}.`,
+      math: `λ² − (${fmtNum(eig.trace)})·λ + (${fmtNum(eig.det)}) = 0`,
+    },
+    {
+      title: '2-qadam: Diskriminant D va xos qiymatlar (λ₁, λ₂) ni topamiz',
+      explanation: 'Kvadrat tenglama formulasini qo‘llaymiz:',
+      math:
+        eig.type === 'real'
+          ? `D = (${fmtNum(eig.trace)})² − 4·(${fmtNum(eig.det)}) = ${fmtNum(eig.disc)} ≥ 0\nλ₁ = (${fmtNum(eig.trace)} + √${fmtNum(Math.max(0, eig.disc))}) / 2 = ${toFraction(eig.l1)}\nλ₂ = (${fmtNum(eig.trace)} − √${fmtNum(Math.max(0, eig.disc))}) / 2 = ${toFraction(eig.l2)}`
+          : `D = ${fmtNum(eig.disc)} < 0 (kompleks ildizlar — operator aylanish xususiyatiga ega!)\nλ₁,₂ = ${fmtNum(eig.realPart)} ± ${fmtNum(eig.imagPart)}i`,
+    },
+  ];
+
+  if (eig.type === 'real') {
+    const evec1 = findEigenvector2x2(A, eig.l1);
+    const evec2 = findEigenvector2x2(A, eig.l2);
+    teachingSteps.push({
+      title: '3-qadam: Xos vektorlarni ((A − λE)·v = 0) topamiz',
+      explanation: 'Har bir λ uchun bir jinsli sistemani yechib yo‘nalish vektorini olamiz:',
+      math: `λ₁ = ${toFraction(eig.l1)} uchun: v₁ = (${toFraction(evec1[0])}, ${toFraction(evec1[1])})ᵀ\nλ₂ = ${toFraction(eig.l2)} uchun: v₂ = (${toFraction(evec2[0])}, ${toFraction(evec2[1])})ᵀ`,
+    });
+  }
+
+  teachingSteps.push({
+    isCheck: true,
+    title: '4-qadam: Sinov vektori v ga operator ta’sirini hisoblaymiz (A · v)',
+    math: `A·v = [${fmtNum(A[0][0])}·(${fmtNum(vx)}) + ${fmtNum(A[0][1])}·(${fmtNum(vy)}),  ${fmtNum(A[1][0])}·(${fmtNum(vx)}) + ${fmtNum(A[1][1])}·(${fmtNum(vy)})]ᵀ = (${fmtNum(avx)}, ${fmtNum(avy)})ᵀ`,
+  });
+
   return (
     <div className="space-y-6">
       <div>
         <h3 className="text-lg font-extrabold text-slate-900 dark:text-white sm:text-xl">
-          AI Ustoz — Chiziqli Operator va Xos Qiymatlar Kalkulyatori
+          AI Ustoz — Chiziqli Operator va Xos Qiymatlarni O&apos;rgatuvchi
         </h3>
         <p className="text-sm text-slate-600 dark:text-slate-400">
-          Operator matritsasi A va v vektorni kiriting — xarakteristik tenglama, xos qiymatlar va
-          A·v akslanish hisoblanadi.
+          Operator matritsasi A va v vektorni kiriting — xarakteristik tenglama, xos qiymatlar, xos
+          vektorlar va A·v akslanish qadamma-qadam tushuntiriladi.
         </p>
       </div>
 
@@ -158,37 +206,33 @@ function AiTutor() {
         </div>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-5 font-mono text-sm dark:border-indigo-800/70 dark:bg-indigo-950/40">
-          <p>
-            Xarakteristik tenglama: λ² − ({fmtNum(eig.trace)})λ + ({fmtNum(eig.det)}) = 0
-          </p>
-          {eig.type === 'real' ? (
-            <p className="text-base font-extrabold text-emerald-700 dark:text-emerald-300">
-              Haqiqiy xos qiymatlar: λ₁ = {fmtNum(eig.l1)}, λ₂ = {fmtNum(eig.l2)}
-            </p>
-          ) : (
-            <p className="text-base font-extrabold text-amber-700 dark:text-amber-300">
-              Kompleks xos qiymatlar: λ₁,₂ = {fmtNum(eig.realPart)} ± {fmtNum(eig.imagPart)}i
-            </p>
-          )}
-          <p className="font-sans text-slate-700 dark:text-slate-300">
-            Iz (Trace) = {fmtNum(eig.trace)}, Determinant = {fmtNum(eig.det)}.
-          </p>
+      <div className="grid gap-5 lg:grid-cols-5">
+        <div className="lg:col-span-3">
+          <TeachingSteps steps={teachingSteps} />
         </div>
-
-        <OdeGraph
-          xMin={-maxC}
-          xMax={maxC}
-          yMin={-maxC}
-          yMax={maxC}
-          vectors={[
-            { x1: vx, y1: vy, label: 'v', color: '#4f46e5' },
-            { x1: avx, y1: avy, label: 'A·v', color: '#ef4444' },
-          ]}
-          caption="v vektorining A operator ta'siridagi o'zgarishi"
-        />
+        <div className="lg:col-span-2">
+          <OdeGraph
+            xMin={-maxC}
+            xMax={maxC}
+            yMin={-maxC}
+            yMax={maxC}
+            vectors={[
+              { x1: vx, y1: vy, label: 'v', color: '#4f46e5' },
+              { x1: avx, y1: avy, label: 'A·v', color: '#ef4444' },
+            ]}
+            caption="v vektorining A operator ta'siridagi o'zgarishi"
+          />
+        </div>
       </div>
+
+      <AiAskPills
+        faqs={[
+          {
+            q: "Xos qiymatlar kompleks chiqsa nimani anglatadi?",
+            a: "Bu operator tekislikdagi vektorlarni biror burchakka burayotganini bildiradi — hech qanday haqiqiy yo'nalish o'z joyida qolmaydi!",
+          },
+        ]}
+      />
     </div>
   );
 }

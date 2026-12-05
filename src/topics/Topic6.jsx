@@ -5,6 +5,7 @@ import { FormulaCard, SectionTitle, TipBox } from '../components/MathBlock';
 import StepPlayer from '../components/StepPlayer';
 import MiniQuiz from '../components/MiniQuiz';
 import OdeGraph from '../components/OdeGraph';
+import { TeachingSteps, AiAskPills } from '../components/AiTutorBox';
 import { fmtNum } from '../utils/mathHelpers';
 
 function Explanation() {
@@ -143,25 +144,57 @@ function AiTutor() {
   const [by, setBy] = useState(3);
   const [bz, setBz] = useState(0);
 
-  const lenA = Math.hypot(ax, ay, az);
-  const lenB = Math.hypot(bx, by, bz);
+  const lenA2 = ax * ax + ay * ay + az * az;
+  const lenB2 = bx * bx + by * by + bz * bz;
+  const lenA = Math.sqrt(lenA2);
+  const lenB = Math.sqrt(lenB2);
   const dot = ax * bx + ay * by + az * bz;
   const cross = [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
   const area = Math.hypot(cross[0], cross[1], cross[2]);
   const cosAngle = lenA > 1e-9 && lenB > 1e-9 ? Math.max(-1, Math.min(1, dot / (lenA * lenB))) : 1;
   const angleDeg = (Math.acos(cosAngle) * 180) / Math.PI;
 
-  const maxCoord = Math.max(4, Math.abs(ax), Math.abs(ay), Math.abs(bx), Math.abs(by), Math.abs(ax + bx), Math.abs(ay + by)) + 1;
+  const maxCoord =
+    Math.max(4, Math.abs(ax), Math.abs(ay), Math.abs(bx), Math.abs(by), Math.abs(ax + bx), Math.abs(ay + by)) + 1;
+
+  const checkDotPerp = cross[0] * ax + cross[1] * ay + cross[2] * az;
+
+  const teachingSteps = [
+    {
+      title: '1-qadam: Vektorlar uzunligini (modulini) topamiz',
+      explanation: "Har bir koordinatani kvadratga ko'tarib qo'shamiz va ildiz chiqaramiz:",
+      math: `|a| = √((${fmtNum(ax)})² + (${fmtNum(ay)})² + (${fmtNum(az)})²) = √${fmtNum(lenA2)} ≈ ${fmtNum(lenA)}\n|b| = √((${fmtNum(bx)})² + (${fmtNum(by)})² + (${fmtNum(bz)})²) = √${fmtNum(lenB2)} ≈ ${fmtNum(lenB)}`,
+    },
+    {
+      title: "2-qadam: Skalyar ko'paytma (a · b) va burchak φ",
+      explanation:
+        Math.abs(dot) < 1e-8
+          ? 'Mos koordinatalarni ko‘paytirib qo‘shamiz. Natija 0 chiqdi — demak vektorlar perpendikulyar (90°)!'
+          : 'Mos koordinatalarni ko‘paytirib qo‘shamiz va cosφ = (a · b) / (|a|·|b|) formuladan burchakni topamiz:',
+      math: `a · b = (${fmtNum(ax)})(${fmtNum(bx)}) + (${fmtNum(ay)})(${fmtNum(by)}) + (${fmtNum(az)})(${fmtNum(bz)}) = ${fmtNum(dot)}\ncos φ = ${fmtNum(dot)} / (${fmtNum(lenA)} · ${fmtNum(lenB)}) ≈ ${fmtNum(cosAngle, 3)}  ⇒  φ ≈ ${fmtNum(angleDeg)}°`,
+    },
+    {
+      title: "3-qadam: Vektor ko'paytma (c = a × b) va parallelogramm yuzasi",
+      explanation: "Determinant yoyilmasi orqali i, j, k komponentlarini hisoblaymiz:",
+      math: `cₓ = (${fmtNum(ay)})(${fmtNum(bz)}) − (${fmtNum(az)})(${fmtNum(by)}) = ${fmtNum(cross[0])}\ncᵧ = (${fmtNum(az)})(${fmtNum(bx)}) − (${fmtNum(ax)})(${fmtNum(bz)}) = ${fmtNum(cross[1])}\nc_z = (${fmtNum(ax)})(${fmtNum(by)}) − (${fmtNum(ay)})(${fmtNum(bx)}) = ${fmtNum(cross[2])}\n⇒ a × b = (${cross.map((v) => fmtNum(v)).join(', ')}),  Yuza |a × b| = ${fmtNum(area)}`,
+    },
+    {
+      isCheck: true,
+      title: "4-qadam: Tekshiruv — c = a × b vektori a ga perpendikulyarmi?",
+      explanation: "Agar to'g'ri hisoblangan bo'lsa, c · a skalyar ko'paytma albatta 0 chiqishi kerak!",
+      math: `c · a = (${fmtNum(cross[0])})(${fmtNum(ax)}) + (${fmtNum(cross[1])})(${fmtNum(ay)}) + (${fmtNum(cross[2])})(${fmtNum(az)}) = ${fmtNum(checkDotPerp)} ✓`,
+    },
+  ];
 
   return (
     <div className="space-y-6">
       <div>
         <h3 className="text-lg font-extrabold text-slate-900 dark:text-white sm:text-xl">
-          AI Ustoz — 3D Vektor Kalkulyatori
+          AI Ustoz — 3D Vektor Amallarini Qadamma-Qadam O&apos;rgatuvchi
         </h3>
         <p className="text-sm text-slate-600 dark:text-slate-400">
-          Vektor koordinatalarini kiriting — uzunlik, skalyar ko&apos;paytma, burchak, vektor
-          ko&apos;paytma va XY proyeksiyasi hisoblanadi.
+          Vektor koordinatalarini kiriting — uzunlik, burchak, vektor ko&apos;paytma qanday
+          hisoblanishi barcha formulalar bilan tushuntiriladi.
         </p>
       </div>
 
@@ -189,34 +222,34 @@ function AiTutor() {
         ))}
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div className="space-y-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 p-5 font-mono text-sm dark:border-indigo-800/70 dark:bg-indigo-950/40">
-          <p>|a| = {fmtNum(lenA)}, |b| = {fmtNum(lenB)}</p>
-          <p>a + b = ({fmtNum(ax + bx)}, {fmtNum(ay + by)}, {fmtNum(az + bz)})</p>
-          <p>
-            Skalyar ko&apos;paytma a · b = <strong>{fmtNum(dot)}</strong>{' '}
-            {Math.abs(dot) < 1e-9 && '(Perpendikulyar!)'}
-          </p>
-          <p>Orasidagi burchak φ = <strong>{fmtNum(angleDeg)}°</strong></p>
-          <p>
-            Vektor ko&apos;paytma a × b = (<strong>{cross.map((v) => fmtNum(v)).join(', ')}</strong>)
-          </p>
-          <p>Parallelogramm yuzasi |a × b| = <strong>{fmtNum(area)}</strong></p>
+      <div className="grid gap-5 lg:grid-cols-5">
+        <div className="lg:col-span-3">
+          <TeachingSteps steps={teachingSteps} />
         </div>
-
-        <OdeGraph
-          xMin={-maxCoord}
-          xMax={maxCoord}
-          yMin={-maxCoord}
-          yMax={maxCoord}
-          vectors={[
-            { x1: ax, y1: ay, label: 'a', color: '#4f46e5' },
-            { x1: bx, y1: by, label: 'b', color: '#10b981' },
-            { x1: ax + bx, y1: ay + by, label: 'a+b', color: '#ef4444', dashed: true },
-          ]}
-          caption="XY tekisligidagi vektorlar proyeksiyasi"
-        />
+        <div className="lg:col-span-2">
+          <OdeGraph
+            xMin={-maxCoord}
+            xMax={maxCoord}
+            yMin={-maxCoord}
+            yMax={maxCoord}
+            vectors={[
+              { x1: ax, y1: ay, label: 'a', color: '#4f46e5' },
+              { x1: bx, y1: by, label: 'b', color: '#10b981' },
+              { x1: ax + bx, y1: ay + by, label: 'a+b', color: '#ef4444', dashed: true },
+            ]}
+            caption="XY tekisligidagi vektorlar proyeksiyasi"
+          />
+        </div>
       </div>
+
+      <AiAskPills
+        faqs={[
+          {
+            q: "Skalyar ko'paytma va vektor ko'paytmaning asosiy farqi nimada?",
+            a: "Skalyar ko'paytma natijasi bitta SON (ish, burchak topishda ishlatiladi), vektor ko'paytma natijasi esa ikkala vektorga perpendikulyar yangi VEKTOR (moment, yuza topishda ishlatiladi).",
+          },
+        ]}
+      />
     </div>
   );
 }

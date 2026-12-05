@@ -6,7 +6,8 @@ import StepPlayer from '../components/StepPlayer';
 import MiniQuiz from '../components/MiniQuiz';
 import MatrixInput, { normalizeMatrix } from '../components/MatrixInput';
 import OdeGraph from '../components/OdeGraph';
-import { eigenvalues2x2, fmtNum, solveSystemRK4 } from '../utils/mathHelpers';
+import { TeachingSteps, AiAskPills } from '../components/AiTutorBox';
+import { eigenvalues2x2, fmtNum, solveSystemRK4, toFraction } from '../utils/mathHelpers';
 
 function Explanation() {
   return (
@@ -126,14 +127,42 @@ const QUIZ_QUESTIONS = [
 
 function classifyEquilibrium(eig) {
   if (eig.type === 'real') {
-    if (eig.l1 * eig.l2 < -1e-7) return 'Egar (nobarqaror)';
-    if (eig.l1 < 0 && eig.l2 < 0) return 'Barqaror tugun';
-    if (eig.l1 > 0 && eig.l2 > 0) return 'Nobarqaror tugun';
-    return 'Chiziqli maxsus nuqta';
+    if (eig.l1 * eig.l2 < -1e-7) {
+      return {
+        name: 'Egar (nobarqaror)',
+        reason: 'λ₁ va λ₂ qarama-qarshi ishorali: bir yo‘nalishda (0,0) ga kiradi, ikkinchisida chiqib ketadi.',
+      };
+    }
+    if (eig.l1 < 0 && eig.l2 < 0) {
+      return {
+        name: 'Barqaror tugun',
+        reason: 'Ikkala λ < 0 bo‘lgani uchun e^(λt) → 0 va barcha trayektoriyalar (0,0) ga yaqinlashadi.',
+      };
+    }
+    if (eig.l1 > 0 && eig.l2 > 0) {
+      return {
+        name: 'Nobarqaror tugun',
+        reason: 'Ikkala λ > 0 bo‘lgani uchun e^(λt) → ∞ va barcha trayektoriyalar (0,0) dan uzoqlashadi.',
+      };
+    }
+    return { name: 'Chiziqli maxsus nuqta', reason: 'Xos qiymatlardan biri nolga teng.' };
   }
-  if (Math.abs(eig.realPart) < 1e-6) return 'Markaz (davriy yopiq)';
-  if (eig.realPart < 0) return 'Barqaror fokus (kiruvchi spiral)';
-  return 'Nobarqaror fokus (chiquvchi spiral)';
+  if (Math.abs(eig.realPart) < 1e-6) {
+    return {
+      name: 'Markaz (davriy yopiq)',
+      reason: 'Haqiqiy qism α = 0 ⇒ Amplituda o‘zgarmaydi, trayektoriyalar yopiq ellips/aylana chizadi.',
+    };
+  }
+  if (eig.realPart < 0) {
+    return {
+      name: 'Barqaror fokus (kiruvchi spiral)',
+      reason: `α = ${fmtNum(eig.realPart)} < 0 bo‘lgani uchun aylanish bilan birga amplituda so‘nadi.`,
+    };
+  }
+  return {
+    name: 'Nobarqaror fokus (chiquvchi spiral)',
+    reason: `α = ${fmtNum(eig.realPart)} > 0 bo‘lgani uchun aylanish bilan birga amplituda kattalashadi.`,
+  };
 }
 
 function AiTutor() {
@@ -146,7 +175,7 @@ function AiTutor() {
 
   const A = normalizeMatrix(mat);
   const eig = eigenvalues2x2(A);
-  const eqType = classifyEquilibrium(eig);
+  const eqInfo = classifyEquilibrium(eig);
   const trajectory = solveSystemRK4(
     (x, y) => A[0][0] * x + A[0][1] * y,
     (x, y) => A[1][0] * x + A[1][1] * y,
@@ -156,15 +185,43 @@ function AiTutor() {
     0.04,
   );
 
+  const dx0 = A[0][0] * x0 + A[0][1] * y0;
+  const dy0 = A[1][0] * x0 + A[1][1] * y0;
+
+  const teachingSteps = [
+    {
+      title: '1-qadam: Sistema matritsasidan xarakteristik tenglama tuzamiz',
+      explanation: `det(A − λE) = 0 uchun iz tr(A) = ${fmtNum(eig.trace)} va det(A) = ${fmtNum(eig.det)} ni hisoblaymiz:`,
+      math: `λ² − (${fmtNum(eig.trace)})·λ + (${fmtNum(eig.det)}) = 0`,
+    },
+    {
+      title: '2-qadam: Xos qiymatlar λ₁, λ₂ ni topamiz',
+      math:
+        eig.type === 'real'
+          ? `D = ${fmtNum(eig.disc)} ≥ 0  ⇒  λ₁ = ${toFraction(eig.l1)},  λ₂ = ${toFraction(eig.l2)}\nUmumiy yechim: X(t) = C₁v₁e^(${fmtNum(eig.l1)}t) + C₂v₂e^(${fmtNum(eig.l2)}t)`
+          : `D = ${fmtNum(eig.disc)} < 0  ⇒  λ₁,₂ = ${fmtNum(eig.realPart)} ± ${fmtNum(eig.imagPart)}i\nYechim e^(${fmtNum(eig.realPart)}t) va cos/sin(${fmtNum(eig.imagPart)}t) dan iborat.`,
+    },
+    {
+      title: `3-qadam: Muvozanat nuqtasi turi — ${eqInfo.name}`,
+      explanation: eqInfo.reason,
+    },
+    {
+      isCheck: true,
+      title: `4-qadam: Start nuqtadagi (${fmtNum(x0)}, ${fmtNum(y0)}) tezlik vektori`,
+      explanation: "t = 0 da trayektoriya qaysi tomonga harakatlanishini X'(0) = A·X(0) ko'rsatadi:",
+      math: `dx/dt(0) = ${fmtNum(dx0)},  dy/dt(0) = ${fmtNum(dy0)}`,
+    },
+  ];
+
   return (
     <div className="space-y-6">
       <div>
         <h3 className="text-lg font-extrabold text-slate-900 dark:text-white sm:text-xl">
-          AI Ustoz — 2×2 ODT Sistemasi va Faza Portreti
+          AI Ustoz — 2×2 ODT Sistemasi va Faza Portretini O&apos;rgatuvchi
         </h3>
         <p className="text-sm text-slate-600 dark:text-slate-400">
           <code>X&apos; = A · X</code> sistemaning <code>A</code> matritsasi va boshlang&apos;ich
-          nuqta <code>(x₀, y₀)</code> ni kiriting.
+          nuqtasini kiriting — xos qiymatlar, muvozanat turi va faza trayektoriyasi tushuntiriladi.
         </p>
       </div>
 
@@ -182,38 +239,35 @@ function AiTutor() {
         </div>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-5 font-mono text-sm dark:border-indigo-800/70 dark:bg-indigo-950/40">
-          {eig.type === 'real' ? (
-            <p>Xos qiymatlar: λ₁ = {fmtNum(eig.l1)}, λ₂ = {fmtNum(eig.l2)}</p>
-          ) : (
-            <p>
-              Xos qiymatlar: λ = {fmtNum(eig.realPart)} ± {fmtNum(eig.imagPart)}i
-            </p>
-          )}
-          <p className="pt-1 text-base font-extrabold text-indigo-700 dark:text-indigo-300">
-            Muvozanat nuqtasi turi: {eqType}
-          </p>
-          <p className="font-sans text-slate-700 dark:text-slate-300">
-            Grafikda ({fmtNum(x0)}, {fmtNum(y0)}) nuqtadan boshlangan faza trayektoriyasi
-            ko&apos;rsatilgan.
-          </p>
+      <div className="grid gap-5 lg:grid-cols-5">
+        <div className="lg:col-span-3">
+          <TeachingSteps steps={teachingSteps} />
         </div>
-
-        <OdeGraph
-          xMin={-4}
-          xMax={4}
-          yMin={-4}
-          yMax={4}
-          xLabel="x(t)"
-          yLabel="y(t)"
-          curves={[{ color: '#4f46e5', points: trajectory }]}
-          points={[
-            { x: x0, y: y0, label: 'Start', color: '#10b981' },
-            { x: 0, y: 0, label: '(0,0)', color: '#ef4444' },
-          ]}
-        />
+        <div className="lg:col-span-2">
+          <OdeGraph
+            xMin={-4}
+            xMax={4}
+            yMin={-4}
+            yMax={4}
+            xLabel="x(t)"
+            yLabel="y(t)"
+            curves={[{ color: '#4f46e5', points: trajectory }]}
+            points={[
+              { x: x0, y: y0, label: 'Start', color: '#10b981' },
+              { x: 0, y: 0, label: '(0,0)', color: '#ef4444' },
+            ]}
+          />
+        </div>
       </div>
+
+      <AiAskPills
+        faqs={[
+          {
+            q: "Chiziqli algebradagi xos qiymatlar bilan differensial tenglamalar qanday bog'langan?",
+            a: "X' = A·X sistemada yechim e^(λt) shaklida bo'ladi. Shuning uchun λ ning ishorasi t → ∞ da sistema barqaror so'nadimi (λ < 0) yoki portlab o'sadimi (λ > 0) shuni belgilaydi!",
+          },
+        ]}
+      />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { FormulaCard, MatrixView, SectionTitle, TipBox } from '../components/Mat
 import StepPlayer from '../components/StepPlayer';
 import MiniQuiz from '../components/MiniQuiz';
 import MatrixInput, { normalizeMatrix } from '../components/MatrixInput';
+import { TeachingSteps, AiAskPills } from '../components/AiTutorBox';
 import {
   addMatrices,
   fmtNum,
@@ -213,49 +214,78 @@ function AiTutor() {
 
   let result = A;
   let formulaDesc = '';
-  let stepsLog = [];
+  let steps = [];
 
-  if (op === 'add') {
-    result = addMatrices(A, B, 1);
-    formulaDesc = 'C = A + B';
-    stepsLog = [
-      `c₁₁ = ${fmtNum(A[0][0])} + (${fmtNum(B[0][0])}) = ${fmtNum(result[0][0])}`,
-      `c₁₂ = ${fmtNum(A[0][1])} + (${fmtNum(B[0][1])}) = ${fmtNum(result[0][1])}`,
-      `c₂₁ = ${fmtNum(A[1][0])} + (${fmtNum(B[1][0])}) = ${fmtNum(result[1][0])}`,
-      `c₂₂ = ${fmtNum(A[1][1])} + (${fmtNum(B[1][1])}) = ${fmtNum(result[1][1])}`,
-    ];
-  } else if (op === 'sub') {
-    result = addMatrices(A, B, -1);
-    formulaDesc = 'C = A - B';
-    stepsLog = [
-      `c₁₁ = ${fmtNum(A[0][0])} - (${fmtNum(B[0][0])}) = ${fmtNum(result[0][0])}`,
-      `c₁₂ = ${fmtNum(A[0][1])} - (${fmtNum(B[0][1])}) = ${fmtNum(result[0][1])}`,
-      `c₂₁ = ${fmtNum(A[1][0])} - (${fmtNum(B[1][0])}) = ${fmtNum(result[1][0])}`,
-      `c₂₂ = ${fmtNum(A[1][1])} - (${fmtNum(B[1][1])}) = ${fmtNum(result[1][1])}`,
+  if (op === 'add' || op === 'sub') {
+    const sign = op === 'add' ? 1 : -1;
+    const sym = op === 'add' ? '+' : '−';
+    result = addMatrices(A, B, sign);
+    formulaDesc = `C = A ${sym} B`;
+    steps = [
+      {
+        title: "O'lchamlarni tekshiramiz",
+        explanation: `A ham, B ham 2×2 o'lchamli. Mos o'rinlarda turgan elementlarni ${op === 'add' ? "qo'shamiz" : 'ayiramiz'}.`,
+      },
+      {
+        title: '1-satr elementlarini hisoblaymiz (c₁₁ va c₁₂)',
+        math: `c₁₁ = ${fmtNum(A[0][0])} ${sym} (${fmtNum(B[0][0])}) = ${fmtNum(result[0][0])}   |   c₁₂ = ${fmtNum(A[0][1])} ${sym} (${fmtNum(B[0][1])}) = ${fmtNum(result[0][1])}`,
+      },
+      {
+        title: '2-satr elementlarini hisoblaymiz (c₂₁ va c₂₂)',
+        math: `c₂₁ = ${fmtNum(A[1][0])} ${sym} (${fmtNum(B[1][0])}) = ${fmtNum(result[1][0])}   |   c₂₂ = ${fmtNum(A[1][1])} ${sym} (${fmtNum(B[1][1])}) = ${fmtNum(result[1][1])}`,
+      },
     ];
   } else if (op === 'mul') {
     result = multiplyMatrices(A, B);
+    const reverseProd = multiplyMatrices(B, A);
     formulaDesc = 'C = A · B';
-    stepsLog = [
-      `c₁₁ = ${fmtNum(A[0][0])}·${fmtNum(B[0][0])} + ${fmtNum(A[0][1])}·${fmtNum(B[1][0])} = ${fmtNum(result[0][0])}`,
-      `c₁₂ = ${fmtNum(A[0][0])}·${fmtNum(B[0][1])} + ${fmtNum(A[0][1])}·${fmtNum(B[1][1])} = ${fmtNum(result[0][1])}`,
-      `c₂₁ = ${fmtNum(A[1][0])}·${fmtNum(B[0][0])} + ${fmtNum(A[1][1])}·${fmtNum(B[1][0])} = ${fmtNum(result[1][0])}`,
-      `c₂₂ = ${fmtNum(A[1][0])}·${fmtNum(B[0][1])} + ${fmtNum(A[1][1])}·${fmtNum(B[1][1])} = ${fmtNum(result[1][1])}`,
+    steps = [
+      {
+        title: 'Ko‘paytirish qoidasi: "Satr × Ustun"',
+        explanation:
+          "Har bir cᵢⱼ elementni topish uchun A ning i-satrini B ning j-ustuniga moslab ko'paytirib qo'shamiz.",
+      },
+      {
+        title: '1-satr natijalari: c₁₁ (1-satr × 1-ustun) va c₁₂ (1-satr × 2-ustun)',
+        math: `c₁₁ = (${fmtNum(A[0][0])})·(${fmtNum(B[0][0])}) + (${fmtNum(A[0][1])})·(${fmtNum(B[1][0])}) = ${fmtNum(result[0][0])}\nc₁₂ = (${fmtNum(A[0][0])})·(${fmtNum(B[0][1])}) + (${fmtNum(A[0][1])})·(${fmtNum(B[1][1])}) = ${fmtNum(result[0][1])}`,
+      },
+      {
+        title: '2-satr natijalari: c₂₁ (2-satr × 1-ustun) va c₂₂ (2-satr × 2-ustun)',
+        math: `c₂₁ = (${fmtNum(A[1][0])})·(${fmtNum(B[0][0])}) + (${fmtNum(A[1][1])})·(${fmtNum(B[1][0])}) = ${fmtNum(result[1][0])}\nc₂₂ = (${fmtNum(A[1][0])})·(${fmtNum(B[0][1])}) + (${fmtNum(A[1][1])})·(${fmtNum(B[1][1])}) = ${fmtNum(result[1][1])}`,
+      },
+      {
+        isCheck: true,
+        title: 'Taqqoslash: A · B va B · A bir xilmi?',
+        explanation: "Matritsalarni o'rnini almashtirib ko'paytirib ko'ramiz — odatda natija boshqacha chiqadi!",
+        content: (
+          <div className="flex flex-wrap items-center gap-4">
+            <MatrixView label="A · B" matrix={result} />
+            <span className="text-lg font-bold text-slate-500">vs</span>
+            <MatrixView label="B · A" matrix={reverseProd} />
+          </div>
+        ),
+      },
     ];
   } else if (op === 'scalar') {
     const k = Number(scalar) || 0;
     result = A.map((row) => row.map((v) => v * k));
     formulaDesc = `C = ${fmtNum(k)} · A`;
-    stepsLog = [
-      `Har bir element ${fmtNum(k)} ga ko'paytirildi.`,
-      `1-satr: [${fmtNum(result[0][0])}, ${fmtNum(result[0][1])}], 2-satr: [${fmtNum(result[1][0])}, ${fmtNum(result[1][1])}]`,
+    steps = [
+      {
+        title: `Har bir elementni k = ${fmtNum(k)} ga ko'paytiramiz`,
+        explanation: "Songa ko'paytirishda matritsaning barcha elementlari istisnosiz k soniga ko'paytiriladi.",
+        math: `c₁₁ = ${fmtNum(k)}·(${fmtNum(A[0][0])}) = ${fmtNum(result[0][0])},  c₁₂ = ${fmtNum(k)}·(${fmtNum(A[0][1])}) = ${fmtNum(result[0][1])}\nc₂₁ = ${fmtNum(k)}·(${fmtNum(A[1][0])}) = ${fmtNum(result[1][0])},  c₂₂ = ${fmtNum(k)}·(${fmtNum(A[1][1])}) = ${fmtNum(result[1][1])}`,
+      },
     ];
   } else {
     result = transposeMatrix(A);
     formulaDesc = 'C = Aᵀ';
-    stepsLog = [
-      'A ning 1-satri C ning 1-ustuniga aylandi.',
-      'A ning 2-satri C ning 2-ustuniga aylandi.',
+    steps = [
+      {
+        title: "Satrlar va ustunlar o'rnini almashtiramiz",
+        explanation: "A ning 1-satri C ning 1-ustuniga, 2-satri esa 2-ustuniga aylanadi. Bosh diagonal o'z joyida qoladi!",
+        math: `1-ustun = [${fmtNum(A[0][0])}, ${fmtNum(A[0][1])}]ᵀ,  2-ustun = [${fmtNum(A[1][0])}, ${fmtNum(A[1][1])}]ᵀ`,
+      },
     ];
   }
 
@@ -263,11 +293,11 @@ function AiTutor() {
     <div className="space-y-6">
       <div>
         <h3 className="text-lg font-extrabold text-slate-900 dark:text-white sm:text-xl">
-          AI Ustoz — 2×2 Matritsa Kalkulyatori
+          AI Ustoz — Matritsa Amallarini Qadamma-Qadam O&apos;rgatuvchi
         </h3>
         <p className="text-sm text-slate-600 dark:text-slate-400">
           Matritsa elementlarini kiriting va amalni tanlang — AI Ustoz har bir element qanday
-          topilganini tushuntirib beradi.
+          topilganini qadamma-qadam tushuntiradi.
         </p>
       </div>
 
@@ -315,16 +345,20 @@ function AiTutor() {
         <MatrixView label={formulaDesc} matrix={result} />
       </div>
 
-      <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 dark:border-indigo-800/70 dark:bg-indigo-950/40">
-        <p className="mb-2 text-sm font-extrabold text-indigo-950 dark:text-indigo-100">
-          AI Ustoz izohi ({formulaDesc}):
-        </p>
-        <ul className="space-y-1.5 font-mono text-sm text-indigo-900 dark:text-indigo-200">
-          {stepsLog.map((line, i) => (
-            <li key={i}>• {line}</li>
-          ))}
-        </ul>
-      </div>
+      <TeachingSteps steps={steps} />
+
+      <AiAskPills
+        faqs={[
+          {
+            q: "Nima uchun matritsalarni ko'paytirishda oddiy sonlardek a₁₁·b₁₁ qilib qo'ya olmaymiz?",
+            a: "Matritsalar ko'paytmasi chiziqli almashtirishlarning ketma-ket bajarilishini bildiradi, shuning uchun satrni ustunga skalyar ko'paytirish (dot product) qoidasi ishlatiladi.",
+          },
+          {
+            q: 'Qachon A · B va B · A bir xil chiqishi mumkin?',
+            a: "Masalan, biror matritsani birlik matritsa E ga ko'paytirganda (A·E = E·A) yoki diagonal matritsalarda teng chiqadi, lekin umumiy holda teng emas.",
+          },
+        ]}
+      />
     </div>
   );
 }

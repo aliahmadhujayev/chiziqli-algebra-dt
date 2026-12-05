@@ -5,7 +5,8 @@ import { FormulaCard, SectionTitle, TipBox } from '../components/MathBlock';
 import StepPlayer from '../components/StepPlayer';
 import MiniQuiz from '../components/MiniQuiz';
 import OdeGraph from '../components/OdeGraph';
-import { fmtNum, solveODE_RK4 } from '../utils/mathHelpers';
+import { TeachingSteps, AiAskPills } from '../components/AiTutorBox';
+import { fmtNum, solveODE_RK4, toFraction } from '../utils/mathHelpers';
 
 function Explanation() {
   return (
@@ -107,23 +108,49 @@ function AiTutor() {
   const [q, setQ] = useState(2);
   const [y0, setY0] = useState(0);
 
-  // y' + p*y = q, y(0) = y0
-  // Analitik: y(x) = q/p + (y0 - q/p)*e^(-p*x) (if p != 0), else q*x + y0
   const fn = (_, y) => q - p * y;
   const curveRight = solveODE_RK4(fn, 0, y0, 3.5, 0.04);
   const curveLeft = solveODE_RK4(fn, 0, y0, -2, 0.04).reverse();
 
-  const steady = Math.abs(p) > 1e-6 ? q / p : null;
+  const hasP = Math.abs(p) > 1e-6;
+  const steady = hasP ? q / p : null;
+  const cVal = hasP ? y0 - steady : y0;
+
+  const teachingSteps = [
+    {
+      title: '1-qadam: Bernulli usulida y = u·v almashtirish qilamiz',
+      explanation: "y' = u'·v + u·v' ni tenglamaga qo'yib u bo'yicha guruhlaymiz:",
+      math: `u'·v + u·(v' + (${fmtNum(p)})v) = ${fmtNum(q)}`,
+    },
+    {
+      title: `2-qadam: Qavs ichini 0 ga tenglab v(x) ni topamiz: v' + (${fmtNum(p)})v = 0`,
+      math: `dv / v = −(${fmtNum(p)})dx  ⇒  v(x) = e^(${fmtNum(-p)}x)`,
+    },
+    hasP
+      ? {
+          title: '3-qadam: u(x) ni topamiz va C ni y(0) = y₀ dan hisoblaymiz',
+          math: `u' · e^(${fmtNum(-p)}x) = ${fmtNum(q)}  ⇒  u' = ${fmtNum(q)}·e^(${fmtNum(p)}x)\nu(x) = (${toFraction(steady)})·e^(${fmtNum(p)}x) + C\ny = u·v = ${toFraction(steady)} + C·e^(${fmtNum(-p)}x)\ny(0) = ${fmtNum(y0)} ⇒ C = ${fmtNum(y0)} − (${toFraction(steady)}) = ${toFraction(cVal)}\n⇒ y(x) = ${toFraction(steady)} + (${toFraction(cVal)})·e^(${fmtNum(-p)}x)`,
+        }
+      : {
+          title: "3-qadam: p = 0 bo'lgani uchun bevosita integrallaymiz",
+          math: `y' = ${fmtNum(q)}  ⇒  y(x) = ${fmtNum(q)}x + C\ny(0) = ${fmtNum(y0)} ⇒ C = ${fmtNum(y0)}\n⇒ y(x) = ${fmtNum(q)}x + ${fmtNum(y0)}`,
+        },
+    {
+      isCheck: true,
+      title: '4-qadam: Tekshiruv (x = 0 da y(0) va y\'(0) + p·y(0) = q)',
+      math: `y'(0) = ${fmtNum(q - p * y0)},  y'(0) + (${fmtNum(p)})·(${fmtNum(y0)}) = ${fmtNum(q)} ✓`,
+    },
+  ];
 
   return (
     <div className="space-y-6">
       <div>
         <h3 className="text-lg font-extrabold text-slate-900 dark:text-white sm:text-xl">
-          AI Ustoz — Chiziqli DT Kalkulyatori (y&apos; + p·y = q)
+          AI Ustoz — Chiziqli DT ni y = u·v Usulida O&apos;rgatuvchi
         </h3>
         <p className="text-sm text-slate-600 dark:text-slate-400">
-          Koeffitsiyentlar <code>p, q</code> va boshlang&apos;ich shart <code>y(0) = y₀</code> ni
-          kiriting — analitik yechim va grafik chiqadi.
+          <code>p, q</code> va <code>y(0)</code> ni kiriting — Bernulli usulining barcha qadamlari
+          batafsil chiqadi.
         </p>
       </div>
 
@@ -142,34 +169,31 @@ function AiTutor() {
         </label>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-5 font-mono text-sm dark:border-indigo-800/70 dark:bg-indigo-950/40">
-          <p>Tenglama: y&apos; + ({fmtNum(p)})y = {fmtNum(q)}</p>
-          <p>1) v(x) = e^({fmtNum(-p)}x)</p>
-          {steady !== null ? (
-            <>
-              <p>2) Umumiy yechim: y = {fmtNum(steady)} + C·e^({fmtNum(-p)}x)</p>
-              <p className="pt-2 text-base font-extrabold text-emerald-700 dark:text-emerald-300">
-                Xususiy yechim: y(x) = {fmtNum(steady)} + ({fmtNum(y0 - steady)})·e^({fmtNum(-p)}x)
-              </p>
-            </>
-          ) : (
-            <p className="pt-2 text-base font-extrabold text-emerald-700 dark:text-emerald-300">
-              p = 0 bo&apos;lgani uchun: y(x) = {fmtNum(q)}x + {fmtNum(y0)}
-            </p>
-          )}
+      <div className="grid gap-5 lg:grid-cols-5">
+        <div className="lg:col-span-3">
+          <TeachingSteps steps={teachingSteps} />
         </div>
-
-        <OdeGraph
-          xMin={-2}
-          xMax={3.5}
-          yMin={-4}
-          yMax={5}
-          slopeFn={fn}
-          curves={[{ color: '#4f46e5', points: [...curveLeft.slice(0, -1), ...curveRight] }]}
-          points={[{ x: 0, y: y0, label: `y(0)=${fmtNum(y0)}` }]}
-        />
+        <div className="lg:col-span-2">
+          <OdeGraph
+            xMin={-2}
+            xMax={3.5}
+            yMin={-4}
+            yMax={5}
+            slopeFn={fn}
+            curves={[{ color: '#4f46e5', points: [...curveLeft.slice(0, -1), ...curveRight] }]}
+            points={[{ x: 0, y: y0, label: `y(0)=${fmtNum(y0)}` }]}
+          />
+        </div>
       </div>
+
+      <AiAskPills
+        faqs={[
+          {
+            q: "v(x) ni topganda nega + C yozmaymiz?",
+            a: "Bizga v' + P(x)v = 0 ni nolga aylantiruvchi ISTALGAN bitta xususiy v(x) kifoya, chunki umumiy C baribir keyingi bosqichda u(x) ichida paydo bo'ladi.",
+          },
+        ]}
+      />
     </div>
   );
 }
