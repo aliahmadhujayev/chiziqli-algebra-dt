@@ -125,7 +125,7 @@ export function SectionTitle({ children }) {
   return (
     <h3 className="flex items-center gap-2 text-lg font-extrabold text-slate-900 dark:text-white sm:text-xl">
       <BookMarked className="h-5 w-5 shrink-0 text-indigo-600 dark:text-indigo-400" />
-      <span>{children}</span>
+      <span>{typeof children === 'string' ? <RichMath text={children} /> : children}</span>
     </h3>
   );
 }
