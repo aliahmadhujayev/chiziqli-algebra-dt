@@ -16,9 +16,8 @@ export default function SplashScreen({ onComplete }) {
 
   useEffect(() => {
     const start = performance.now();
-    const duration = 2400; // ~2.4s to'lish + 0.4s fade-out = ~2.8s jami
+    const duration = 2400; // ~2.4s to'lish animatsiyasi, keyin tugma bosilishini kutadi
     let rafId;
-    let finishTimer;
 
     const tick = (now) => {
       const elapsed = now - start;
@@ -26,20 +25,14 @@ export default function SplashScreen({ onComplete }) {
       setProgress(pct);
       if (pct < 100) {
         rafId = requestAnimationFrame(tick);
-      } else {
-        setExiting(true);
-        finishTimer = setTimeout(() => {
-          onComplete?.();
-        }, 400);
       }
     };
 
     rafId = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(rafId);
-      if (finishTimer) clearTimeout(finishTimer);
     };
-  }, [onComplete]);
+  }, []);
 
   const handleSkip = () => {
     if (exiting) return;
@@ -47,7 +40,7 @@ export default function SplashScreen({ onComplete }) {
     setExiting(true);
     setTimeout(() => {
       onComplete?.();
-    }, 320);
+    }, 340);
   };
 
   const statusText =
@@ -55,7 +48,7 @@ export default function SplashScreen({ onComplete }) {
       ? 'Matritsalar yuklanmoqda...'
       : progress < 86
         ? 'Grafiklar sozlanmoqda...'
-        : 'Tayyor!';
+        : "Tayyor! Kirish uchun «O'tkazib yuborish» ni bosing";
 
   return (
     <div
@@ -215,7 +208,11 @@ export default function SplashScreen({ onComplete }) {
       <button
         type="button"
         onClick={handleSkip}
-        className="fixed right-5 bottom-5 z-20 inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold text-slate-100 backdrop-blur-md transition hover:bg-white/20 sm:text-sm"
+        className={`fixed right-5 bottom-5 z-20 inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-extrabold backdrop-blur-md transition sm:text-sm ${
+          progress >= 100
+            ? 'border border-emerald-300/70 bg-gradient-to-r from-indigo-600 to-emerald-600 text-white shadow-[0_0_20px_rgba(52,211,153,0.45)] hover:brightness-110'
+            : 'border border-white/25 bg-white/10 text-slate-100 hover:bg-white/20'
+        }`}
       >
         <span>O&apos;tkazib yuborish</span>
         <ArrowRight className="h-4 w-4" />
