@@ -211,6 +211,32 @@
   animation: waveFlowReverse 3.8s linear infinite;
 }
 
+@keyframes waveFlow140 {
+  0% {
+    transform: translateX(0px);
+  }
+  100% {
+    transform: translateX(-140px);
+  }
+}
+
+@keyframes waveFlowReverse140 {
+  0% {
+    transform: translateX(-140px);
+  }
+  100% {
+    transform: translateX(0px);
+  }
+}
+
+.animate-wave-flow-140 {
+  animation: waveFlow140 2.6s linear infinite;
+}
+
+.animate-wave-flow-reverse-140 {
+  animation: waveFlowReverse140 3.6s linear infinite;
+}
+
 .animate-progress-shimmer {
   animation: progressShimmer 1.8s ease-in-out infinite;
 }
