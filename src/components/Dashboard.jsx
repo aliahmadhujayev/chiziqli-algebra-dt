@@ -183,6 +183,30 @@ export default function Dashboard({ onSelectTopic, projectorMode }) {
           );
         })}
       </div>
+
+      {/* Rasmiy universitet va muallif bloki (Footer) */}
+      <footer className="rounded-2xl border border-slate-200 bg-white px-6 py-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:px-8">
+        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="space-y-1">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">
+              QO&apos;QON UNIVERSITETI
+            </p>
+            <div className="flex flex-wrap items-center gap-2 text-base font-extrabold text-slate-900 dark:text-white">
+              <span>Tuzuvchi: F.Sh.Borotov,</span>
+              <span className="inline-flex items-center rounded-full border border-amber-400/70 bg-gradient-to-r from-amber-100 to-sky-100 px-2.5 py-0.5 text-xs font-black tracking-wide text-amber-900 dark:border-amber-400/50 dark:from-amber-500/20 dark:to-sky-500/20 dark:text-amber-200">
+                PhD
+              </span>
+            </div>
+            <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
+              Raqamli texnologiyalar va matematika kafedrasi katta o&apos;qituvchisi
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-600 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-300">
+            Interaktiv vizual o&apos;quv darslik • {TOPICS.length} ta mavzu
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

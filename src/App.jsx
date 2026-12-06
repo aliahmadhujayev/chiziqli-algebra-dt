@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
 import Dashboard from './components/Dashboard';
+import SplashScreen from './components/SplashScreen';
 import { getTopicById } from './data/topics';
 import { TOPIC_COMPONENTS } from './topics';
 
@@ -28,6 +29,7 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [projectorMode, setProjectorMode] = useState(false);
   const [darkMode, setDarkMode] = useState(getInitialDarkMode);
+  const [showSplash, setShowSplash] = useState(true);
 
   // Tungi / yorug' rejimni DOM va localStorage ga sinxronlash
   useEffect(() => {
@@ -88,11 +90,14 @@ export default function App() {
       : 'Bosh sahifa';
 
   return (
-    <div
-      className={`flex min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100 ${
-        projectorMode ? 'projector-active' : ''
-      }`}
-    >
+    <>
+      {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
+
+      <div
+        className={`flex min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100 ${
+          projectorMode ? 'projector-active' : ''
+        }`}
+      >
       {/* Chap menyu */}
       <Sidebar
         activeView={activeView}
@@ -132,6 +137,7 @@ export default function App() {
           </div>
         </main>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

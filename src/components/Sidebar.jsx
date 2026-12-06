@@ -147,9 +147,20 @@ export default function Sidebar({
           })}
         </nav>
 
-        {/* Pastki qism */}
-        <div className="border-t border-slate-200 px-4 py-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-          Jami 15 ta mavzu · Oliy matematika
+        {/* Pastki qism: Rasmiy muallif ma'lumotlari */}
+        <div className="border-t border-slate-200 bg-slate-50/80 px-4 py-3.5 dark:border-slate-800 dark:bg-slate-900/90">
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">
+            QO&apos;QON UNIVERSITETI
+          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-extrabold text-slate-900 dark:text-white">
+            <span>Tuzuvchi: F.Sh.Borotov,</span>
+            <span className="inline-flex items-center rounded-full border border-amber-400/70 bg-gradient-to-r from-amber-100 to-sky-100 px-2 py-0.5 text-[10px] font-black tracking-wide text-amber-900 dark:border-amber-400/50 dark:from-amber-500/20 dark:to-sky-500/20 dark:text-amber-200">
+              PhD
+            </span>
+          </div>
+          <p className="mt-1 text-[11px] leading-snug font-medium text-slate-600 dark:text-slate-400">
+            Raqamli texnologiyalar va matematika kafedrasi katta o&apos;qituvchisi
+          </p>
         </div>
       </aside>
     </>
