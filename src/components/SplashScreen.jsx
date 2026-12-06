@@ -63,7 +63,7 @@ export default function SplashScreen({ onFinish }) {
       <div className="animate-orb-pulse pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[420px] w-[420px] rounded-full bg-cyan-500/20 blur-3xl" />
 
       {/* Chap tomondagi suzib yuruvchi matematik belgilar */}
-      <div className="pointer-events-none hidden sm:flex flex-col justify-between h-[64%] absolute left-8 md:left-16 lg:left-28 text-slate-200/70 font-serif select-none">
+      <div className="pointer-events-none hidden sm:flex flex-col justify-between top-[20%] bottom-[16%] absolute left-8 md:left-16 lg:left-28 text-slate-200/70 font-serif select-none">
         <span
           className="animate-splash-float text-3xl md:text-4xl lg:text-5xl tracking-wide drop-shadow-[0_0_10px_rgba(56,189,248,0.35)]"
           style={{ animationDelay: '0s', animationDuration: '4.8s' }}
@@ -85,7 +85,7 @@ export default function SplashScreen({ onFinish }) {
       </div>
 
       {/* O'ng tomondagi suzib yuruvchi matematik belgilar */}
-      <div className="pointer-events-none hidden sm:flex flex-col justify-between items-end h-[68%] absolute right-8 md:right-16 lg:right-28 text-slate-200/70 font-serif select-none">
+      <div className="pointer-events-none hidden sm:flex flex-col justify-between items-end top-[19%] bottom-[14%] absolute right-8 md:right-16 lg:right-28 text-slate-200/70 font-serif select-none">
         <span
           className="animate-splash-float text-4xl md:text-5xl lg:text-6xl pr-8 drop-shadow-[0_0_10px_rgba(56,189,248,0.35)]"
           style={{ animationDelay: '0.4s', animationDuration: '5.2s' }}
@@ -218,10 +218,10 @@ export default function SplashScreen({ onFinish }) {
 
         {/* Asosiy sarlavha va ostki yozuv */}
         <h1
-          className="animate-splash-fade-up mt-3 text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-white text-center drop-shadow"
+          className="animate-splash-fade-up mt-3 text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-tight text-white text-center drop-shadow px-2"
           style={{ animationDelay: '0.2s' }}
         >
-          Chiziqli Algebra &amp; DT
+          Chiziqli Algebra &amp; Differensial Tenglamalar
         </h1>
         <p
           className="animate-splash-fade-up mt-1.5 text-base sm:text-xl md:text-2xl text-slate-200 font-normal text-center"
