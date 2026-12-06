@@ -94,12 +94,12 @@
 @keyframes splashFloat {
   0%,
   100% {
-    transform: translateY(0px) rotate(0deg);
-    opacity: 0.14;
+    transform: translate3d(0px, 0px, 0px) rotate(0deg);
+    opacity: 0.36;
   }
   50% {
-    transform: translateY(-16px) rotate(4deg);
-    opacity: 0.28;
+    transform: translate3d(6px, -18px, 0px) rotate(4deg);
+    opacity: 0.66;
   }
 }
 
@@ -125,17 +125,54 @@
   }
 }
 
-@keyframes drawWave {
-  0% {
-    stroke-dashoffset: 440;
-    opacity: 0.2;
+@keyframes bracketBreath {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
   }
-  15% {
-    opacity: 1;
+  50% {
+    transform: scale(1.03);
+    filter: brightness(1.22);
+  }
+}
+
+@keyframes waveFlow {
+  0% {
+    transform: translateX(0px);
   }
   100% {
-    stroke-dashoffset: 0;
-    opacity: 1;
+    transform: translateX(-120px);
+  }
+}
+
+@keyframes waveFlowReverse {
+  0% {
+    transform: translateX(-120px);
+  }
+  100% {
+    transform: translateX(0px);
+  }
+}
+
+@keyframes progressShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes orbPulse {
+  0%,
+  100% {
+    transform: scale(0.95);
+    opacity: 0.22;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.36;
   }
 }
 
@@ -151,21 +188,35 @@
 }
 
 .animate-splash-float {
-  animation: splashFloat 5.5s ease-in-out infinite;
+  animation: splashFloat 5s ease-in-out infinite;
 }
 
 .animate-bracket-left {
-  animation: bracketOpenLeft 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation:
+    bracketOpenLeft 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+    bracketBreath 3.2s ease-in-out 0.65s infinite;
 }
 
 .animate-bracket-right {
-  animation: bracketOpenRight 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation:
+    bracketOpenRight 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+    bracketBreath 3.2s ease-in-out 0.9s infinite;
 }
 
-.animate-draw-wave {
-  stroke-dasharray: 440;
-  stroke-dashoffset: 440;
-  animation: drawWave 1.35s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards;
+.animate-wave-flow {
+  animation: waveFlow 2.8s linear infinite;
+}
+
+.animate-wave-flow-reverse {
+  animation: waveFlowReverse 3.8s linear infinite;
+}
+
+.animate-progress-shimmer {
+  animation: progressShimmer 1.8s ease-in-out infinite;
+}
+
+.animate-orb-pulse {
+  animation: orbPulse 4s ease-in-out infinite;
 }
 
 .animate-splash-fade-up {

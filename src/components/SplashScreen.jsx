@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, GraduationCap } from 'lucide-react';
 
 const FLOATING_SYMBOLS = [
-  { text: 'det(A)', top: '14%', left: '9%', delay: '0s', size: 'text-xl sm:text-2xl' },
-  { text: '∫', top: '20%', right: '11%', delay: '0.7s', size: 'text-3xl sm:text-4xl' },
-  { text: 'λ', bottom: '24%', left: '12%', delay: '1.2s', size: 'text-3xl sm:text-4xl' },
-  { text: 'dy/dx', top: '48%', right: '8%', delay: '0.4s', size: 'text-lg sm:text-2xl' },
-  { text: 'A⁻¹', bottom: '18%', right: '14%', delay: '1.5s', size: 'text-xl sm:text-2xl' },
-  { text: 'Σ', top: '44%', left: '7%', delay: '0.9s', size: 'text-3xl sm:text-4xl' },
+  { id: 'det', text: 'det(A)', top: '16%', left: '8%', delay: '0s', duration: '4.8s', size: 'text-2xl sm:text-3xl' },
+  { id: 'int', text: '∫', top: '22%', right: '11%', delay: '0.6s', duration: '5.2s', size: 'text-4xl sm:text-5xl' },
+  { id: 'lam1', text: 'λ', top: '42%', left: '7%', delay: '1.1s', duration: '4.5s', size: 'text-4xl sm:text-5xl' },
+  { id: 'dydx', isFrac: true, top: '46%', right: '8%', delay: '0.3s', duration: '5.4s', size: 'text-xl sm:text-2xl' },
+  { id: 'inv', text: 'A⁻¹', bottom: '20%', right: '13%', delay: '1.4s', duration: '4.9s', size: 'text-2xl sm:text-3xl' },
+  { id: 'sig', text: 'Σ', bottom: '22%', left: '11%', delay: '0.8s', duration: '5.6s', size: 'text-4xl sm:text-5xl' },
 ];
 
 export default function SplashScreen({ onComplete }) {
@@ -68,24 +68,32 @@ export default function SplashScreen({ onComplete }) {
         }}
       />
 
-      {/* Markaziy yumshoq nur */}
-      <div className="pointer-events-none absolute h-[420px] w-[420px] rounded-full bg-indigo-500/20 blur-3xl" />
+      {/* Markaziy yumshoq nurlanish (uzluksiz pulsatsiya) */}
+      <div className="animate-orb-pulse pointer-events-none absolute h-[440px] w-[440px] rounded-full bg-indigo-500/25 blur-3xl" />
 
-      {/* Sekin suzib yuruvchi matematik belgilar */}
+      {/* Sekin suzib yuruvchi aniq matematik belgilar */}
       {FLOATING_SYMBOLS.map((sym) => (
-        <span
-          key={sym.text}
-          className={`animate-splash-float pointer-events-none absolute select-none font-mono font-extrabold text-indigo-200/30 ${sym.size}`}
+        <div
+          key={sym.id}
+          className={`animate-splash-float pointer-events-none absolute select-none font-serif italic font-bold text-indigo-100/75 drop-shadow-[0_0_12px_rgba(129,140,248,0.4)] ${sym.size}`}
           style={{
             top: sym.top,
             bottom: sym.bottom,
             left: sym.left,
             right: sym.right,
             animationDelay: sym.delay,
+            animationDuration: sym.duration,
           }}
         >
-          {sym.text}
-        </span>
+          {sym.isFrac ? (
+            <span className="inline-flex flex-col items-center leading-none">
+              <span className="border-b border-indigo-200/70 px-1 pb-0.5">dy</span>
+              <span className="pt-0.5">dx</span>
+            </span>
+          ) : (
+            sym.text
+          )}
+        </div>
       ))}
 
       {/* Asosiy markaziy kontent */}
@@ -99,11 +107,11 @@ export default function SplashScreen({ onComplete }) {
           <span>QO&apos;QON UNIVERSITETI • Raqamli texnologiyalar va matematika kafedrasi</span>
         </div>
 
-        {/* Matritsa qavslari va ichidagi SVG to'lqin */}
+        {/* Matritsa qavslari va ichidagi uzluksiz oquvchi ikkita SVG to'lqin */}
         <div className="mb-6 flex items-center justify-center gap-2 sm:gap-4">
           <svg
             viewBox="0 0 36 110"
-            className="animate-bracket-left h-24 w-8 text-sky-400 drop-shadow-[0_0_12px_rgba(56,189,248,0.65)] sm:h-28 sm:w-10"
+            className="animate-bracket-left h-24 w-8 text-sky-400 drop-shadow-[0_0_14px_rgba(56,189,248,0.85)] sm:h-28 sm:w-10"
             fill="none"
           >
             <path
@@ -116,34 +124,58 @@ export default function SplashScreen({ onComplete }) {
           </svg>
 
           <svg
-            viewBox="0 0 220 100"
-            className="h-24 w-48 sm:h-28 sm:w-60"
+            viewBox="0 0 240 108"
+            className="h-24 w-52 sm:h-28 sm:w-64"
             fill="none"
             aria-hidden="true"
           >
-            {/* O'qlar */}
-            <line x1="8" y1="50" x2="212" y2="50" stroke="rgba(148,163,184,0.35)" strokeWidth="1.5" />
-            <line x1="110" y1="8" x2="110" y2="92" stroke="rgba(148,163,184,0.35)" strokeWidth="1.5" />
-            {/* Chiziluvchi differensial tenglama sinusoidasi */}
-            <path
-              d="M 14 50 C 32 10, 56 10, 74 50 C 92 90, 116 90, 134 50 C 152 14, 176 14, 206 50"
-              stroke="url(#splashWaveGrad)"
-              strokeWidth="4.5"
-              strokeLinecap="round"
-              className="animate-draw-wave"
-            />
             <defs>
-              <linearGradient id="splashWaveGrad" x1="14" y1="50" x2="206" y2="50" gradientUnits="userSpaceOnUse">
+              <clipPath id="splashWaveClip">
+                <rect x="0" y="0" width="240" height="108" rx="8" />
+              </clipPath>
+              <linearGradient id="splashWaveGrad1" x1="0" y1="54" x2="240" y2="54" gradientUnits="userSpaceOnUse">
                 <stop offset="0%" stopColor="#38bdf8" />
-                <stop offset="50%" stopColor="#818cf8" />
-                <stop offset="100%" stopColor="#34d399" />
+                <stop offset="50%" stopColor="#60a5fa" />
+                <stop offset="100%" stopColor="#a855f7" />
+              </linearGradient>
+              <linearGradient id="splashWaveGrad2" x1="0" y1="54" x2="240" y2="54" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#34d399" />
+                <stop offset="50%" stopColor="#2dd4bf" />
+                <stop offset="100%" stopColor="#38bdf8" />
               </linearGradient>
             </defs>
+
+            {/* O'qlar */}
+            <line x1="6" y1="54" x2="234" y2="54" stroke="rgba(148,163,184,0.35)" strokeWidth="1.5" />
+            <line x1="120" y1="8" x2="120" y2="100" stroke="rgba(148,163,184,0.25)" strokeWidth="1.2" />
+
+            {/* Uzluksiz oquvchi ikkita to'lqin (120px davriy sinusoida) */}
+            <g clipPath="url(#splashWaveClip)">
+              <g className="animate-wave-flow">
+                <path
+                  d="M 0 54 C 20 12, 40 12, 60 54 C 80 96, 100 96, 120 54 C 140 12, 160 12, 180 54 C 200 96, 220 96, 240 54 C 260 12, 280 12, 300 54 C 320 96, 340 96, 360 54 C 380 12, 400 12, 420 54 C 440 96, 460 96, 480 54"
+                  stroke="url(#splashWaveGrad1)"
+                  strokeWidth="4.5"
+                  strokeLinecap="round"
+                  style={{ filter: 'drop-shadow(0 0 8px rgba(56, 189, 248, 0.7))' }}
+                />
+              </g>
+              <g className="animate-wave-flow-reverse">
+                <path
+                  d="M 0 54 C 20 92, 40 92, 60 54 C 80 16, 100 16, 120 54 C 140 92, 160 92, 180 54 C 200 16, 220 16, 240 54 C 260 92, 280 92, 300 54 C 320 16, 340 16, 360 54 C 380 92, 400 92, 420 54 C 440 16, 460 16, 480 54"
+                  stroke="url(#splashWaveGrad2)"
+                  strokeWidth="3.8"
+                  strokeLinecap="round"
+                  opacity="0.88"
+                  style={{ filter: 'drop-shadow(0 0 8px rgba(52, 211, 153, 0.65))' }}
+                />
+              </g>
+            </g>
           </svg>
 
           <svg
             viewBox="0 0 36 110"
-            className="animate-bracket-right h-24 w-8 text-emerald-400 drop-shadow-[0_0_12px_rgba(52,211,153,0.65)] sm:h-28 sm:w-10"
+            className="animate-bracket-right h-24 w-8 text-purple-400 drop-shadow-[0_0_14px_rgba(192,132,252,0.85)] sm:h-28 sm:w-10"
             fill="none"
           >
             <path
@@ -191,11 +223,13 @@ export default function SplashScreen({ onComplete }) {
           className="animate-splash-fade-up mt-8 w-full max-w-sm space-y-2"
           style={{ animationDelay: '0.3s' }}
         >
-          <div className="h-2 w-full overflow-hidden rounded-full bg-white/15 p-0.5">
+          <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/15 p-0.5">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-sky-400 via-indigo-400 to-emerald-400 shadow-[0_0_12px_rgba(56,189,248,0.8)] transition-[width] duration-75"
+              className="relative h-full overflow-hidden rounded-full bg-gradient-to-r from-sky-400 via-indigo-400 to-emerald-400 shadow-[0_0_12px_rgba(56,189,248,0.8)] transition-[width] duration-75"
               style={{ width: `${progress}%` }}
-            />
+            >
+              <span className="animate-progress-shimmer absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/55 to-transparent" />
+            </div>
           </div>
           <div className="flex items-center justify-between text-xs font-bold text-indigo-200 sm:text-sm">
             <span>{statusText}</span>
