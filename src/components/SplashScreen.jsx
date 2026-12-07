@@ -1,32 +1,42 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { TOPICS } from '../data/topics';
 
 export default function SplashScreen({ onFinish }) {
   const [progress, setProgress] = useState(0);
   const [isExiting, setIsExiting] = useState(false);
+  const exitedRef = useRef(false);
+
+  const handleEnter = () => {
+    if (exitedRef.current) return;
+    exitedRef.current = true;
+    setIsExiting(true);
+    setTimeout(() => onFinish?.(), 260);
+  };
 
   useEffect(() => {
-    const duration = 2200;
-    const intervalMs = 30;
+    const duration = 800;
+    const intervalMs = 25;
     const step = 100 / (duration / intervalMs);
+    let autoExitTimer = null;
 
     const timer = setInterval(() => {
       setProgress((prev) => {
         if (prev + step >= 100) {
           clearInterval(timer);
-          return 100; // 100% da to'xtaydi, avtomatik o'tib ketmaydi
+          autoExitTimer = setTimeout(() => {
+            handleEnter();
+          }, 140);
+          return 100;
         }
         return prev + step;
       });
     }, intervalMs);
 
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      if (autoExitTimer) clearTimeout(autoExitTimer);
+    };
   }, []);
-
-  const handleEnter = () => {
-    setIsExiting(true);
-    setTimeout(() => onFinish?.(), 350);
-  };
 
   const isReady = Math.round(progress) >= 100;
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import {
   Map,
   Calculator,
@@ -13,17 +13,29 @@ import Dashboard from './components/Dashboard';
 import SplashScreen from './components/SplashScreen';
 import QuickSearchModal from './components/QuickSearchModal';
 import SectionPlaceholderPage from './components/SectionPlaceholderPage';
-import FloatingAiTutor from './components/FloatingAiTutor';
-import CalculatorHubPage from './pages/CalculatorHubPage';
-import KnowledgeMapPage from './pages/KnowledgeMapPage';
-import WhiteboardPage from './pages/WhiteboardPage';
-import CompetitionPage from './pages/CompetitionPage';
-import ResearchLabPage from './pages/ResearchLabPage';
-import AnalyticsPage from './pages/AnalyticsPage';
 import { getTopicById } from './data/topics';
 import { TOPIC_COMPONENTS } from './topics';
 import { useLanguage } from './context/LanguageContext';
 import { setUserRole, useProgress } from './utils/progressStore';
+
+const FloatingAiTutor = lazy(() => import('./components/FloatingAiTutor'));
+const CalculatorHubPage = lazy(() => import('./pages/CalculatorHubPage'));
+const KnowledgeMapPage = lazy(() => import('./pages/KnowledgeMapPage'));
+const WhiteboardPage = lazy(() => import('./pages/WhiteboardPage'));
+const CompetitionPage = lazy(() => import('./pages/CompetitionPage'));
+const ResearchLabPage = lazy(() => import('./pages/ResearchLabPage'));
+const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'));
+
+function PageLoader() {
+  return (
+    <div className="flex min-h-[340px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white/80 p-10 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
+      <div className="h-9 w-9 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600 dark:border-slate-700 dark:border-t-indigo-400" />
+      <p className="mt-3 text-sm font-bold text-slate-600 dark:text-slate-300">
+        Bo&apos;lim yuklanmoqda...
+      </p>
+    </div>
+  );
+}
 
 const SPLASH_SESSION_KEY = 'chiziqli-algebra-splash-seen';
 
@@ -303,54 +315,58 @@ export default function App() {
 
           <main className="min-w-0 flex-1 overflow-x-hidden px-6 py-6 lg:px-8 xl:px-10 lg:py-8">
             <div className={`lesson-surface mx-auto w-full ${projectorMode ? 'max-w-[1840px]' : 'max-w-[1600px]'}`}>
-              {isHome ? (
-                <Dashboard
-                  onSelectTopic={handleSelectTopic}
-                  projectorMode={projectorMode}
-                />
-              ) : activeView === 'knowledge-map' ? (
-                <KnowledgeMapPage onSelectTopic={handleSelectTopic} />
-              ) : activeView === 'calculator' ? (
-                <CalculatorHubPage />
-              ) : activeView === 'board' ? (
-                <WhiteboardPage projectorMode={projectorMode} />
-              ) : activeView === 'arena' ? (
-                <CompetitionPage />
-              ) : activeView === 'lab' ? (
-                <ResearchLabPage projectorMode={projectorMode} />
-              ) : activeView === 'analytics' ? (
-                <AnalyticsPage onSelectTopic={handleSelectTopic} />
-              ) : extraMeta ? (
-                <SectionPlaceholderPage
-                  viewId={activeView}
-                  title={t(extraMeta.labelKey)}
-                  descriptionKey={extraMeta.descKey}
-                  icon={extraMeta.icon}
-                  onSelectHome={handleSelectHome}
-                  onSelectTopic={handleSelectTopic}
-                />
-              ) : ActiveTopicComponent ? (
-                <ActiveTopicComponent
-                  key={activeTopic.id}
-                  onSelectTopic={handleSelectTopic}
-                />
-              ) : (
-                <Dashboard
-                  onSelectTopic={handleSelectTopic}
-                  projectorMode={projectorMode}
-                />
-              )}
+              <Suspense fallback={<PageLoader />}>
+                {isHome ? (
+                  <Dashboard
+                    onSelectTopic={handleSelectTopic}
+                    projectorMode={projectorMode}
+                  />
+                ) : activeView === 'knowledge-map' ? (
+                  <KnowledgeMapPage onSelectTopic={handleSelectTopic} />
+                ) : activeView === 'calculator' ? (
+                  <CalculatorHubPage />
+                ) : activeView === 'board' ? (
+                  <WhiteboardPage projectorMode={projectorMode} />
+                ) : activeView === 'arena' ? (
+                  <CompetitionPage />
+                ) : activeView === 'lab' ? (
+                  <ResearchLabPage projectorMode={projectorMode} />
+                ) : activeView === 'analytics' ? (
+                  <AnalyticsPage onSelectTopic={handleSelectTopic} />
+                ) : extraMeta ? (
+                  <SectionPlaceholderPage
+                    viewId={activeView}
+                    title={t(extraMeta.labelKey)}
+                    descriptionKey={extraMeta.descKey}
+                    icon={extraMeta.icon}
+                    onSelectHome={handleSelectHome}
+                    onSelectTopic={handleSelectTopic}
+                  />
+                ) : ActiveTopicComponent ? (
+                  <ActiveTopicComponent
+                    key={activeTopic.id}
+                    onSelectTopic={handleSelectTopic}
+                  />
+                ) : (
+                  <Dashboard
+                    onSelectTopic={handleSelectTopic}
+                    projectorMode={projectorMode}
+                  />
+                )}
+              </Suspense>
             </div>
           </main>
         </div>
       </div>
 
       {!showSplash && (
-        <FloatingAiTutor
-          currentTopic={activeTopic}
-          projectorMode={projectorMode}
-          onOpenOfflineCalculator={() => handleNavigateView('calculator')}
-        />
+        <Suspense fallback={null}>
+          <FloatingAiTutor
+            currentTopic={activeTopic}
+            projectorMode={projectorMode}
+            onOpenOfflineCalculator={() => handleNavigateView('calculator')}
+          />
+        </Suspense>
       )}
     </>
   );
