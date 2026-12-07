@@ -31,13 +31,13 @@ function Explanation() {
       <SectionTitle>Determinant nima?</SectionTitle>
       <p className="leading-relaxed text-slate-700 dark:text-slate-300">
         <strong>Determinant</strong> (<MathTex math="\det(A)" /> yoki <MathTex math="|A|" />) — bu{' '}
-        <RichMath text="faqat kvadrat matritsa (satr va ustunlari teng: $2\\times 2$, $3\\times 3$, $4\\times 4\\dots$) dan hisoblab chiqariladigan bitta aniq son. Matritsa — sonlar jadvali, determinant esa shu jadvalning &ldquo;bitta sonli qiymati&rdquo;dir." />
+        <RichMath text="faqat kvadrat matritsa (satr va ustunlari teng: $2\times 2$, $3\times 3$, $4\times 4\dots$) dan hisoblab chiqariladigan bitta aniq son. Matritsa — sonlar jadvali, determinant esa shu jadvalning &ldquo;bitta sonli qiymati&rdquo;dir." />
       </p>
 
       {/* 2x2 krestik qoidasi rangli sxema bilan */}
       <div className="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-5 dark:border-indigo-800/70 dark:bg-indigo-950/30 sm:p-6">
         <h4 className="text-base font-extrabold text-indigo-950 dark:text-indigo-100 sm:text-lg">
-          <RichMath text="1. $2 \\times 2$ Krestik qoidasi (eng asosiy g'isht!)" />
+          <RichMath text="1. $2 \times 2$ Krestik qoidasi (eng asosiy g'isht!)" />
         </h4>
         <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
           Katta diagonal (<span className="font-bold text-indigo-600 dark:text-indigo-400">ko&apos;k</span>)
@@ -82,10 +82,10 @@ function Explanation() {
       {/* 3x3 uchburchak (Sarrus) usuli */}
       <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 dark:border-emerald-800/70 dark:bg-emerald-950/30 sm:p-6">
         <h4 className="text-base font-extrabold text-emerald-950 dark:text-emerald-100 sm:text-lg">
-          <RichMath text="2. $3 \\times 3$ Uchburchak (Sarrus) usuli" />
+          <RichMath text="2. $3 \times 3$ Uchburchak (Sarrus) usuli" />
         </h4>
         <p className="mt-1 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
-          <RichMath text="Faqat $3 \\times 3$ matritsada ishlaydi: asosiy diagonal va unga parallel 2 ta uchburchak ($+$) dan yordamchi diagonal va unga parallel 2 ta uchburchak ($-$) ayiriladi." />{' '}
+          <RichMath text="Faqat $3 \times 3$ matritsada ishlaydi: asosiy diagonal va unga parallel 2 ta uchburchak ($+$) dan yordamchi diagonal va unga parallel 2 ta uchburchak ($-$) ayiriladi." />{' '}
           Lekin <strong>4×4 va 5×5 da uchburchak ishlamaydi!</strong> Buning uchun{' '}
           <strong>Laplas teoremasi</strong> kerak.
         </p>
@@ -97,7 +97,7 @@ function Explanation() {
           3. Laplas teoremasi — &ldquo;Matryoshka&rdquo; usuli
         </h4>
         <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
-          <RichMath text="Katta determinantni birdan hisoblab bo'lmaydi. Uni xuddi matryoshka qo'g'irchog'i kabi bir qavatdan kichikroq jadvallarga ochib, oxiri oddiy $2 \\times 2$ krestikka tushiramiz:" />
+          <RichMath text="Katta determinantni birdan hisoblab bo'lmaydi. Uni xuddi matryoshka qo'g'irchog'i kabi bir qavatdan kichikroq jadvallarga ochib, oxiri oddiy $2 \times 2$ krestikka tushiramiz:" />
         </p>
 
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2 sm:gap-3">

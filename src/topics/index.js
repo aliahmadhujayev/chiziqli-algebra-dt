@@ -13,6 +13,7 @@ import Topic12 from './Topic12';
 import Topic13 from './Topic13';
 import Topic14 from './Topic14';
 import Topic15 from './Topic15';
+import Topic16 from './Topic16';
 
 export const TOPIC_COMPONENTS = {
   1: Topic1,
@@ -30,4 +31,5 @@ export const TOPIC_COMPONENTS = {
   13: Topic13,
   14: Topic14,
   15: Topic15,
+  16: Topic16,
 };

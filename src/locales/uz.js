@@ -1,0 +1,95 @@
+const uz = {
+  langName: "O'zbek",
+  app: {
+    brandTitle: 'Chiziqli Algebra & DT',
+    brandSubtitle: 'Interaktiv vizual darslik',
+    homeTitle: 'Bosh sahifa — Umumiy ko‘rinish',
+    platformBadge: "O'quv platformasi",
+    heroTitle: 'Chiziqli algebra va differensial tenglamalar',
+    heroSubtitle:
+      "Talabalar va o'qituvchilar uchun mo'ljallangan interaktiv vizual darslik. Har bir mavzu sodda nazariya, bosqichma-bosqich vizual tushuntirish, tezkor mini-test va interaktiv kalkulyator yordamida o'zlashtiriladi.",
+    totalTopics: 'Jami mavzu',
+    mainSections: "Asosiy bo'lim",
+    readyLessons: 'Tayyor dars',
+    openTopic: 'Mavzuni ochish',
+    topicsCountSuffix: 'ta mavzu',
+  },
+  nav: {
+    mainSectionsLabel: "Asosiy bo'limlar",
+    lessonsLabel: "Darslar ro'yxati",
+    home: 'Bosh sahifa',
+    knowledgeMap: 'Bilim xaritasi',
+    calculator: 'Kalkulyator & Photo Solver',
+    board: 'Jamoaviy doska',
+    arena: 'Musobaqalar',
+    lab: 'Ilmiy laboratoriya',
+    analytics: 'Monitoring & Analitika',
+  },
+  header: {
+    mainPanel: 'Asosiy panel',
+    currentTopic: 'Joriy mavzu',
+    currentSection: "Joriy bo'lim",
+    backHome: 'Bosh sahifa',
+    searchPlaceholder: 'Tezkor qidiruv...',
+    searchTitle: 'Mavzular va bo‘limlarni qidirish (Ctrl+K)',
+    searchModalPlaceholder: "Mavzu nomi, formula yoki bo'limni yozing...",
+    searchEmpty: "Mos natija topilmadi. Boshqa so'z kiriting.",
+    searchHint: "Mavzuni ochish uchun bosing yoki Esc bosing",
+    online: 'Online',
+    offline: 'Offline',
+    installPwa: "Offline o'rnatish",
+    installedPwa: 'Offline tayyor',
+    installHint:
+      "Brauzer menyusidan «Add to Home screen» / «Install app» orqali offline ilova sifatida o'rnatishingiz mumkin. Barcha mavzular offline rejimda ham keshlanadi.",
+    studentRole: "O'quvchi",
+    teacherRole: "O'qituvchi",
+    roleToggleTitle: "O'quvchi / O'qituvchi rejimini almashtirish",
+    projectorOn: 'Proyektor rejimi: Yoqilgan',
+    projectorOff: 'Proyektor rejimi',
+    projectorShort: 'Proyektor',
+    lightMode: "Yorug'",
+    darkMode: 'Tungi',
+  },
+  topicLayout: {
+    tabExplanation: '1. Nazariya & Video',
+    tabVisual: '2. 2D / 3D Laboratoriya',
+    tabPractice: '3. Masalalar & Generator',
+    tabQuiz: '4. Test & Diagnostika',
+    tabAi: '5. ✨ AI Ustoz (Kalkulyator)',
+    prevTopic: 'Oldingi mavzu',
+    nextTopic: 'Keyingi mavzu',
+    topicLabel: '-mavzu',
+  },
+  quiz: {
+    defaultTitle: "Mavzu bo'yicha mini-test",
+    subtitle: "Har bir savolda to'g'ri javobni tanlang — izoh darhol ko'rsatiladi.",
+    result: 'Natija',
+    retry: 'Qayta ishlash',
+    correctPrefix: "To'g'ri! ",
+    hintPrefix: 'Izoh: ',
+    finished: 'Test yakunlandi! Siz',
+    outOf: 'ta savoldan',
+    correctAnswered: "tasiga to'g'ri javob berdingiz",
+  },
+  pages: {
+    underConstructionBadge: 'Keyingi bosqichda faollashadi',
+    backToHome: 'Bosh sahifaga qaytish',
+    knowledgeMapDesc:
+      "16 ta mavzuning o'zaro bog'liqlik grafi, tugatilgan mavzular va o'zlashtirish xaritasi bu yerda shakllanadi.",
+    calculatorDesc:
+      "Matritsa, determinant, sistema va differensial tenglamalar uchun universal kalkulyator hamda rasm orqali yechish (Photo Solver) moduli.",
+    boardDesc:
+      "O'qituvchi va talabalar uchun jonli interaktiv doska, grafik chizish va proyektor ustida birgalikda yechish maydoni.",
+    arenaDesc:
+      "Tezkor matematik bellashuvlar, vaqtga qarshi testlar, XP ballar va sinf reytingi.",
+    labDesc:
+      "Matematik modellashtirish, fizik tebranishlar, faza portretlari va 3D fazo tajriba laboratoriyasi.",
+    analyticsDesc:
+      "Talabaning tugatilgan mavzulari, XP ballari, yutuqlar va xato qilgan formulalar tahlili.",
+    xpLabel: 'Jami XP',
+    completedLabel: 'Tugatilgan mavzular',
+    mistakesLabel: 'Qayd etilgan xatolar',
+  },
+};
+
+export default uz;

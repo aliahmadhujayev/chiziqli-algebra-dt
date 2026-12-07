@@ -1,50 +1,64 @@
-import { Menu, Monitor, MonitorOff, Sun, Moon, ArrowLeft } from 'lucide-react';
+import {
+  Monitor,
+  MonitorOff,
+  Sun,
+  Moon,
+  ArrowLeft,
+  Search,
+  Wifi,
+  WifiOff,
+  Download,
+  UserCheck,
+  GraduationCap,
+} from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function Header({
   currentTitle,
   isHome,
-  onOpenSidebar,
+  isTopicView,
   onSelectHome,
+  onOpenSearch,
   projectorMode,
   onToggleProjector,
   darkMode,
   onToggleDarkMode,
+  isOnline,
+  canInstallPwa,
+  onInstallPwa,
+  role,
+  onToggleRole,
 }) {
+  const { lang, setLang, t } = useLanguage();
+
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
-      <div className="flex min-h-16 items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
-        {/* Chap qism: mobil menyu tugmasi + joriy mavzu nomi */}
+      <div className="flex min-h-16 items-center justify-between gap-4 px-6 lg:px-8 py-2">
+        {/* Chap qism: proyektorda bosh sahifa tugmasi + joriy bo'lim/mavzu nomi */}
         <div className="flex min-w-0 items-center gap-3">
-          {!projectorMode && (
-            <button
-              type="button"
-              onClick={onOpenSidebar}
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 lg:hidden"
-              aria-label="Mavzular menyusini ochish"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-          )}
-
           {projectorMode && !isHome && (
             <button
               type="button"
               onClick={onSelectHome}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
-              title="Bosh sahifaga qaytish"
+              title={t('header.backHome', 'Bosh sahifa')}
             >
               <ArrowLeft className="h-4 w-4" />
-              <span className="hidden sm:inline">Bosh sahifa</span>
+              <span className="hidden sm:inline">{t('header.backHome', 'Bosh sahifa')}</span>
             </button>
           )}
 
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-              {isHome ? 'Asosiy panel' : 'Joriy mavzu'}
+              {isHome
+                ? t('header.mainPanel', 'Asosiy panel')
+                : isTopicView
+                  ? t('header.currentTopic', 'Joriy mavzu')
+                  : t('header.currentSection', "Joriy bo'lim")}
             </p>
             <h2
               className={`truncate font-bold text-slate-900 dark:text-white ${
-                projectorMode ? 'text-xl sm:text-2xl' : 'text-base sm:text-lg'
+                projectorMode ? 'text-xl sm:text-2xl' : 'text-sm sm:text-lg'
               }`}
               title={currentTitle}
             >
@@ -53,48 +67,135 @@ export default function Header({
           </div>
         </div>
 
-        {/* O'ng qism: Proyektor rejimi + Yorug'/Tungi rejim */}
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        {/* O'ng qism: Qidiruv (Ctrl+K) + Online/Offline + PWA + Rol + UZ/RU/EN + Proyektor + Tema */}
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          {/* Tezkor qidiruv Ctrl+K */}
+          <button
+            type="button"
+            onClick={onOpenSearch}
+            className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-2.5 text-xs font-semibold text-slate-700 transition hover:border-indigo-400 hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 sm:px-3"
+            title={t('header.searchTitle', 'Mavzular va bo‘limlarni qidirish (Ctrl+K)')}
+          >
+            <Search className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+            <span className="hidden xl:inline">{t('header.searchPlaceholder', 'Tezkor qidiruv...')}</span>
+            <kbd className="hidden rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-500 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-400 sm:inline">
+              Ctrl+K
+            </kbd>
+          </button>
+
+          {/* Online / Offline indikatori */}
+          <span
+            className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold ${
+              isOnline
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300'
+                : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200'
+            }`}
+            title={isOnline ? t('header.online', 'Online') : t('header.offline', 'Offline')}
+          >
+            {isOnline ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
+            <span className="hidden lg:inline">
+              {isOnline ? t('header.online', 'Online') : t('header.offline', 'Offline')}
+            </span>
+          </span>
+
+          {/* Offline o'rnatish (PWA) tugmasi */}
+          <button
+            type="button"
+            onClick={onInstallPwa}
+            className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition ${
+              canInstallPwa
+                ? 'border-indigo-500 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-200'
+                : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+            }`}
+            title={t('header.installPwa', "Offline o'rnatish")}
+          >
+            <Download className="h-3.5 w-3.5 shrink-0" />
+            <span className="hidden xl:inline">{t('header.installPwa', "Offline o'rnatish")}</span>
+          </button>
+
+          {/* O'quvchi / O'qituvchi rol almashtirgichi */}
+          <button
+            type="button"
+            onClick={onToggleRole}
+            aria-pressed={role === 'teacher'}
+            className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition ${
+              role === 'teacher'
+                ? 'border-amber-400 bg-amber-50 text-amber-900 dark:border-amber-600 dark:bg-amber-950/60 dark:text-amber-200'
+                : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+            }`}
+            title={t('header.roleToggleTitle', "O'quvchi / O'qituvchi rejimini almashtirish")}
+          >
+            {role === 'teacher' ? (
+              <GraduationCap className="h-3.5 w-3.5 shrink-0" />
+            ) : (
+              <UserCheck className="h-3.5 w-3.5 shrink-0" />
+            )}
+            <span className="hidden md:inline">
+              {role === 'teacher'
+                ? t('header.teacherRole', "O'qituvchi")
+                : t('header.studentRole', "O'quvchi")}
+            </span>
+          </button>
+
+          {/* UZ | RU | EN til almashtirgichi */}
+          <div
+            className="inline-flex h-9 items-center rounded-xl border border-slate-300 bg-slate-100 p-0.5 dark:border-slate-700 dark:bg-slate-800"
+            role="group"
+            aria-label="Tilni tanlash"
+          >
+            {['uz', 'ru', 'en'].map((code) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => setLang(code)}
+                className={`rounded-lg px-2 py-1 text-[11px] font-extrabold uppercase transition ${
+                  lang === code
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                }`}
+              >
+                {code}
+              </button>
+            ))}
+          </div>
+
+          {/* Proyektor rejimi */}
           <button
             type="button"
             onClick={onToggleProjector}
             aria-pressed={projectorMode}
-            className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition-all sm:px-4 ${
+            className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition-all sm:px-3 ${
               projectorMode
                 ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 dark:border-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-600'
                 : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700'
             }`}
-            title="Proyektor rejimini yoqish yoki o'chirish"
+            title={projectorMode ? t('header.projectorOn') : t('header.projectorOff')}
           >
             {projectorMode ? (
-              <MonitorOff className="h-4 w-4 shrink-0" />
+              <MonitorOff className="h-3.5 w-3.5 shrink-0" />
             ) : (
-              <Monitor className="h-4 w-4 shrink-0" />
+              <Monitor className="h-3.5 w-3.5 shrink-0" />
             )}
             <span className="hidden sm:inline">
-              {projectorMode ? 'Proyektor rejimi: Yoqilgan' : 'Proyektor rejimi'}
+              {projectorMode
+                ? t('header.projectorOn', 'Proyektor rejimi: Yoqilgan')
+                : t('header.projectorShort', 'Proyektor')}
             </span>
-            <span className="sm:hidden">Proyektor</span>
           </button>
 
+          {/* Yorug' / Tungi rejim */}
           <button
             type="button"
             onClick={onToggleDarkMode}
             aria-pressed={darkMode}
-            className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
-            title={darkMode ? "Yorug' rejimga o'tish" : "Tungi rejimga o'tish"}
-            aria-label={darkMode ? "Yorug' rejimga o'tish" : "Tungi rejimga o'tish"}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+            title={darkMode ? t('header.lightMode') : t('header.darkMode')}
+            aria-label={darkMode ? t('header.lightMode') : t('header.darkMode')}
           >
             {darkMode ? (
-              <>
-                <Sun className="h-4 w-4 text-amber-400" />
-                <span className="hidden md:inline">Yorug&apos;</span>
-              </>
+              <Sun className="h-4 w-4 text-amber-400" />
             ) : (
-              <>
-                <Moon className="h-4 w-4 text-indigo-600" />
-                <span className="hidden md:inline">Tungi</span>
-              </>
+              <Moon className="h-4 w-4 text-indigo-600" />
             )}
           </button>
         </div>

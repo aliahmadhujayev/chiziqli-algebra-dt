@@ -1,3 +1,5 @@
+import { useId } from 'react';
+
 /**
  * Differensial tenglamalar va vektorlar uchun moslashuvchan SVG grafik komponenti
  */
@@ -14,10 +16,13 @@ export default function OdeGraph({
   yLabel = 'y',
   caption,
 }) {
+  const rawId = useId();
+  const clipId = `plot-clip-${rawId.replace(/:/g, '')}`;
   const width = 560;
   const height = 360;
   const pad = 34;
 
+  const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
   const toSvgX = (x) => pad + ((x - xMin) / (xMax - xMin)) * (width - 2 * pad);
   const toSvgY = (y) => height - pad - ((y - yMin) / (yMax - yMin)) * (height - 2 * pad);
 
@@ -64,7 +69,7 @@ export default function OdeGraph({
           aria-label={caption || 'Matematik grafik'}
         >
           <defs>
-            <clipPath id="plot-clip">
+            <clipPath id={clipId}>
               <rect x={pad} y={pad} width={width - 2 * pad} height={height - 2 * pad} />
             </clipPath>
           </defs>
@@ -148,14 +153,14 @@ export default function OdeGraph({
             ))}
 
           <text
-            x={width - pad + 12}
-            y={toSvgY(0) + 4}
+            x={width - pad + 10}
+            y={clamp(toSvgY(0) + 4, pad + 12, height - pad - 4)}
             className="fill-slate-700 text-xs font-bold dark:fill-slate-300"
           >
             {xLabel}
           </text>
           <text
-            x={toSvgX(0)}
+            x={clamp(toSvgX(0), pad + 12, width - pad - 12)}
             y={pad - 10}
             textAnchor="middle"
             className="fill-slate-700 text-xs font-bold dark:fill-slate-300"
@@ -164,7 +169,7 @@ export default function OdeGraph({
           </text>
 
           {/* Yo'nalish maydoni */}
-          <g clipPath="url(#plot-clip)">
+          <g clipPath={`url(#${clipId})`}>
             {slopeSegments.map((s, idx) => (
               <line
                 key={idx}

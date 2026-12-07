@@ -82,6 +82,14 @@ export const TOPICS = [
     shortDesc: "Operator matritsasi, xos qiymatlar, xos vektorlar va diagonalizatsiya.",
     status: TOPIC_STATUS.READY,
   },
+  {
+    id: 16,
+    sectionId: 'linear-algebra',
+    title: "Fazoda tekisliklar va to'g'ri chiziqlar",
+    shortDesc:
+      "2D/3D koordinatalar, tekislik tenglamasi, normal vektor, masofa va burchak hisoblash.",
+    status: TOPIC_STATUS.READY,
+  },
 
   // 2-bo'lim: Differensial tenglamalar (9–15)
   {

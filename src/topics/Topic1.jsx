@@ -80,7 +80,7 @@ function Explanation() {
         <div className="grid gap-3 text-sm leading-relaxed sm:grid-cols-2 sm:text-base">
           <div>
             <strong>Birlik matritsa (<MathTex math="E" />):</strong>{' '}
-            <RichMath text="Bosh diagonalida faqat $1$, qolgan barcha kataklarida $0$ turadigan kvadrat matritsa. Xuddi oddiy sonlardagi $1$ kabi: $A \\cdot E = E \\cdot A = A$." />
+            <RichMath text="Bosh diagonalida faqat $1$, qolgan barcha kataklarida $0$ turadigan kvadrat matritsa. Xuddi oddiy sonlardagi $1$ kabi: $A \cdot E = E \cdot A = A$." />
           </div>
           <div>
             <strong>Simmetrik matritsa:</strong>{' '}
@@ -433,7 +433,7 @@ function VisualSteps() {
             {/* Asl 2x3 matritsa */}
             <div className="flex flex-col items-center gap-2">
               <span className="text-xs font-bold uppercase text-slate-500">
-                <RichMath text="Asl matritsa $A$ ($2 \\times 3$)" />
+                <RichMath text="Asl matritsa $A$ ($2 \times 3$)" />
               </span>
               <div className="rounded-lg border-x-4 border-slate-800 bg-white px-3 py-2 dark:border-slate-200 dark:bg-slate-900">
                 <div className="grid gap-2">
@@ -468,7 +468,7 @@ function VisualSteps() {
               }`}
             >
               <span className="text-xs font-bold uppercase text-indigo-600 dark:text-indigo-400">
-                <RichMath text="Transponirlangan $A^T$ ($3 \\times 2$)" />
+                <RichMath text="Transponirlangan $A^T$ ($3 \times 2$)" />
               </span>
               <div className="rounded-lg border-x-4 border-slate-800 bg-white px-3 py-2 dark:border-slate-200 dark:bg-slate-900">
                 <div className="grid gap-2">

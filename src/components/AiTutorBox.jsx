@@ -1,16 +1,45 @@
 import { useState } from 'react';
-import { Sparkles, HelpCircle, CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
+import { Sparkles, HelpCircle, CheckCircle2, ChevronDown, ChevronUp, MessageCircle } from 'lucide-react';
 import { MathTex, RichMath } from './MathTex';
+import { useTopic } from './TopicLayout';
 
 /**
  * AI Ustoz bo'limi uchun qadamma-qadam o'rgatuvchi kartochkalar va interaktiv savol-javob bloki
  */
 export function TeachingSteps({ title = "AI Ustoz qadamma-qadam o'rgatadi", steps = [] }) {
+  const { topic } = useTopic();
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2 text-indigo-950 dark:text-indigo-100">
-        <Sparkles className="h-5 w-5 shrink-0 text-indigo-600 dark:text-indigo-400" />
-        <h4 className="text-base font-extrabold sm:text-lg">{title}</h4>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-indigo-950 dark:text-indigo-100">
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-5 w-5 shrink-0 text-indigo-600 dark:text-indigo-400" />
+          <h4 className="text-base font-extrabold sm:text-lg">{title}</h4>
+        </div>
+        <div className="flex items-center gap-2">
+          {topic && (
+            <span className="rounded-lg bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+              {topic.id}-mavzu
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() =>
+              window.dispatchEvent(
+                new CustomEvent('open-ai-ustoz', {
+                  detail: {
+                    prompt: topic
+                      ? `${topic.id}-mavzu (${topic.title}) bo'yicha ushbu yechimni qo'shimcha tushuntirib bering.`
+                      : '',
+                  },
+                }),
+              )
+            }
+            className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-300 bg-indigo-50 px-2.5 py-1 text-xs font-extrabold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-200 dark:hover:bg-indigo-900"
+          >
+            <MessageCircle className="h-3.5 w-3.5" />
+            <span>AI Ustoz bilan jonli muhokama</span>
+          </button>
+        </div>
       </div>
 
       <div className="space-y-3">

@@ -6,33 +6,145 @@ import {
   Sigma,
   Sparkles,
   CheckSquare,
-  Eye,
+  Box,
+  Calculator,
+  Compass,
+  AlertCircle,
+  GraduationCap,
 } from 'lucide-react';
 import { SECTIONS, TOPICS, TOPIC_STATUS } from '../data/topics';
 import StatusBadge from './StatusBadge';
+import { RichMath } from './MathTex';
+import { useLanguage } from '../context/LanguageContext';
+import { useProgress } from '../utils/progressStore';
 
 export default function Dashboard({ onSelectTopic, projectorMode }) {
-  const readyCount = TOPICS.filter((t) => t.status === TOPIC_STATUS.READY).length;
+  const readyCount = TOPICS.filter((tItem) => tItem.status === TOPIC_STATUS.READY).length;
+  const { t } = useLanguage();
+  const progress = useProgress();
+
+  const completedCount = Object.keys(progress.completedTopics || {}).length;
+  const progressPct = Math.round((completedCount / TOPICS.length) * 100);
+  const quizEntries = Object.values(progress.quizResults || {});
+  const avgQuizPct = quizEntries.length
+    ? Math.round(quizEntries.reduce((s, r) => s + (r.percentage || 0), 0) / quizEntries.length)
+    : 0;
+
+  const levelBadge =
+    avgQuizPct >= 80
+      ? { label: 'Yuqori', cls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200' }
+      : avgQuizPct >= 50
+        ? { label: "O'rta", cls: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200' }
+        : { label: "Boshlang'ich", cls: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200' };
+
+  const weakFormulas = [];
+  const seenTags = new Set();
+  for (const m of progress.mistakes || []) {
+    const tag = m.conceptTag || m.topicTitle;
+    if (tag && !seenTags.has(tag)) {
+      seenTags.add(tag);
+      weakFormulas.push({ tag, formula: m.formula || '' });
+    }
+    if (weakFormulas.length >= 3) break;
+  }
+
+  const weakTopic = TOPICS.find(
+    (tp) => progress.quizResults?.[tp.id] && progress.quizResults[tp.id].percentage < 80,
+  );
+  const nextUnfinished = TOPICS.find((tp) => !progress.completedTopics?.[tp.id]);
+  const recommendedTopic = weakTopic || nextUnfinished || TOPICS[0];
 
   return (
     <div className="lesson-surface space-y-8">
+      {/* Individual ta'lim paneli */}
+      <section className="rounded-2xl border border-indigo-200/80 bg-gradient-to-r from-indigo-50/90 via-white to-emerald-50/60 p-4 shadow-sm dark:border-indigo-900/60 dark:from-indigo-950/40 dark:via-slate-900 dark:to-emerald-950/20 sm:p-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-2 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white">
+                <Compass className="h-3.5 w-3.5" />
+                <span>Individual ta&apos;lim paneli</span>
+              </span>
+              <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-extrabold ${levelBadge.cls}`}>
+                <GraduationCap className="h-3.5 w-3.5" />
+                <span>Bilim darajasi: {levelBadge.label}</span>
+              </span>
+              <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                {progress.xp || 0} XP
+              </span>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <div className="h-2.5 flex-1 max-w-md overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-indigo-600 to-emerald-500 transition-all"
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
+              <span className="text-xs font-extrabold text-slate-800 dark:text-slate-200">
+                {completedCount}/{TOPICS.length} mavzu ({progressPct}%)
+              </span>
+            </div>
+
+            {weakFormulas.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="inline-flex items-center gap-1 font-bold text-rose-700 dark:text-rose-300">
+                  <AlertCircle className="h-3.5 w-3.5" />
+                  <span>Takrorlash zarur:</span>
+                </span>
+                {weakFormulas.map((wf, i) => (
+                  <span
+                    key={i}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-2 py-0.5 font-semibold text-slate-800 dark:border-rose-900/50 dark:bg-slate-900 dark:text-slate-200"
+                  >
+                    <span>{wf.tag}</span>
+                    {wf.formula && (
+                      <span className="text-[11px] text-indigo-700 dark:text-indigo-300">
+                        <RichMath text={wf.formula} />
+                      </span>
+                    )}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                Test va generator mashqlarini yeching — zaif formulalar va shaxsiy tavsiyalar shu yerda shakllanadi.
+              </p>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onSelectTopic(recommendedTopic.id)}
+            className="flex shrink-0 items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-white px-4 py-3 text-left shadow-sm transition hover:border-indigo-400 hover:bg-indigo-50/40 dark:border-indigo-800 dark:bg-slate-900 dark:hover:border-indigo-600"
+          >
+            <div>
+              <p className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                Tavsiya etilgan keyingi mavzu
+              </p>
+              <p className="mt-0.5 text-sm font-extrabold text-slate-900 dark:text-white">
+                {recommendedTopic.id}. {recommendedTopic.title}
+              </p>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
+          </button>
+        </div>
+      </section>
       {/* Fan haqida qisqa ma'lumot */}
       <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8">
         <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-3xl space-y-3">
             <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-indigo-700 dark:border-indigo-800/70 dark:bg-indigo-950/60 dark:text-indigo-300">
               <BookOpen className="h-3.5 w-3.5" />
-              <span>O&apos;quv platformasi</span>
+              <span>{t('app.platformBadge', "O'quv platformasi")}</span>
             </div>
 
             <h1 className="lesson-title text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl lg:text-4xl">
-              Chiziqli algebra va differensial tenglamalar
+              {t('app.heroTitle', 'Chiziqli algebra va differensial tenglamalar')}
             </h1>
 
             <p className="lesson-subtitle text-base leading-relaxed text-slate-600 dark:text-slate-300 sm:text-lg">
-              Talabalar va o&apos;qituvchilar uchun mo&apos;ljallangan interaktiv vizual darslik. Har
-              bir mavzu sodda nazariya, bosqichma-bosqich vizual tushuntirish, tezkor mini-test va
-              interaktiv kalkulyator yordamida o&apos;zlashtiriladi.
+              {t('app.heroSubtitle')}
             </p>
           </div>
 
@@ -43,7 +155,7 @@ export default function Dashboard({ onSelectTopic, projectorMode }) {
                 {TOPICS.length}
               </p>
               <p className="mt-0.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                Jami mavzu
+                {t('app.totalTopics', 'Jami mavzu')}
               </p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-center dark:border-slate-800 dark:bg-slate-800/60">
@@ -51,7 +163,7 @@ export default function Dashboard({ onSelectTopic, projectorMode }) {
                 {SECTIONS.length}
               </p>
               <p className="mt-0.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                Asosiy bo&apos;lim
+                {t('app.mainSections', "Asosiy bo'lim")}
               </p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-center dark:border-slate-800 dark:bg-slate-800/60">
@@ -59,36 +171,42 @@ export default function Dashboard({ onSelectTopic, projectorMode }) {
                 {readyCount}
               </p>
               <p className="mt-0.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                Tayyor dars
+                {t('app.readyLessons', 'Tayyor dars')}
               </p>
             </div>
           </div>
         </div>
 
-        {/* 4 ta o'quv bosqichi haqida qisqa eslatma */}
-        <div className="mt-6 grid grid-cols-1 gap-3 border-t border-slate-200 pt-6 dark:border-slate-800 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="flex items-center gap-3 rounded-xl bg-slate-50 px-3.5 py-2.5 dark:bg-slate-800/50">
-            <BookOpen className="h-5 w-5 shrink-0 text-indigo-600 dark:text-indigo-400" />
-            <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-              1. Sodda tushuntirish
+        {/* 5 ta o'quv bosqichi haqida qisqa eslatma */}
+        <div className="mt-6 grid grid-cols-1 gap-2.5 border-t border-slate-200 pt-6 dark:border-slate-800 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          <div className="flex items-center gap-2.5 rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-slate-800/50">
+            <BookOpen className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
+            <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+              {t('topicLayout.tabExplanation', '1. Nazariya & Video')}
             </span>
           </div>
-          <div className="flex items-center gap-3 rounded-xl bg-slate-50 px-3.5 py-2.5 dark:bg-slate-800/50">
-            <Eye className="h-5 w-5 shrink-0 text-sky-600 dark:text-sky-400" />
-            <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-              2. Vizual qadamlar
+          <div className="flex items-center gap-2.5 rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-slate-800/50">
+            <Box className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
+            <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+              {t('topicLayout.tabVisual', '2. 2D / 3D Laboratoriya')}
             </span>
           </div>
-          <div className="flex items-center gap-3 rounded-xl bg-slate-50 px-3.5 py-2.5 dark:bg-slate-800/50">
-            <CheckSquare className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-            <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-              3. Mini-test
+          <div className="flex items-center gap-2.5 rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-slate-800/50">
+            <Calculator className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+            <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+              {t('topicLayout.tabPractice', '3. Masalalar & Generator')}
             </span>
           </div>
-          <div className="flex items-center gap-3 rounded-xl bg-slate-50 px-3.5 py-2.5 dark:bg-slate-800/50">
-            <Sparkles className="h-5 w-5 shrink-0 text-violet-600 dark:text-violet-400" />
-            <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-              4. AI Ustoz (Kalkulyator)
+          <div className="flex items-center gap-2.5 rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-slate-800/50">
+            <CheckSquare className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+              {t('topicLayout.tabQuiz', '4. Test & Diagnostika')}
+            </span>
+          </div>
+          <div className="flex items-center gap-2.5 rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-slate-800/50">
+            <Sparkles className="h-4 w-4 shrink-0 text-violet-600 dark:text-violet-400" />
+            <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+              {t('topicLayout.tabAi', '5. ✨ AI Ustoz (Kalkulyator)')}
             </span>
           </div>
         </div>
@@ -130,7 +248,7 @@ export default function Dashboard({ onSelectTopic, projectorMode }) {
 
                 <div className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 sm:self-center">
                   <Layers className="h-4 w-4" />
-                  <span>{sectionTopics.length} ta mavzu</span>
+                  <span>{sectionTopics.length} {t('app.topicsCountSuffix', 'ta mavzu')}</span>
                 </div>
               </div>
 
@@ -173,7 +291,7 @@ export default function Dashboard({ onSelectTopic, projectorMode }) {
                     </div>
 
                     <div className="mt-4 flex items-center justify-between border-t border-slate-200/80 pt-3 text-sm font-semibold text-indigo-600 dark:border-slate-700/70 dark:text-indigo-400">
-                      <span>Mavzuni ochish</span>
+                      <span>{t('app.openTopic', 'Mavzuni ochish')}</span>
                       <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                     </div>
                   </button>

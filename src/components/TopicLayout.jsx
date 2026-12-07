@@ -1,44 +1,69 @@
-import { useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import {
   BookOpen,
-  Eye,
+  Box,
+  Calculator,
   CheckSquare,
   Sparkles,
   ChevronLeft,
   ChevronRight,
   Construction,
+  Bot,
 } from 'lucide-react';
 import { SECTIONS, TOPICS } from '../data/topics';
 import StatusBadge from './StatusBadge';
+import TopicVideoBlock from './TopicVideoBlock';
+import TopicPracticeTab from './TopicPracticeTab';
+import MathLab3D from './MathLab3D';
+import MathExperimentsPanel from './MathExperimentsPanel';
+import { useLanguage } from '../context/LanguageContext';
+import { markTopicVisited } from '../utils/progressStore';
+
+export const TopicContext = createContext({
+  topic: null,
+  activeTabId: 'explanation',
+  setActiveTabId: () => {},
+});
+
+export function useTopic() {
+  return useContext(TopicContext);
+}
 
 export const TOPIC_TABS = [
   {
     id: 'explanation',
-    label: '1. Sodda tushuntirish',
+    label: '1. Nazariya & Video',
     icon: BookOpen,
     placeholderHint:
-      "Bu bo'limda mavzuning asosiy tushunchalari, ta'riflari va hayotiy misollar sodda tilda beriladi.",
+      "Bu bo'limda mavzuning asosiy tushunchalari, ta'riflari va video ma'ruza konspekti beriladi.",
   },
   {
     id: 'visual',
-    label: '2. Vizual qadamlar',
-    icon: Eye,
+    label: '2. 2D / 3D Laboratoriya',
+    icon: Box,
     placeholderHint:
-      "Bu bo'limda masalani yechish jarayoni bosqichma-bosqich animatsiya va grafiklar bilan ko'rsatiladi.",
+      "Bu bo'limda masalani yechish jarayoni 2D/3D grafiklar va interaktiv laboratoriya ko'rinishida beriladi.",
+  },
+  {
+    id: 'practice',
+    label: '3. Masalalar & Generator',
+    icon: Calculator,
+    placeholderHint:
+      "Bu bo'limda oson, o'rta va qiyin masalalar bazasi hamda avtomatik topshiriq generatori joylashadi.",
   },
   {
     id: 'quiz',
-    label: '3. Mini-test',
+    label: '4. Test & Diagnostika',
     icon: CheckSquare,
     placeholderHint:
-      "Bu bo'limda mavzuni mustahkamlash uchun tezkor test savollari va izohli javoblar joylashadi.",
+      "Bu bo'limda mashq testi, imtihon rejimi va xatolarni aniqlash diagnostikasi joylashadi.",
   },
   {
     id: 'ai',
-    label: '4. ✨ AI Ustoz (Kalkulyator)',
+    label: '5. ✨ AI Ustoz (Kalkulyator)',
     icon: Sparkles,
     placeholderHint:
-      "Bu bo'limda o'zingizning misollaringizni kiritib, qadamma-qadam yechim va tushuntirish olishingiz mumkin bo'ladi.",
+      "Bu bo'limda o'zingizning misollaringizni kiritib, qadamma-qadam yechim va AI tushuntirish olishingiz mumkin.",
   },
 ];
 
@@ -82,22 +107,110 @@ export default function TopicLayout({
   children,
 }) {
   const [activeTabId, setActiveTabId] = useState(TOPIC_TABS[0].id);
+  const { t } = useLanguage();
+
+  useEffect(() => {
+    if (topic?.id) {
+      markTopicVisited(topic.id);
+    }
+  }, [topic?.id]);
 
   if (!topic) {
     return null;
   }
 
+  const localizedTabs = [
+    { ...TOPIC_TABS[0], label: t('topicLayout.tabExplanation', TOPIC_TABS[0].label) },
+    { ...TOPIC_TABS[1], label: t('topicLayout.tabVisual', TOPIC_TABS[1].label) },
+    { ...TOPIC_TABS[2], label: t('topicLayout.tabPractice', TOPIC_TABS[2].label) },
+    { ...TOPIC_TABS[3], label: t('topicLayout.tabQuiz', TOPIC_TABS[3].label) },
+    { ...TOPIC_TABS[4], label: t('topicLayout.tabAi', TOPIC_TABS[4].label) },
+  ];
+
   const section = SECTIONS.find((s) => s.id === topic.sectionId);
-  const currentIndex = TOPICS.findIndex((t) => t.id === topic.id);
+  const currentIndex = TOPICS.findIndex((tItem) => tItem.id === topic.id);
   const prevTopic = currentIndex > 0 ? TOPICS[currentIndex - 1] : null;
   const nextTopic = currentIndex < TOPICS.length - 1 ? TOPICS[currentIndex + 1] : null;
-  const activeTab = TOPIC_TABS.find((t) => t.id === activeTabId) || TOPIC_TABS[0];
+  const activeTab = localizedTabs.find((tab) => tab.id === activeTabId) || localizedTabs[0];
 
   const renderTabContent = () => {
+    if (activeTabId === 'practice') {
+      const customPractice = tabsContent.practice;
+      if (customPractice) {
+        return typeof customPractice === 'function'
+          ? customPractice({ topic, activeTab })
+          : customPractice;
+      }
+      return <TopicPracticeTab topic={topic} />;
+    }
+
     const customContent = tabsContent[activeTabId];
     if (customContent) {
-      return typeof customContent === 'function' ? customContent({ topic, activeTab }) : customContent;
+      const rendered =
+        typeof customContent === 'function' ? customContent({ topic, activeTab }) : customContent;
+
+      if (activeTabId === 'explanation') {
+        return (
+          <>
+            {rendered}
+            <TopicVideoBlock topic={topic} />
+          </>
+        );
+      }
+
+      if (activeTabId === 'visual') {
+        return (
+          <div className="space-y-8">
+            {rendered}
+            <div className="space-y-6 border-t border-slate-200 pt-6 dark:border-slate-800">
+              <MathLab3D topicId={topic.id} />
+              <MathExperimentsPanel topicId={topic.id} />
+            </div>
+          </div>
+        );
+      }
+
+      if (activeTabId === 'ai') {
+        return (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-violet-200 bg-gradient-to-r from-violet-50 to-indigo-50 px-4 py-3.5 dark:border-violet-900/60 dark:from-violet-950/50 dark:to-indigo-950/40">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-600 text-white">
+                  <Bot className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-sm font-extrabold text-slate-900 dark:text-white">
+                    {topic.id}-mavzu bo&apos;yicha jonli AI Ustoz
+                  </p>
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
+                    Savol yozing, ovozda so&apos;rang yoki daftardagi masalani suratga olib yuklang.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  window.dispatchEvent(
+                    new CustomEvent('open-ai-ustoz', {
+                      detail: {
+                        prompt: `${topic.title} mavzusi bo'yicha asosiy formulalarni sodda misol bilan tushuntirib bering.`,
+                      },
+                    }),
+                  )
+                }
+                className="rounded-xl bg-violet-600 px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-violet-700"
+              >
+                AI Ustozni ochish →
+              </button>
+            </div>
+            {rendered}
+          </div>
+        );
+      }
+
+      return rendered;
     }
+
     if (children) {
       return children;
     }
@@ -105,13 +218,14 @@ export default function TopicLayout({
   };
 
   return (
+    <TopicContext.Provider value={{ topic, activeTabId, setActiveTabId }}>
     <div className="lesson-surface space-y-6">
       {/* Mavzu sarlavhasi kartochkasi */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="inline-flex items-center rounded-lg bg-indigo-600 px-3 py-1 text-sm font-extrabold text-white dark:bg-indigo-500">
-              {topic.id}-mavzu
+              {topic.id}{t('topicLayout.topicLabel', '-mavzu')}
             </span>
             {section && (
               <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
@@ -130,13 +244,13 @@ export default function TopicLayout({
           {topic.shortDesc}
         </p>
 
-        {/* 4 ta standart tab */}
+        {/* 5 ta standart tab */}
         <div
-          className="mt-6 grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4"
+          className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
           role="tablist"
           aria-label="Mavzu bo'limlari"
         >
-          {TOPIC_TABS.map((tab) => {
+          {localizedTabs.map((tab) => {
             const Icon = tab.icon;
             const isSelected = activeTabId === tab.id;
 
@@ -185,7 +299,7 @@ export default function TopicLayout({
               <ChevronLeft className="h-5 w-5 shrink-0 text-slate-500 dark:text-slate-400" />
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  Oldingi mavzu
+                  {t('topicLayout.prevTopic', 'Oldingi mavzu')}
                 </p>
                 <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
                   {prevTopic.id}. {prevTopic.title}
@@ -204,7 +318,7 @@ export default function TopicLayout({
             >
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  Keyingi mavzu
+                  {t('topicLayout.nextTopic', 'Keyingi mavzu')}
                 </p>
                 <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
                   {nextTopic.id}. {nextTopic.title}
@@ -216,5 +330,6 @@ export default function TopicLayout({
         </nav>
       )}
     </div>
+    </TopicContext.Provider>
   );
 }

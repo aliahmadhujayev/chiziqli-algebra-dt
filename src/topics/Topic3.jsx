@@ -386,7 +386,7 @@ function VisualSteps() {
               <div className="w-full rounded-xl border border-emerald-300 bg-emerald-50/80 p-4 text-center dark:border-emerald-800 dark:bg-emerald-950/40">
                 <p className="mb-2 inline-flex items-center gap-1.5 text-sm font-extrabold text-emerald-900 dark:text-emerald-200">
                   <CheckCircle2 className="h-4 w-4" />
-                  <RichMath text="Tekshiruv: $A \\cdot A^{-1} = E$" />
+                  <RichMath text="Tekshiruv: $A \cdot A^{-1} = E$" />
                 </p>
                 <MathTex
                   math={`${matrixToLatex(invDemoA)} \\cdot ${matrixToLatex([
@@ -743,7 +743,7 @@ function AiTutor() {
               />
             ) : (
               <div className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm font-bold text-rose-900 dark:border-rose-700 dark:bg-rose-950/50 dark:text-rose-200">
-                <RichMath text="Teskari matritsa mavjud emas, chunki $\\det(A) = 0$!" />
+                <RichMath text="Teskari matritsa mavjud emas, chunki $\det(A) = 0$!" />
               </div>
             )}
           </div>

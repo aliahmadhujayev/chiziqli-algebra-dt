@@ -1,0 +1,95 @@
+const en = {
+  langName: 'English',
+  app: {
+    brandTitle: 'Linear Algebra & ODE',
+    brandSubtitle: 'Interactive visual textbook',
+    homeTitle: 'Home — Overview',
+    platformBadge: 'Learning Platform',
+    heroTitle: 'Linear Algebra and Differential Equations',
+    heroSubtitle:
+      'An interactive visual textbook designed for students and teachers. Each topic combines intuitive explanations, step-by-step animations, quick quizzes, and an interactive solver.',
+    totalTopics: 'Total topics',
+    mainSections: 'Main sections',
+    readyLessons: 'Ready lessons',
+    openTopic: 'Open topic',
+    topicsCountSuffix: 'topics',
+  },
+  nav: {
+    mainSectionsLabel: 'Main sections',
+    lessonsLabel: 'Lesson modules',
+    home: 'Home',
+    knowledgeMap: 'Knowledge Map',
+    calculator: 'Calculator & Photo Solver',
+    board: 'Collaborative Board',
+    arena: 'Competitions',
+    lab: 'Science Lab',
+    analytics: 'Monitoring & Analytics',
+  },
+  header: {
+    mainPanel: 'Main dashboard',
+    currentTopic: 'Current topic',
+    currentSection: 'Current module',
+    backHome: 'Home',
+    searchPlaceholder: 'Quick search...',
+    searchTitle: 'Search topics and modules (Ctrl+K)',
+    searchModalPlaceholder: 'Type a topic title, formula, or keyword...',
+    searchEmpty: 'No matching results found. Try another keyword.',
+    searchHint: 'Click a result to open or press Esc to close',
+    online: 'Online',
+    offline: 'Offline',
+    installPwa: 'Install Offline',
+    installedPwa: 'Offline Ready',
+    installHint:
+      'You can install this textbook as an offline app via your browser menu ("Install app"). All lessons and KaTeX fonts are cached for offline study.',
+    studentRole: 'Student',
+    teacherRole: 'Teacher',
+    roleToggleTitle: 'Switch Student / Teacher view mode',
+    projectorOn: 'Projector Mode: On',
+    projectorOff: 'Projector Mode',
+    projectorShort: 'Projector',
+    lightMode: 'Light',
+    darkMode: 'Dark',
+  },
+  topicLayout: {
+    tabExplanation: '1. Theory & Video',
+    tabVisual: '2. 2D / 3D Lab',
+    tabPractice: '3. Problems & Generator',
+    tabQuiz: '4. Quiz & Diagnostics',
+    tabAi: '5. ✨ AI Tutor (Calculator)',
+    prevTopic: 'Previous topic',
+    nextTopic: 'Next topic',
+    topicLabel: '-topic',
+  },
+  quiz: {
+    defaultTitle: 'Topic Mini-Quiz',
+    subtitle: 'Pick the right answer for each question — feedback appears immediately.',
+    result: 'Score',
+    retry: 'Retry quiz',
+    correctPrefix: 'Correct! ',
+    hintPrefix: 'Explanation: ',
+    finished: 'Quiz completed! You answered',
+    outOf: 'out of',
+    correctAnswered: 'correctly',
+  },
+  pages: {
+    underConstructionBadge: 'Expanding in next stage',
+    backToHome: 'Back to Home',
+    knowledgeMapDesc:
+      'Dependency graph of all 16 topics, mastery levels, and interactive learning path.',
+    calculatorDesc:
+      'Universal solver for matrices, determinants, linear systems, ODEs, and Photo Solver input.',
+    boardDesc:
+      'Shared interactive whiteboard for classroom projector demonstrations and collaborative sketching.',
+    arenaDesc:
+      'Timed math challenges, XP points, achievements, and student leaderboards.',
+    labDesc:
+      'Interactive simulation lab for physical oscillations, phase portraits, and 3D planes.',
+    analyticsDesc:
+      'Student mastery metrics, completed lessons, XP breakdown, and mistake review.',
+    xpLabel: 'Total XP',
+    completedLabel: 'Completed topics',
+    mistakesLabel: 'Recorded mistakes',
+  },
+};
+
+export default en;

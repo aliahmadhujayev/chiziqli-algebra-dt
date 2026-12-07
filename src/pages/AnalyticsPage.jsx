@@ -1,0 +1,576 @@
+import { useMemo, useState } from 'react';
+import {
+  BarChart3,
+  GraduationCap,
+  Users,
+  Download,
+  Search,
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  BookOpen,
+  Bot,
+  Trash2,
+} from 'lucide-react';
+import { TOPICS } from '../data/topics';
+import { RichMath } from '../components/MathTex';
+import { clearProgress, setUserRole, useProgress } from '../utils/progressStore';
+
+const DEMO_STUDENTS = [
+  { id: 'st-1', name: 'Aziza Karimova', group: 'KI-21', completed: 12, avgPct: 91, xp: 640, weakConcept: 'Laplas yoyilmasi (2-mavzu)' },
+  { id: 'st-2', name: 'Sardorbek Alimov', group: 'AT-22', completed: 9, avgPct: 82, xp: 520, weakConcept: 'Diagonalizatsiya (8-mavzu)' },
+  { id: 'st-3', name: 'Madina Rustamova', group: 'MT-21', completed: 8, avgPct: 74, xp: 410, weakConcept: 'Bernulli almashtirishi (11-mavzu)' },
+  { id: 'st-4', name: 'Javohir Tursunov', group: 'KI-21', completed: 5, avgPct: 61, xp: 285, weakConcept: 'FYS bazisi (5-mavzu)' },
+  { id: 'st-5', name: 'Dilnoza Ergasheva', group: 'AT-22', completed: 3, avgPct: 44, xp: 160, weakConcept: 'Kramer qoidasi (4-mavzu)' },
+  { id: 'st-6', name: 'Bekzod Xolmatov', group: 'MT-21', completed: 7, avgPct: 68, xp: 345, weakConcept: 'Gram-Shmidt jarayoni (7-mavzu)' },
+];
+
+const DEMO_COMMON_ERRORS = [
+  { topicId: 8, topic: 'Chiziqli operatorlar (Xos qiymatlar)', count: 14, formula: '$\\det(A - \\lambda E) = 0$' },
+  { topicId: 11, topic: '1-tartibli chiziqli va Bernulli DT', count: 11, formula: "$z = y^{1-n},\\; \\mu(x) = e^{\\int P(x)dx}$" },
+  { topicId: 3, topic: 'Teskari matritsa va rang', count: 9, formula: '$[A\\mid E] \\sim [E\\mid A^{-1}]$' },
+  { topicId: 13, topic: "To'la differensialli tenglamalar", count: 7, formula: '$\\frac{\\partial P}{\\partial y} = \\frac{\\partial Q}{\\partial x}$' },
+];
+
+function getLevelLabel(pct) {
+  if (pct >= 80) return 'Yuqori';
+  if (pct >= 50) return "O'rta";
+  return "Boshlang'ich";
+}
+
+function escapeCsvCell(val) {
+  const s = String(val ?? '');
+  if (/[",\n\r;]/.test(s)) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}
+
+export default function AnalyticsPage({ onSelectTopic }) {
+  const progress = useProgress();
+  const isTeacher = progress.role === 'teacher';
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [levelFilter, setLevelFilter] = useState('all');
+  const [confirmClear, setConfirmClear] = useState(false);
+
+  const completedIds = Object.keys(progress.completedTopics || {});
+  const quizEntries = Object.entries(progress.quizResults || {});
+  const overallProgressPct = Math.round((completedIds.length / TOPICS.length) * 100);
+  const avgQuizPct = quizEntries.length
+    ? Math.round(quizEntries.reduce((s, [, r]) => s + (r.percentage || 0), 0) / quizEntries.length)
+    : 0;
+  const studentLevel = getLevelLabel(avgQuizPct);
+
+  const topicMap = useMemo(() => {
+    const m = {};
+    TOPICS.forEach((tp) => {
+      m[tp.id] = tp;
+    });
+    return m;
+  }, []);
+
+  const weakFormulas = useMemo(() => {
+    const seen = new Set();
+    const list = [];
+    (progress.mistakes || []).forEach((m) => {
+      const key = m.conceptTag || m.question;
+      if (!seen.has(key)) {
+        seen.add(key);
+        list.push(m);
+      }
+    });
+    return list;
+  }, [progress.mistakes]);
+
+  const recommendedTopic = useMemo(() => {
+    const weak = TOPICS.find(
+      (tp) => progress.quizResults?.[tp.id] && progress.quizResults[tp.id].percentage < 80,
+    );
+    const untouched = TOPICS.find((tp) => !progress.completedTopics?.[tp.id]);
+    return weak || untouched || TOPICS[0];
+  }, [progress]);
+
+  // Teacher analytics aggregated dataset (real current student + demo cohort)
+  const studentsTable = useMemo(() => {
+    const realStudent = {
+      id: 'current-student',
+      isYou: true,
+      name: progress.studentName || 'Siz (Joriy foydalanuvchi)',
+      group: 'Faol sessiya',
+      completed: completedIds.length,
+      avgPct: avgQuizPct,
+      xp: progress.xp || 0,
+      weakConcept: weakFormulas[0]?.conceptTag || 'Aniqlanmagan',
+    };
+    const merged = [realStudent, ...DEMO_STUDENTS].map((st) => ({
+      ...st,
+      level: getLevelLabel(st.avgPct),
+    }));
+
+    return merged.filter((st) => {
+      const q = searchQuery.trim().toLowerCase();
+      const matchesQ =
+        !q ||
+        st.name.toLowerCase().includes(q) ||
+        st.group.toLowerCase().includes(q) ||
+        st.weakConcept.toLowerCase().includes(q);
+      const matchesLvl = levelFilter === 'all' || st.level === levelFilter;
+      return matchesQ && matchesLvl;
+    });
+  }, [progress.studentName, progress.xp, completedIds.length, avgQuizPct, weakFormulas, searchQuery, levelFilter]);
+
+  const groupKpis = useMemo(() => {
+    const all = [
+      { completed: completedIds.length, avgPct: avgQuizPct, xp: progress.xp || 0 },
+      ...DEMO_STUDENTS,
+    ];
+    const avgGroupPct = Math.round(all.reduce((s, x) => s + x.avgPct, 0) / all.length);
+    const avgCompleted = (all.reduce((s, x) => s + x.completed, 0) / all.length).toFixed(1);
+    return {
+      totalStudents: all.length,
+      avgGroupPct,
+      avgCompleted,
+      topXp: Math.max(...all.map((x) => x.xp)),
+    };
+  }, [completedIds.length, avgQuizPct, progress.xp]);
+
+  const topErrors = useMemo(() => {
+    const counts = {};
+    (progress.mistakes || []).forEach((m) => {
+      const key = m.conceptTag || m.topicTitle || 'Mavzu xatosi';
+      if (!counts[key]) {
+        counts[key] = {
+          topicId: m.topicId || 1,
+          topic: `${key} (${m.topicId || ''}-mavzu)`,
+          count: 0,
+          formula: m.formula || '',
+        };
+      }
+      counts[key].count += 1;
+    });
+    const realList = Object.values(counts);
+    return [...realList, ...DEMO_COMMON_ERRORS].slice(0, 6);
+  }, [progress.mistakes]);
+
+  const handleExportCsv = () => {
+    const headers = [
+      'Talaba F.I.Sh.',
+      'Guruh',
+      'Tugatilgan mavzular (/16)',
+      "O'rtacha test bali (%)",
+      'Bilim darajasi',
+      'Jami XP',
+      'Zaif tushuncha / formula',
+    ];
+    const rows = studentsTable.map((st) => [
+      st.name,
+      st.group,
+      `${st.completed}/16`,
+      st.avgPct,
+      st.level,
+      st.xp,
+      st.weakConcept,
+    ]);
+    const csvBody = [headers, ...rows]
+      .map((r) => r.map(escapeCsvCell).join(','))
+      .join('\r\n');
+
+    // UTF-8 BOM Excel uchun o'zbekcha harflar buzilmasligi uchun majburiy
+    const blob = new Blob(['\uFEFF' + csvBody], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'qoqon-universiteti-analitika.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Yuqori sarlavha va O'quvchi / O'qituvchi almashtirgichi */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+              <BarChart3 className="h-3.5 w-3.5" />
+              <span>Monitoring va Analitika</span>
+            </div>
+            <h1 className="mt-2 text-2xl font-extrabold text-slate-900 dark:text-white">
+              {isTeacher ? "O'qituvchi guruh analitikasi" : "Shaxsiy o'zlashtirish monitoringi"}
+            </h1>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+              {isTeacher
+                ? "Guruh reytingi, ko'p uchraydigan formula xatolari va Excel (CSV) hisobot eksporti."
+                : "Tugatilgan mavzular, imtihon/test natijalari, zaif formulalar va harakat rejasi."}
+            </p>
+          </div>
+
+          <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-800">
+            <button
+              type="button"
+              onClick={() => setUserRole('student')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-extrabold transition ${
+                !isTeacher
+                  ? 'bg-white text-indigo-700 shadow-sm dark:bg-slate-900 dark:text-indigo-300'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+              }`}
+            >
+              <GraduationCap className="h-4 w-4" />
+              <span>O&apos;quvchi</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setUserRole('teacher')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-extrabold transition ${
+                isTeacher
+                  ? 'bg-white text-amber-700 shadow-sm dark:bg-slate-900 dark:text-amber-300'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+              }`}
+            >
+              <Users className="h-4 w-4" />
+              <span>O&apos;qituvchi</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {!isTeacher ? (
+        /* ==================== O'QUVCHI MONITORING PANELI ==================== */
+        <div className="space-y-6">
+          {/* KPI kartochkalar */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Umumiy o&apos;zlashtirish</p>
+              <p className="mt-2 text-3xl font-extrabold text-indigo-600 dark:text-indigo-400">{overallProgressPct}%</p>
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                <div className="h-full rounded-full bg-indigo-600" style={{ width: `${overallProgressPct}%` }} />
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Tugatilgan mavzular</p>
+              <p className="mt-2 text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">
+                {completedIds.length} <span className="text-lg text-slate-400">/ {TOPICS.length}</span>
+              </p>
+              <p className="mt-2 text-xs text-slate-500">Faol seriya: {progress.streakDays || 0} kun</p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">O&apos;rtacha test bali</p>
+              <p className="mt-2 text-3xl font-extrabold text-sky-600 dark:text-sky-400">{avgQuizPct}%</p>
+              <p className="mt-2 text-xs text-slate-500">Topshirilgan testlar: {quizEntries.length} ta</p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Joriy bilim darajasi</p>
+              <p className="mt-2 text-2xl font-extrabold text-slate-900 dark:text-white">{studentLevel}</p>
+              <p className="mt-2 text-xs font-bold text-amber-600 dark:text-amber-400">{progress.xp || 0} XP to&apos;plangan</p>
+            </div>
+          </div>
+
+          {/* Test tarixi va Zaif formulalar */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:col-span-7">
+              <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-900 dark:text-white">
+                <BookOpen className="h-5 w-5 text-indigo-600" />
+                <span>Mavzular bo&apos;yicha natijalar</span>
+              </h2>
+
+              <div className="mt-4 space-y-2.5">
+                {TOPICS.map((tp) => {
+                  const res = progress.quizResults?.[tp.id];
+                  const pct = res?.percentage ?? 0;
+                  return (
+                    <div key={tp.id} className="flex items-center gap-3 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => onSelectTopic?.(tp.id)}
+                        className="w-44 truncate text-left font-bold text-slate-800 hover:text-indigo-600 dark:text-slate-200"
+                        title={tp.title}
+                      >
+                        {tp.id}. {tp.title}
+                      </button>
+                      <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                        <div
+                          className={`h-full rounded-full transition-all ${
+                            pct >= 80 ? 'bg-emerald-500' : pct >= 50 ? 'bg-sky-500' : pct > 0 ? 'bg-amber-500' : 'bg-slate-300'
+                          }`}
+                          style={{ width: `${Math.max(res ? pct : 0, 0)}%` }}
+                        />
+                      </div>
+                      <span className="w-12 text-right font-extrabold text-slate-700 dark:text-slate-300">
+                        {res ? `${pct}%` : '—'}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* Zaif formulalar va harakat rejasi */}
+            <section className="space-y-5 lg:col-span-5">
+              <div className="rounded-2xl border border-rose-200/80 bg-white p-5 shadow-sm dark:border-rose-900/50 dark:bg-slate-900">
+                <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-900 dark:text-white">
+                  <AlertTriangle className="h-5 w-5 text-rose-500" />
+                  <span>Zaif formulalar va xatolar</span>
+                </h2>
+
+                {weakFormulas.length > 0 ? (
+                  <div className="mt-3 space-y-2.5">
+                    {weakFormulas.slice(0, 5).map((m, idx) => (
+                      <div key={idx} className="rounded-xl border border-rose-100 bg-rose-50/50 p-3 text-xs dark:border-rose-900/40 dark:bg-rose-950/30">
+                        <p className="font-extrabold text-rose-800 dark:text-rose-200">
+                          {m.conceptTag || `${m.topicId}-mavzu xatosi`}
+                        </p>
+                        {m.formula && (
+                          <div className="mt-1.5">
+                            <RichMath text={m.formula} />
+                          </div>
+                        )}
+                        <p className="mt-1 text-slate-600 dark:text-slate-400">
+                          Savol: <RichMath text={m.question} />
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-3 flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-300">
+                    <CheckCircle2 className="h-4 w-4" />
+                    <span>Hozircha test xatolari qayd etilmagan.</span>
+                  </p>
+                )}
+              </div>
+
+              <div className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-5 shadow-sm dark:border-indigo-900/60 dark:bg-indigo-950/30">
+                <h3 className="text-base font-extrabold text-indigo-950 dark:text-white">
+                  Individual harakat rejasi
+                </h3>
+                <p className="mt-1 text-xs text-slate-700 dark:text-slate-300">
+                  Keyingi tavsiya etilgan qadam: <strong>{recommendedTopic.id}. {recommendedTopic.title}</strong> mavzusini ko&apos;rib chiqing va testini ishlang.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onSelectTopic?.(recommendedTopic.id)}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-indigo-700"
+                  >
+                    <span>Mavzuni ochish</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      window.dispatchEvent(
+                        new CustomEvent('open-ai-ustoz', {
+                          detail: {
+                            prompt: `Mening o'zlashtirishim ${overallProgressPct}%, darajam ${studentLevel}. "${recommendedTopic.title}" mavzusini samarali o'rganish uchun qisqa reja tuzib bering.`,
+                          },
+                        }),
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-violet-300 bg-white px-3.5 py-2 text-xs font-extrabold text-violet-800 hover:bg-violet-50 dark:border-violet-800 dark:bg-slate-900 dark:text-violet-200"
+                  >
+                    <Bot className="h-3.5 w-3.5" />
+                    <span>AI Reja olish</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex justify-end">
+                {!confirmClear ? (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClear(true)}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-rose-600"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>Progressni tozalash</span>
+                  </button>
+                ) : (
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="font-bold text-rose-600">Ishonchingiz komilmi?</span>
+                    <button
+                      type="button"
+                      onClick={() => { clearProgress(); setConfirmClear(false); }}
+                      className="rounded-lg bg-rose-600 px-2.5 py-1 font-bold text-white"
+                    >
+                      Ha, o&apos;chirish
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmClear(false)}
+                      className="rounded-lg bg-slate-200 px-2.5 py-1 font-bold text-slate-800"
+                    >
+                      Bekor
+                    </button>
+                  </div>
+                )}
+              </div>
+            </section>
+          </div>
+        </div>
+      ) : (
+        /* ==================== O'QITUVCHI ANALITIKA PANELI ==================== */
+        <div className="space-y-6">
+          {/* Guruh KPI kartochkalari */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Talabalar soni</p>
+              <p className="mt-2 text-3xl font-extrabold text-slate-900 dark:text-white">{groupKpis.totalStudents}</p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Guruh o&apos;rtacha bali</p>
+              <p className="mt-2 text-3xl font-extrabold text-indigo-600 dark:text-indigo-400">{groupKpis.avgGroupPct}%</p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">O&apos;rtacha tugatilgan mavzu</p>
+              <p className="mt-2 text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">{groupKpis.avgCompleted} / 16</p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Eng yuqori XP</p>
+              <p className="mt-2 text-3xl font-extrabold text-amber-600 dark:text-amber-400">{groupKpis.topXp}</p>
+            </div>
+          </div>
+
+          {/* Guruhdagi eng ko'p xatolar reytingi + bo'limlar ustun grafigi */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:col-span-6">
+              <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-900 dark:text-white">
+                <AlertTriangle className="h-5 w-5 text-rose-500" />
+                <span>Eng ko&apos;p xato qilinadigan mavzu va formulalar</span>
+              </h2>
+              <div className="mt-4 space-y-3">
+                {topErrors.map((err, idx) => (
+                  <div key={idx} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs dark:border-slate-800 dark:bg-slate-800/40">
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onSelectTopic?.(err.topicId)}
+                        className="font-extrabold text-slate-900 hover:text-indigo-600 dark:text-white"
+                      >
+                        {idx + 1}. {err.topic}
+                      </button>
+                      <span className="rounded-full bg-rose-100 px-2.5 py-0.5 font-extrabold text-rose-800 dark:bg-rose-950 dark:text-rose-200">
+                        {err.count} xato
+                      </span>
+                    </div>
+                    {err.formula && (
+                      <div className="mt-1.5 text-slate-700 dark:text-slate-300">
+                        <RichMath text={err.formula} />
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* SVG ustunli grafik: talabalar bali */}
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:col-span-6">
+              <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                Talabalar o&apos;zlashtirish grafigi (%)
+              </h2>
+              <div className="mt-4 flex h-64 items-end gap-3 border-b border-l border-slate-200 px-3 pb-2 pt-4 dark:border-slate-700">
+                {studentsTable.map((st) => (
+                  <div key={st.id} className="flex flex-1 flex-col items-center gap-1.5">
+                    <span className="text-[11px] font-extrabold text-slate-700 dark:text-slate-200">
+                      {st.avgPct}%
+                    </span>
+                    <div
+                      className={`w-full max-w-[44px] rounded-t-lg transition-all ${
+                        st.avgPct >= 80 ? 'bg-emerald-500' : st.avgPct >= 50 ? 'bg-indigo-500' : 'bg-amber-500'
+                      }`}
+                      style={{ height: `${Math.max(12, Math.round((st.avgPct / 100) * 180))}px` }}
+                    />
+                    <span className="w-full truncate text-center text-[10px] font-bold text-slate-500">
+                      {st.name.split(' ')[0]}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+
+          {/* Filtr + CSV (Excel UTF-8 BOM) eksport jadvali */}
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Talaba, guruh yoki xatoni izlash..."
+                    className="rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs font-semibold text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  />
+                </div>
+
+                <select
+                  value={levelFilter}
+                  onChange={(e) => setLevelFilter(e.target.value)}
+                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                >
+                  <option value="all">Barcha darajalar</option>
+                  <option value="Yuqori">Yuqori (&ge;80%)</option>
+                  <option value="O'rta">O&apos;rta (50–79%)</option>
+                  <option value="Boshlang'ich">Boshlang&apos;ich (&lt;50%)</option>
+                </select>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-700"
+              >
+                <Download className="h-4 w-4" />
+                <span>Excel / CSV hisobot (.csv)</span>
+              </button>
+            </div>
+
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full min-w-[680px] border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-800">
+                    <th className="py-2.5 pr-4 font-extrabold">Talaba</th>
+                    <th className="py-2.5 pr-4 font-extrabold">Guruh</th>
+                    <th className="py-2.5 pr-4 font-extrabold">Mavzular</th>
+                    <th className="py-2.5 pr-4 font-extrabold">O&apos;rtacha bal</th>
+                    <th className="py-2.5 pr-4 font-extrabold">Daraja</th>
+                    <th className="py-2.5 pr-4 font-extrabold">XP</th>
+                    <th className="py-2.5 font-extrabold">Zaif tushuncha</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {studentsTable.map((st) => (
+                    <tr key={st.id} className={st.isYou ? 'bg-indigo-50/50 dark:bg-indigo-950/20' : ''}>
+                      <td className="py-3 pr-4 font-extrabold text-slate-900 dark:text-white">{st.name}</td>
+                      <td className="py-3 pr-4 text-slate-600 dark:text-slate-300">{st.group}</td>
+                      <td className="py-3 pr-4 font-bold">{st.completed} / {TOPICS.length}</td>
+                      <td className="py-3 pr-4 font-extrabold text-indigo-600 dark:text-indigo-400">{st.avgPct}%</td>
+                      <td className="py-3 pr-4">
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 font-extrabold ${
+                            st.level === 'Yuqori'
+                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
+                              : st.level === "O'rta"
+                                ? 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200'
+                                : 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200'
+                          }`}
+                        >
+                          {st.level}
+                        </span>
+                      </td>
+                      <td className="py-3 pr-4 font-bold">{st.xp}</td>
+                      <td className="py-3 text-slate-600 dark:text-slate-400">{st.weakConcept}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}

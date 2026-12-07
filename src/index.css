@@ -25,37 +25,61 @@
   }
 }
 
-/* Proyektor rejimi: uzoq masofadan aniq o'qilishi uchun kattalashtirilgan shriftlar va yuqori kontrast */
+/* Proyektor rejimi: darsxonaning oxirgi partasidan ham tiniq o'qilishi uchun yirik shriftlar va yuqori kontrast */
 .projector-active .lesson-surface {
-  font-size: 1.2rem;
+  font-size: 1.28rem;
   line-height: 1.75;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1280px) {
   .projector-active .lesson-surface {
-    font-size: 1.32rem;
+    font-size: 1.38rem;
     line-height: 1.8;
   }
 }
 
 .projector-active .lesson-title {
-  font-size: 2rem;
-  line-height: 1.25;
+  font-size: 2.35rem;
+  line-height: 1.22;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1280px) {
   .projector-active .lesson-title {
-    font-size: 2.5rem;
+    font-size: 2.75rem;
   }
 }
 
 .projector-active .lesson-subtitle {
-  font-size: 1.35rem;
+  font-size: 1.45rem;
 }
 
 .projector-active .lesson-tab-btn {
-  font-size: 1.1rem;
-  padding: 0.875rem 1.25rem;
+  font-size: 1.15rem;
+  padding: 0.95rem 1.35rem;
+}
+
+.projector-active .lesson-surface h1,
+.projector-active .lesson-surface h2 {
+  letter-spacing: -0.015em;
+}
+
+.projector-active .lesson-surface p,
+.projector-active .lesson-surface li,
+.projector-active .lesson-surface td,
+.projector-active .lesson-surface th {
+  font-size: max(1.08rem, 1em);
+}
+
+.projector-active .lesson-surface input,
+.projector-active .lesson-surface select,
+.projector-active .lesson-surface textarea {
+  font-size: 1.08rem;
+  border-width: 2px;
+}
+
+.projector-active .lesson-surface section,
+.projector-active .lesson-surface article {
+  border-width: 2px;
 }
 
 /* KaTeX formulalar o'lchami va proyektor moslashuvi */
@@ -63,7 +87,8 @@
   font-size: 1.18em;
 }
 
-.projector-active .katex-block .katex {
+.projector-active .katex-block .katex,
+.projector-active .katex {
   font-size: 1.32em;
 }
 

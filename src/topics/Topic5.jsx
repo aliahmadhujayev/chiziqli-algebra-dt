@@ -139,7 +139,7 @@ function VisualSteps() {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
         <div>
           <h3 className="text-lg font-extrabold text-slate-900 dark:text-white sm:text-xl">
-            <RichMath text="FYS qurish: $3 \\times 4$ misol ($r = 2, \\; n = 4$)" />
+            <RichMath text="FYS qurish: $3 \times 4$ misol ($r = 2, \; n = 4$)" />
           </h3>
           <p className="text-sm text-slate-600 dark:text-slate-400">
             {stepIdx + 1}-qadam / {stepsMeta.length}: <RichMath text={current.title} />
@@ -251,14 +251,14 @@ function VisualSteps() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="rounded-xl border border-indigo-200 bg-white p-4 text-center dark:border-indigo-800 dark:bg-slate-900">
               <p className="text-xs font-extrabold uppercase text-indigo-600 dark:text-indigo-400">
-                <RichMath text="1) $x_3 = 1, \\; x_4 = 0$ qo'yamiz:" />
+                <RichMath text="1) $x_3 = 1, \; x_4 = 0$ qo'yamiz:" />
               </p>
               <MathTex math="E_1 = \begin{pmatrix} -2 \\ -1 \\ 1 \\ 0 \end{pmatrix}" block />
             </div>
 
             <div className="rounded-xl border border-emerald-200 bg-white p-4 text-center dark:border-emerald-800 dark:bg-slate-900">
               <p className="text-xs font-extrabold uppercase text-emerald-600 dark:text-emerald-400">
-                <RichMath text="2) $x_3 = 0, \\; x_4 = 1$ qo'yamiz:" />
+                <RichMath text="2) $x_3 = 0, \; x_4 = 1$ qo'yamiz:" />
               </p>
               <MathTex math="E_2 = \begin{pmatrix} 1 \\ -2 \\ 0 \\ 1 \end{pmatrix}" block />
             </div>

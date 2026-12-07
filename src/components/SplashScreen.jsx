@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { TOPICS } from '../data/topics';
 
 export default function SplashScreen({ onFinish }) {
   const [progress, setProgress] = useState(0);
@@ -34,7 +35,7 @@ export default function SplashScreen({ onFinish }) {
       ? 'Matritsalar yuklanmoqda...'
       : progress < 100
       ? 'Grafiklar sozlanmoqda...'
-      : "Tayyor! Davom etish uchun «O'tkazib yuborish →» tugmasini bosing";
+      : "Tayyor! Davom etish uchun «Darslikka kirish →» tugmasini bosing";
 
   return (
     <div
@@ -227,7 +228,7 @@ export default function SplashScreen({ onFinish }) {
           className="animate-splash-fade-up mt-1.5 text-base sm:text-xl md:text-2xl text-slate-200 font-normal text-center"
           style={{ animationDelay: '0.35s' }}
         >
-          Interaktiv vizual darslik • 15 ta mavzu
+          Interaktiv vizual darslik • {TOPICS.length} ta mavzu
         </p>
 
         {/* Tuzuvchi bloki (fon qutisiz, ostidagi matn kattaroq) */}
@@ -274,7 +275,7 @@ export default function SplashScreen({ onFinish }) {
               : 'bg-slate-900/75 hover:bg-slate-800/90 border-slate-400/35 text-slate-100'
           }`}
         >
-          O&apos;tkazib yuborish →
+          {isReady ? 'Darslikka kirish →' : "O'tkazib yuborish →"}
         </button>
       </div>
     </div>
