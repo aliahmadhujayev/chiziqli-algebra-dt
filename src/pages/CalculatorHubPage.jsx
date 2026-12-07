@@ -712,7 +712,7 @@ export default function CalculatorHubPage() {
                   : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
               }`}
             >
-              <Camera className="h-4 w-4" />
+              <FileImage className="h-4 w-4" />
               <span>2. Suratdan yechish (Photo Solver)</span>
             </button>
           </div>
