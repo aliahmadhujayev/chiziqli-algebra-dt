@@ -139,22 +139,22 @@ export default function TopicVideoBlock({ topic }) {
         </div>
 
         {/* Vaqt belgili reja va qisqa konspekt */}
-        <div className="lg:col-span-5 flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950/60">
+        <div className="lg:col-span-5 flex flex-col justify-between gap-5 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950/60">
           <div>
             <h4 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               <Clock className="h-3.5 w-3.5 text-indigo-500" />
               <span>Dars bo&apos;limlari (Timestamplar)</span>
             </h4>
-            <ul className="mt-3 space-y-2">
+            <ul className="mt-3.5 space-y-2.5">
               {video.timestamps.map((item) => (
                 <li
                   key={item.time}
-                  className="flex items-start gap-2.5 rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-900"
+                  className="flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5 text-sm leading-relaxed dark:border-slate-800 dark:bg-slate-900"
                 >
-                  <span className="shrink-0 rounded bg-indigo-100 px-1.5 py-0.5 font-mono font-bold text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200">
+                  <span className="mt-0.5 shrink-0 rounded-md bg-indigo-100 px-2 py-0.5 font-mono text-xs font-bold text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200">
                     {item.time}
                   </span>
-                  <span className="font-medium text-slate-700 dark:text-slate-200">
+                  <span className="font-medium leading-relaxed text-slate-700 dark:text-slate-200">
                     {item.label}
                   </span>
                 </li>
@@ -162,15 +162,15 @@ export default function TopicVideoBlock({ topic }) {
             </ul>
           </div>
 
-          <div className="border-t border-slate-200 pt-3 dark:border-slate-800">
+          <div className="border-t border-slate-200 pt-4 dark:border-slate-800">
             <h4 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               <BookMarked className="h-3.5 w-3.5 text-emerald-500" />
               <span>Qisqa konspekt eslatmalari</span>
             </h4>
-            <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+            <ul className="mt-2.5 space-y-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
               {video.summaryNotes.map((note, idx) => (
-                <li key={idx} className="flex items-start gap-2">
-                  <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
+                <li key={idx} className="flex items-start gap-2.5 leading-relaxed">
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
                   <span>
                     <RichMath text={note} />
                   </span>

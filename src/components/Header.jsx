@@ -25,6 +25,7 @@ export default function Header({
   onToggleDarkMode,
   isOnline,
   canInstallPwa,
+  isInstalled,
   onInstallPwa,
   role,
   onToggleRole,
@@ -98,20 +99,18 @@ export default function Header({
             </span>
           </span>
 
-          {/* Offline o'rnatish (PWA) tugmasi */}
-          <button
-            type="button"
-            onClick={onInstallPwa}
-            className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition ${
-              canInstallPwa
-                ? 'border-indigo-500 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-200'
-                : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
-            }`}
-            title={t('header.installPwa', "Offline o'rnatish")}
-          >
-            <Download className="h-3.5 w-3.5 shrink-0" />
-            <span className="hidden xl:inline">{t('header.installPwa', "Offline o'rnatish")}</span>
-          </button>
+          {/* Ilovani o'rnatish (PWA) tugmasi — allaqachon o'rnatilgan (standalone) bo'lsa ko'rinmaydi */}
+          {!isInstalled && canInstallPwa && (
+            <button
+              type="button"
+              onClick={onInstallPwa}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-indigo-500 bg-indigo-50 px-3 text-xs font-extrabold text-indigo-700 shadow-xs transition hover:bg-indigo-100 dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-200 dark:hover:bg-indigo-900/70"
+              title={t('header.installPwa', "Ilovani o'rnatish")}
+            >
+              <Download className="h-3.5 w-3.5 shrink-0" />
+              <span>{t('header.installPwa', "Ilovani o'rnatish")}</span>
+            </button>
+          )}
 
           {/* O'quvchi / O'qituvchi rol almashtirgichi */}
           <button

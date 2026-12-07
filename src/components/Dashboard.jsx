@@ -57,24 +57,24 @@ export default function Dashboard({ onSelectTopic, projectorMode }) {
   return (
     <div className="lesson-surface space-y-8">
       {/* Individual ta'lim paneli */}
-      <section className="rounded-2xl border border-indigo-200/80 bg-gradient-to-r from-indigo-50/90 via-white to-emerald-50/60 p-4 shadow-sm dark:border-indigo-900/60 dark:from-indigo-950/40 dark:via-slate-900 dark:to-emerald-950/20 sm:p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-2 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white">
+      <section className="rounded-2xl border border-indigo-200/80 bg-gradient-to-r from-indigo-50/90 via-white to-emerald-50/60 p-5 shadow-sm dark:border-indigo-900/60 dark:from-indigo-950/40 dark:via-slate-900 dark:to-emerald-950/20 sm:p-6">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex-1 space-y-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-white">
                 <Compass className="h-3.5 w-3.5" />
                 <span>Individual ta&apos;lim paneli</span>
               </span>
-              <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-extrabold ${levelBadge.cls}`}>
+              <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold ${levelBadge.cls}`}>
                 <GraduationCap className="h-3.5 w-3.5" />
                 <span>Bilim darajasi: {levelBadge.label}</span>
               </span>
-              <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+              <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
                 {progress.xp || 0} XP
               </span>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3.5">
               <div className="h-2.5 flex-1 max-w-md overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-indigo-600 to-emerald-500 transition-all"
@@ -87,7 +87,7 @@ export default function Dashboard({ onSelectTopic, projectorMode }) {
             </div>
 
             {weakFormulas.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-2 text-sm leading-relaxed">
                 <span className="inline-flex items-center gap-1 font-bold text-rose-700 dark:text-rose-300">
                   <AlertCircle className="h-3.5 w-3.5" />
                   <span>Takrorlash zarur:</span>
@@ -95,11 +95,11 @@ export default function Dashboard({ onSelectTopic, projectorMode }) {
                 {weakFormulas.map((wf, i) => (
                   <span
                     key={i}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-2 py-0.5 font-semibold text-slate-800 dark:border-rose-900/50 dark:bg-slate-900 dark:text-slate-200"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 dark:border-rose-900/50 dark:bg-slate-900 dark:text-slate-200"
                   >
                     <span>{wf.tag}</span>
                     {wf.formula && (
-                      <span className="text-[11px] text-indigo-700 dark:text-indigo-300">
+                      <span className="text-xs text-indigo-700 dark:text-indigo-300">
                         <RichMath text={wf.formula} />
                       </span>
                     )}
@@ -107,7 +107,7 @@ export default function Dashboard({ onSelectTopic, projectorMode }) {
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-slate-600 dark:text-slate-400">
+              <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                 Test va generator mashqlarini yeching — zaif formulalar va shaxsiy tavsiyalar shu yerda shakllanadi.
               </p>
             )}
@@ -116,13 +116,13 @@ export default function Dashboard({ onSelectTopic, projectorMode }) {
           <button
             type="button"
             onClick={() => onSelectTopic(recommendedTopic.id)}
-            className="flex shrink-0 items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-white px-4 py-3 text-left shadow-sm transition hover:border-indigo-400 hover:bg-indigo-50/40 dark:border-indigo-800 dark:bg-slate-900 dark:hover:border-indigo-600"
+            className="flex shrink-0 items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-white px-5 py-3.5 text-left shadow-sm transition hover:border-indigo-400 hover:bg-indigo-50/40 dark:border-indigo-800 dark:bg-slate-900 dark:hover:border-indigo-600"
           >
             <div>
-              <p className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
                 Tavsiya etilgan keyingi mavzu
               </p>
-              <p className="mt-0.5 text-sm font-extrabold text-slate-900 dark:text-white">
+              <p className="mt-1 text-sm font-extrabold leading-normal text-slate-900 dark:text-white">
                 {recommendedTopic.id}. {recommendedTopic.title}
               </p>
             </div>
@@ -281,7 +281,7 @@ export default function Dashboard({ onSelectTopic, projectorMode }) {
                         <StatusBadge status={topic.status} />
                       </div>
 
-                      <h3 className="text-base font-bold leading-snug text-slate-900 group-hover:text-indigo-700 dark:text-white dark:group-hover:text-indigo-300 sm:text-lg">
+                      <h3 className="text-base font-bold leading-normal text-slate-900 group-hover:text-indigo-700 dark:text-white dark:group-hover:text-indigo-300 sm:text-lg">
                         {topic.title}
                       </h3>
 

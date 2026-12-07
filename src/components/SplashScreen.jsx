@@ -17,25 +17,18 @@ export default function SplashScreen({ onFinish }) {
     const duration = 800;
     const intervalMs = 25;
     const step = 100 / (duration / intervalMs);
-    let autoExitTimer = null;
 
     const timer = setInterval(() => {
       setProgress((prev) => {
         if (prev + step >= 100) {
           clearInterval(timer);
-          autoExitTimer = setTimeout(() => {
-            handleEnter();
-          }, 140);
-          return 100;
+          return 100; // 100% da to'xtaydi, foydalanuvchi tugmani bosguncha animatsiya davom etadi
         }
         return prev + step;
       });
     }, intervalMs);
 
-    return () => {
-      clearInterval(timer);
-      if (autoExitTimer) clearTimeout(autoExitTimer);
-    };
+    return () => clearInterval(timer);
   }, []);
 
   const isReady = Math.round(progress) >= 100;
@@ -229,7 +222,7 @@ export default function SplashScreen({ onFinish }) {
 
         {/* Asosiy sarlavha va ostki yozuv */}
         <h1
-          className="animate-splash-fade-up mt-3 text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-tight text-white text-center drop-shadow px-2"
+          className="animate-splash-fade-up mt-3 text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-snug text-white text-center drop-shadow px-2"
           style={{ animationDelay: '0.2s' }}
         >
           Chiziqli Algebra &amp; Differensial Tenglamalar

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chiziqli-algebra-pwa-v2';
+const CACHE_NAME = 'chiziqli-algebra-pwa-v3';
 const PRECACHE_URLS = ['/', '/index.html', '/manifest.json', '/icon.svg'];
 
 self.addEventListener('install', (event) => {

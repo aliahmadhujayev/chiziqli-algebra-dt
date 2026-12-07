@@ -25,55 +25,91 @@
   }
 }
 
-/* Proyektor rejimi: darsxonaning oxirgi partasidan ham tiniq o'qilishi uchun yirik shriftlar va yuqori kontrast */
+/* Proyektor rejimi: darsxonaning oxirgi partasidan ham tiniq o'qilishi uchun yirik shriftlar va keng qator oralig'i */
 .projector-active .lesson-surface {
-  font-size: 1.28rem;
-  line-height: 1.75;
+  font-size: 1.24rem;
+  line-height: 1.7;
 }
 
 @media (min-width: 1280px) {
   .projector-active .lesson-surface {
-    font-size: 1.38rem;
-    line-height: 1.8;
+    font-size: 1.32rem;
+    line-height: 1.75;
   }
 }
 
 .projector-active .lesson-title {
-  font-size: 2.35rem;
-  line-height: 1.22;
+  font-size: 2.25rem;
+  line-height: 1.3;
 }
 
 @media (min-width: 1280px) {
   .projector-active .lesson-title {
-    font-size: 2.75rem;
+    font-size: 2.6rem;
+    line-height: 1.28;
   }
 }
 
 .projector-active .lesson-subtitle {
-  font-size: 1.45rem;
+  font-size: 1.38rem;
+  line-height: 1.6;
 }
 
 .projector-active .lesson-tab-btn {
-  font-size: 1.15rem;
+  font-size: 1.12rem;
+  line-height: 1.45;
   padding: 0.95rem 1.35rem;
 }
 
 .projector-active .lesson-surface h1,
-.projector-active .lesson-surface h2 {
+.projector-active .lesson-surface h2,
+.projector-active .lesson-surface h3,
+.projector-active .lesson-surface h4 {
   letter-spacing: -0.015em;
+  line-height: 1.38;
 }
 
 .projector-active .lesson-surface p,
 .projector-active .lesson-surface li,
 .projector-active .lesson-surface td,
 .projector-active .lesson-surface th {
-  font-size: max(1.08rem, 1em);
+  font-size: max(1.06rem, 1em);
+  line-height: 1.65;
+}
+
+/* Kichik Tailwind matn klasslarida ham qator oralig'i (line-height) siqilib qolmasligi uchun */
+.projector-active .lesson-surface .text-\[10px\],
+.projector-active .lesson-surface .text-\[11px\] {
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.projector-active .lesson-surface .text-xs {
+  font-size: 0.98rem;
+  line-height: 1.58;
+}
+
+.projector-active .lesson-surface .text-sm {
+  font-size: 1.1rem;
+  line-height: 1.62;
+}
+
+.projector-active .lesson-surface .text-base {
+  font-size: 1.22rem;
+  line-height: 1.68;
+}
+
+.projector-active .lesson-surface input,
+.projector-active .lesson-surface select,
+.projector-active .lesson-surface textarea,
+.projector-active .lesson-surface button {
+  line-height: 1.45;
 }
 
 .projector-active .lesson-surface input,
 .projector-active .lesson-surface select,
 .projector-active .lesson-surface textarea {
-  font-size: 1.08rem;
+  font-size: 1.06rem;
   border-width: 2px;
 }
 

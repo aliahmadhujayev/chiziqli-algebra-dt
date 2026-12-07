@@ -148,7 +148,7 @@ export default function Sidebar({
                               >
                                 {topic.id}
                               </span>
-                              <span className="line-clamp-2 leading-snug">{topic.title}</span>
+                              <span className="line-clamp-2 leading-normal">{topic.title}</span>
                             </div>
                             <div className="shrink-0 pt-0.5">
                               <StatusBadge status={topic.status} compact />
@@ -175,7 +175,7 @@ export default function Sidebar({
               PhD
             </span>
           </div>
-        <p className="mt-1 text-[11px] leading-snug font-medium text-slate-600 dark:text-slate-400">
+        <p className="mt-1.5 text-[11px] leading-relaxed font-medium text-slate-600 dark:text-slate-400">
           Raqamli texnologiyalar va matematika kafedrasi katta o&apos;qituvchisi
         </p>
       </div>

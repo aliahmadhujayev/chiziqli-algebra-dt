@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import {
   Map,
   Calculator,
@@ -119,7 +119,15 @@ export default function App() {
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true,
   );
-  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState(null);
+  const deferredPromptRef = useRef(null);
+  const [canInstallPwa, setCanInstallPwa] = useState(false);
+  const [isStandalone, setIsStandalone] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+      window.matchMedia?.('(display-mode: standalone)').matches ||
+      window.navigator?.standalone === true
+    );
+  });
   const [pwaNotice, setPwaNotice] = useState('');
 
   const { t } = useLanguage();
@@ -159,24 +167,40 @@ export default function App() {
   useEffect(() => {
     const onOnline = () => setIsOnline(true);
     const onOffline = () => setIsOnline(false);
+
+    const standaloneMq = window.matchMedia?.('(display-mode: standalone)');
+    const onDisplayModeChange = (e) => {
+      if (e.matches) {
+        setIsStandalone(true);
+        deferredPromptRef.current = null;
+        setCanInstallPwa(false);
+      }
+    };
+
     const onBeforeInstall = (e) => {
       e.preventDefault();
-      setDeferredInstallPrompt(e);
+      deferredPromptRef.current = e;
+      setCanInstallPwa(true);
     };
+
     const onAppInstalled = () => {
-      setDeferredInstallPrompt(null);
+      deferredPromptRef.current = null;
+      setCanInstallPwa(false);
+      setIsStandalone(true);
     };
 
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
     window.addEventListener('appinstalled', onAppInstalled);
+    standaloneMq?.addEventListener?.('change', onDisplayModeChange);
 
     return () => {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
       window.removeEventListener('appinstalled', onAppInstalled);
+      standaloneMq?.removeEventListener?.('change', onDisplayModeChange);
     };
   }, []);
 
@@ -224,14 +248,20 @@ export default function App() {
   };
 
   const handleInstallPwa = async () => {
-    if (deferredInstallPrompt) {
-      deferredInstallPrompt.prompt();
+    const promptEvent = deferredPromptRef.current;
+    if (promptEvent) {
       try {
-        await deferredInstallPrompt.userChoice;
+        await promptEvent.prompt();
+        const choice = await promptEvent.userChoice;
+        if (choice?.outcome === 'accepted') {
+          setIsStandalone(true);
+        }
       } catch {
         // ignore
+      } finally {
+        deferredPromptRef.current = null;
+        setCanInstallPwa(false);
       }
-      setDeferredInstallPrompt(null);
       return;
     }
     setPwaNotice(t('header.installHint'));
@@ -299,7 +329,8 @@ export default function App() {
             darkMode={darkMode}
             onToggleDarkMode={() => setDarkMode((prev) => !prev)}
             isOnline={isOnline}
-            canInstallPwa={Boolean(deferredInstallPrompt)}
+            canInstallPwa={canInstallPwa}
+            isInstalled={isStandalone}
             onInstallPwa={handleInstallPwa}
             role={progress.role}
             onToggleRole={() =>

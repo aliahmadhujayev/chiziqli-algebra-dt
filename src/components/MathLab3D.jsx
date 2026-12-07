@@ -614,6 +614,13 @@ export default function MathLab3D({ topicId = 1, projectorMode = false }) {
     setCam((prev) => ({ ...prev, zoom: Math.max(0.55, Math.min(2.2, prev.zoom + delta)) }));
   };
 
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return undefined;
+    el.addEventListener('wheel', handleWheel, { passive: false });
+    return () => el.removeEventListener('wheel', handleWheel);
+  }, []);
+
   return (
     <section className="rounded-2xl border border-indigo-200/80 bg-white p-5 shadow-sm dark:border-indigo-900/60 dark:bg-slate-900 sm:p-6">
       {/* Sarlavha va Fullscreen 3D tugmasi */}
@@ -666,7 +673,7 @@ export default function MathLab3D({ topicId = 1, projectorMode = false }) {
         {/* Chap: Katta 3D Canvas Viewport */}
         <div
           ref={viewportRef}
-          className={`relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-950 lg:col-span-7 xl:col-span-8 ${
+          className={`relative overflow-hidden overscroll-contain rounded-2xl border border-slate-200 bg-slate-950 lg:col-span-7 xl:col-span-8 ${
             isFullscreen ? 'fixed inset-0 z-50 rounded-none border-0' : 'h-[440px] xl:h-[520px]'
           }`}
         >
@@ -676,7 +683,6 @@ export default function MathLab3D({ topicId = 1, projectorMode = false }) {
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
-            onWheel={handleWheel}
             className="relative z-10 h-full w-full cursor-grab touch-none active:cursor-grabbing"
           />
 
