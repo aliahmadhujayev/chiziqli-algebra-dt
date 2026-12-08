@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { safeGetJson, safeSetJson } from './safeStorage';
+import { generateFriendCode, supabase, upsertUserProfile } from './supabase';
 
 const STORAGE_KEY = 'chiziqli-algebra-progress-v1';
 
@@ -9,8 +11,10 @@ const DEFAULT_STATE = {
   xp: 0,
   achievements: [],
   studentName: 'Siz (Talaba)',
+  friendCode: '',
+  currentTopicId: null,
+  localFriends: [],
   blitzStats: { bestScore: 0, gamesPlayed: 0, bestCombo: 0, lastPlayedAt: null },
-  role: 'student', // 'student' | 'teacher'
   visitedTopics: {}, // { [topicId]: lastVisitedIso }
   topicVideos: {}, // { [topicId]: youtubeUrlOrId }
   lastActiveDate: null,
@@ -18,39 +22,66 @@ const DEFAULT_STATE = {
 };
 
 const listeners = new Set();
+let activeSyncUserId = null;
+let syncTimer = null;
 
 function loadProgress() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_STATE };
-    const parsed = JSON.parse(raw);
-    return {
-      ...DEFAULT_STATE,
-      ...parsed,
-      completedTopics: parsed.completedTopics || {},
-      quizResults: parsed.quizResults || {},
-      mistakes: Array.isArray(parsed.mistakes) ? parsed.mistakes : [],
-      achievements: Array.isArray(parsed.achievements) ? parsed.achievements : [],
-      studentName: parsed.studentName || 'Siz (Talaba)',
-      blitzStats: parsed.blitzStats || { bestScore: 0, gamesPlayed: 0, bestCombo: 0, lastPlayedAt: null },
-      visitedTopics: parsed.visitedTopics || {},
-      topicVideos: parsed.topicVideos || {},
-    };
-  } catch {
-    return { ...DEFAULT_STATE };
+  const parsed = safeGetJson(STORAGE_KEY, null);
+  const base = parsed && typeof parsed === 'object' ? parsed : {};
+  const friendCode = base.friendCode || generateFriendCode();
+  const state = {
+    ...DEFAULT_STATE,
+    ...base,
+    friendCode,
+    completedTopics: base.completedTopics || {},
+    quizResults: base.quizResults || {},
+    mistakes: Array.isArray(base.mistakes) ? base.mistakes : [],
+    achievements: Array.isArray(base.achievements) ? base.achievements : [],
+    localFriends: Array.isArray(base.localFriends) ? base.localFriends : [],
+    studentName: base.studentName || 'Siz (Talaba)',
+    blitzStats: base.blitzStats || { bestScore: 0, gamesPlayed: 0, bestCombo: 0, lastPlayedAt: null },
+    visitedTopics: base.visitedTopics || {},
+    topicVideos: base.topicVideos || {},
+  };
+  if (!base.friendCode) {
+    safeSetJson(STORAGE_KEY, state);
   }
+  return state;
 }
 
 let currentState = loadProgress();
 
-function persistAndNotify(nextState) {
+function scheduleDbSync(stateSnapshot) {
+  if (!supabase || !activeSyncUserId) return;
+  if (syncTimer) clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => {
+    upsertUserProfile({
+      id: activeSyncUserId,
+      display_name: stateSnapshot.studentName !== 'Siz (Talaba)' ? stateSnapshot.studentName : undefined,
+      friend_code: stateSnapshot.friendCode,
+      xp: stateSnapshot.xp || 0,
+      current_topic_id: stateSnapshot.currentTopicId || null,
+      completed_topics: stateSnapshot.completedTopics || {},
+      quiz_results: stateSnapshot.quizResults || {},
+      mistakes: (stateSnapshot.mistakes || []).slice(0, 40),
+      achievements: stateSnapshot.achievements || [],
+      blitz_stats: stateSnapshot.blitzStats || {},
+      visited_topics: stateSnapshot.visitedTopics || {},
+      streak_days: stateSnapshot.streakDays || 0,
+      last_active_date: stateSnapshot.lastActiveDate || null,
+    }).catch(() => {
+      // Offline / network errors are safely ignored; local state remains preserved
+    });
+  }, 500);
+}
+
+function persistAndNotify(nextState, { skipSync = false } = {}) {
   currentState = nextState;
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(currentState));
-  } catch {
-    // ignore storage errors
-  }
+  safeSetJson(STORAGE_KEY, currentState);
   listeners.forEach((fn) => fn(currentState));
+  if (!skipSync) {
+    scheduleDbSync(currentState);
+  }
 }
 
 function updateStreakAndAchievements(state) {
@@ -78,6 +109,10 @@ function updateStreakAndAchievements(state) {
   };
 }
 
+export function setSyncUserId(userId) {
+  activeSyncUserId = userId || null;
+}
+
 export function getProgress() {
   return currentState;
 }
@@ -93,14 +128,81 @@ export function useProgress() {
   return progress;
 }
 
-export function setUserRole(role) {
-  const nextRole = role === 'teacher' ? 'teacher' : 'student';
-  persistAndNotify({ ...currentState, role: nextRole });
+export function mergeRemoteProgress(remote) {
+  if (!remote || typeof remote !== 'object') return;
+  const local = currentState;
+
+  const mergedCompleted = { ...(remote.completed_topics || {}) };
+  for (const [tid, locVal] of Object.entries(local.completedTopics || {})) {
+    const remVal = mergedCompleted[tid];
+    if (!remVal || (locVal.bestScore || 0) > (remVal.bestScore || 0)) {
+      mergedCompleted[tid] = locVal;
+    }
+  }
+
+  const mergedQuiz = { ...(remote.quiz_results || {}) };
+  for (const [tid, locVal] of Object.entries(local.quizResults || {})) {
+    const remVal = mergedQuiz[tid];
+    if (!remVal || (locVal.percentage || 0) >= (remVal.percentage || 0)) {
+      mergedQuiz[tid] = locVal;
+    }
+  }
+
+  const mistakeMap = new Map();
+  for (const m of [...(local.mistakes || []), ...(remote.mistakes || [])]) {
+    const key = `${m.topicId}-${m.question}`;
+    if (!mistakeMap.has(key)) mistakeMap.set(key, m);
+  }
+
+  const mergedAch = Array.from(
+    new Set([...(local.achievements || []), ...(remote.achievements || [])]),
+  );
+
+  const remBlitz = remote.blitz_stats || {};
+  const locBlitz = local.blitzStats || {};
+
+  const merged = updateStreakAndAchievements({
+    ...local,
+    studentName:
+      remote.display_name && remote.display_name.trim()
+        ? remote.display_name.trim()
+        : local.studentName,
+    friendCode: remote.friend_code || local.friendCode || generateFriendCode(remote.id),
+    currentTopicId: local.currentTopicId || remote.current_topic_id || null,
+    xp: Math.max(local.xp || 0, remote.xp || 0),
+    completedTopics: mergedCompleted,
+    quizResults: mergedQuiz,
+    mistakes: Array.from(mistakeMap.values()).slice(0, 60),
+    achievements: mergedAch,
+    visitedTopics: { ...(remote.visited_topics || {}), ...(local.visitedTopics || {}) },
+    streakDays: Math.max(local.streakDays || 0, remote.streak_days || 0),
+    blitzStats: {
+      bestScore: Math.max(locBlitz.bestScore || 0, remBlitz.bestScore || 0),
+      gamesPlayed: Math.max(locBlitz.gamesPlayed || 0, remBlitz.gamesPlayed || 0),
+      bestCombo: Math.max(locBlitz.bestCombo || 0, remBlitz.bestCombo || 0),
+      lastPlayedAt: locBlitz.lastPlayedAt || remBlitz.lastPlayedAt || null,
+    },
+  });
+
+  persistAndNotify(merged);
 }
 
-export function setStudentName(name) {
-  const cleaned = typeof name === 'string' && name.trim() ? name.trim().slice(0, 40) : 'Siz (Talaba)';
-  persistAndNotify({ ...currentState, studentName: cleaned });
+export function setStudentName(name, opts = {}) {
+  const cleaned = typeof name === 'string' && name.trim() ? name.trim().slice(0, 48) : 'Siz (Talaba)';
+  persistAndNotify({ ...currentState, studentName: cleaned }, opts);
+}
+
+export function addLocalFriend(friendEntry) {
+  if (!friendEntry?.friendCode) return;
+  const code = String(friendEntry.friendCode).toUpperCase();
+  const filtered = (currentState.localFriends || []).filter((f) => f.friendCode !== code);
+  persistAndNotify(
+    {
+      ...currentState,
+      localFriends: [{ ...friendEntry, friendCode: code }, ...filtered].slice(0, 40),
+    },
+    { skipSync: true },
+  );
 }
 
 export function unlockAchievement(badgeId) {
@@ -153,6 +255,7 @@ export function markTopicVisited(topicId) {
   if (!topicId) return;
   const next = updateStreakAndAchievements({
     ...currentState,
+    currentTopicId: Number(topicId),
     visitedTopics: {
       ...currentState.visitedTopics,
       [topicId]: new Date().toISOString(),
@@ -229,5 +332,5 @@ export function recordQuizCompletion({
 }
 
 export function clearProgress() {
-  persistAndNotify({ ...DEFAULT_STATE, role: currentState.role });
+  persistAndNotify({ ...DEFAULT_STATE, friendCode: currentState.friendCode || generateFriendCode() });
 }

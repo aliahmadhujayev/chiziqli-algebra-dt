@@ -15,11 +15,30 @@ import {
   Maximize2,
   Minimize2,
   Delete,
+  Users,
+  UserPlus,
+  Copy,
+  Check,
+  ArrowUpRight,
+  ArrowDownRight,
 } from 'lucide-react';
 import { TOPICS } from '../data/topics';
 import { checkGeneratedAnswer, generateProblem } from '../utils/problemGenerator';
 import { RichMath } from '../components/MathTex';
-import { recordBlitzResult, setStudentName, useProgress } from '../utils/progressStore';
+import {
+  addLocalFriend,
+  recordBlitzResult,
+  setStudentName,
+  useProgress,
+} from '../utils/progressStore';
+import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
+import {
+  addFriendByCode,
+  fetchAllLeaderboard,
+  fetchFriendsLeaderboard,
+  isSupabaseConfigured,
+} from '../utils/supabase';
 
 const BADGES_CATALOG = [
   {
@@ -73,11 +92,11 @@ const BADGES_CATALOG = [
 ];
 
 const DEMO_GROUP_PEERS = [
-  { id: 'peer-1', name: 'Aziza Karimova', group: 'KI-21', xp: 640, completed: 9, blitz: 125 },
-  { id: 'peer-2', name: 'Sardorbek Alimov', group: 'AT-22', xp: 520, completed: 7, blitz: 105 },
-  { id: 'peer-3', name: 'Madina Rustamova', group: 'MT-21', xp: 410, completed: 6, blitz: 90 },
-  { id: 'peer-4', name: 'Javohir Tursunov', group: 'KI-21', xp: 285, completed: 4, blitz: 65 },
-  { id: 'peer-5', name: 'Dilnoza Ergasheva', group: 'AT-22', xp: 160, completed: 2, blitz: 45 },
+  { id: 'peer-1', friendCode: 'KU-AZIZA1', name: 'Aziza Karimova', group: 'KI-21', xp: 640, completed: 9, blitz: 125, currentTopicId: 8 },
+  { id: 'peer-2', friendCode: 'KU-SARDR2', name: 'Sardorbek Alimov', group: 'AT-22', xp: 520, completed: 7, blitz: 105, currentTopicId: 12 },
+  { id: 'peer-3', friendCode: 'KU-MADIN3', name: 'Madina Rustamova', group: 'MT-21', xp: 410, completed: 6, blitz: 90, currentTopicId: 4 },
+  { id: 'peer-4', friendCode: 'KU-JAVOH4', name: 'Javohir Tursunov', group: 'KI-21', xp: 285, completed: 4, blitz: 65, currentTopicId: 3 },
+  { id: 'peer-5', friendCode: 'KU-DILNO5', name: 'Dilnoza Ergasheva', group: 'AT-22', xp: 160, completed: 2, blitz: 45, currentTopicId: 2 },
 ];
 
 function pickTopicForScope(scope) {
@@ -93,6 +112,8 @@ function pickTopicForScope(scope) {
 
 export default function CompetitionPage() {
   const progress = useProgress();
+  const { user, profile, saveDisplayName } = useAuth();
+  const { t } = useLanguage();
   const [scope, setScope] = useState('all');
 
   // Blitz state
@@ -106,6 +127,30 @@ export default function CompetitionPage() {
 
   const [nameInput, setNameInput] = useState(progress.studentName || 'Siz (Talaba)');
   const [nameSaved, setNameSaved] = useState(false);
+
+  // Leaderboard & Friends state
+  const [leaderboardTab, setLeaderboardTab] = useState('all'); // 'all' | 'friends'
+  const [friendCodeInput, setFriendCodeInput] = useState('');
+  const [friendFeedback, setFriendFeedback] = useState(null);
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [remoteAll, setRemoteAll] = useState([]);
+  const [remoteFriends, setRemoteFriends] = useState([]);
+
+  const myFriendCode = profile?.friend_code || progress.friendCode || 'KU-000000';
+
+  const reloadRemoteLeaderboards = async () => {
+    if (!isSupabaseConfigured) return;
+    const { data: allRows } = await fetchAllLeaderboard(50);
+    if (allRows?.length) setRemoteAll(allRows);
+    if (user?.id) {
+      const { data: friendRows } = await fetchFriendsLeaderboard(user.id);
+      if (friendRows) setRemoteFriends(friendRows);
+    }
+  };
+
+  useEffect(() => {
+    reloadRemoteLeaderboards();
+  }, [user?.id, progress.xp]);
 
   const statsRef = useRef(stats);
   statsRef.current = stats;
@@ -199,25 +244,120 @@ export default function CompetitionPage() {
     loadNextQuestion();
   };
 
-  const handleSaveName = (e) => {
+  const handleSaveName = async (e) => {
     e.preventDefault();
-    setStudentName(nameInput);
+    if (user) {
+      await saveDisplayName(nameInput);
+    } else {
+      setStudentName(nameInput);
+    }
     setNameSaved(true);
     setTimeout(() => setNameSaved(false), 2000);
   };
 
-  const leaderboard = useMemo(() => {
-    const you = {
-      id: 'you',
+  const handleCopyFriendCode = async () => {
+    try {
+      await navigator.clipboard.writeText(myFriendCode);
+      setCopiedCode(true);
+      setTimeout(() => setCopiedCode(false), 2000);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
+  const handleAddFriend = async (e) => {
+    e.preventDefault();
+    const cleaned = friendCodeInput.trim().toUpperCase();
+    if (!cleaned) return;
+    if (cleaned === myFriendCode) {
+      setFriendFeedback({ ok: false, text: t('leaderboard.selfCodeError') });
+      return;
+    }
+
+    if (isSupabaseConfigured && user?.id) {
+      const res = await addFriendByCode(user.id, cleaned);
+      if (res.ok && res.friend) {
+        addLocalFriend({
+          id: res.friend.id,
+          friendCode: res.friend.friend_code,
+          name: res.friend.display_name || 'Talaba',
+          group: res.friend.group_name || 'KU',
+          xp: res.friend.xp || 0,
+          completed: Object.keys(res.friend.completed_topics || {}).length,
+          blitz: res.friend.blitz_stats?.bestScore || 0,
+          currentTopicId: res.friend.current_topic_id || null,
+        });
+        setFriendCodeInput('');
+        setFriendFeedback({ ok: true, text: t('leaderboard.friendAdded') });
+        reloadRemoteLeaderboards();
+        return;
+      }
+      if (res.error === 'NOT_FOUND') {
+        setFriendFeedback({ ok: false, text: t('leaderboard.friendNotFound') });
+        return;
+      }
+    }
+
+    // Offline / demo peer lookup fallback
+    const peer = DEMO_GROUP_PEERS.find((p) => p.friendCode === cleaned);
+    if (peer) {
+      addLocalFriend(peer);
+      setFriendCodeInput('');
+      setFriendFeedback({ ok: true, text: t('leaderboard.friendAdded') });
+    } else {
+      setFriendFeedback({ ok: false, text: t('leaderboard.friendNotFound') });
+    }
+  };
+
+  const youRow = useMemo(
+    () => ({
+      id: user?.id || 'you',
       isYou: true,
-      name: progress.studentName || 'Siz (Talaba)',
-      group: 'Sizning profilingiz',
+      friendCode: myFriendCode,
+      name: profile?.display_name || progress.studentName || 'Siz (Talaba)',
+      group: profile?.group_name || 'Sizning profilingiz',
       xp: progress.xp || 0,
       completed: Object.keys(progress.completedTopics || {}).length,
       blitz: progress.blitzStats?.bestScore || 0,
-    };
-    return [...DEMO_GROUP_PEERS, you].sort((a, b) => b.xp - a.xp);
-  }, [progress]);
+      currentTopicId: progress.currentTopicId || null,
+    }),
+    [user?.id, profile, progress, myFriendCode],
+  );
+
+  const normalizeDbRow = (r) => ({
+    id: r.id,
+    isYou: user?.id ? r.id === user.id : false,
+    friendCode: r.friend_code || '',
+    name: r.display_name || 'Talaba',
+    group: r.group_name || 'KU',
+    xp: r.xp || 0,
+    completed: Object.keys(r.completed_topics || {}).length,
+    blitz: r.blitz_stats?.bestScore || 0,
+    currentTopicId: r.current_topic_id || null,
+  });
+
+  const leaderboard = useMemo(() => {
+    if (leaderboardTab === 'friends') {
+      const map = new Map();
+      map.set(youRow.id, youRow);
+      remoteFriends.map(normalizeDbRow).forEach((r) => map.set(r.id, r));
+      (progress.localFriends || []).forEach((f) => {
+        if (!map.has(f.id || f.friendCode)) {
+          map.set(f.id || f.friendCode, { ...f, id: f.id || f.friendCode });
+        }
+      });
+      return Array.from(map.values()).sort((a, b) => b.xp - a.xp);
+    }
+
+    if (remoteAll.length > 0) {
+      const map = new Map();
+      remoteAll.map(normalizeDbRow).forEach((r) => map.set(r.id, r));
+      if (!map.has(youRow.id)) map.set(youRow.id, youRow);
+      return Array.from(map.values()).sort((a, b) => b.xp - a.xp);
+    }
+
+    return [...DEMO_GROUP_PEERS, youRow].sort((a, b) => b.xp - a.xp);
+  }, [leaderboardTab, remoteAll, remoteFriends, progress.localFriends, youRow]);
 
   const unlockedSet = new Set(progress.achievements || []);
 
@@ -465,72 +605,183 @@ export default function CompetitionPage() {
           )}
         </section>
 
-        {/* Guruh Reytingi (Leaderboard) */}
+        {/* Guruh Reytingi (Leaderboard: Hamma & Do'stlar + Do'st kodi + Oldinda/Orqada) */}
         <section
           className={`rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6 ${
             smartboardMode ? 'lg:col-span-12' : 'lg:col-span-5'
           }`}
         >
-          <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-900 dark:text-white">
-            <Medal className="h-5 w-5 text-indigo-600" />
-            <span>Guruh reyting jadvali</span>
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-900 dark:text-white">
+              <Medal className="h-5 w-5 text-indigo-600" />
+              <span>{t('leaderboard.title', 'Reyting jadvali')}</span>
+            </h2>
 
-          <form onSubmit={handleSaveName} className="mt-3 flex gap-2">
-            <input
-              type="text"
-              value={nameInput}
-              onChange={(e) => setNameInput(e.target.value)}
-              placeholder="Ismingizni kiriting..."
-              className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-            />
-            <button
-              type="submit"
-              className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-700"
-            >
-              <UserCheck className="h-3.5 w-3.5" />
-              <span>{nameSaved ? 'Saqlandi' : 'Saqlash'}</span>
-            </button>
-          </form>
-
-          <div className="mt-4 space-y-2">
-            {leaderboard.map((row, idx) => (
-              <div
-                key={row.id}
-                className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs ${
-                  row.isYou
-                    ? 'border-indigo-400 bg-indigo-50/90 dark:border-indigo-500 dark:bg-indigo-950/50'
-                    : 'border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-800/40'
+            {/* Hamma / Do'stlar tablari */}
+            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-800">
+              <button
+                type="button"
+                onClick={() => setLeaderboardTab('all')}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-extrabold transition ${
+                  leaderboardTab === 'all'
+                    ? 'bg-white text-indigo-700 shadow-sm dark:bg-slate-900 dark:text-indigo-300'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
                 }`}
               >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-extrabold ${
-                      idx === 0
-                        ? 'bg-amber-400 text-amber-950'
-                        : idx === 1
-                          ? 'bg-slate-300 text-slate-900'
-                          : idx === 2
-                            ? 'bg-orange-300 text-orange-950'
-                            : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'
-                    }`}
-                  >
-                    #{idx + 1}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate font-extrabold text-slate-900 dark:text-white">
-                      {row.name}
-                    </p>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      {row.group} · {row.completed}/16 mavzu · Blitz: {row.blitz}
-                    </p>
+                <Trophy className="h-3.5 w-3.5" />
+                <span>{t('leaderboard.tabAll', 'Hamma')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setLeaderboardTab('friends')}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-extrabold transition ${
+                  leaderboardTab === 'friends'
+                    ? 'bg-white text-indigo-700 shadow-sm dark:bg-slate-900 dark:text-indigo-300'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                }`}
+              >
+                <Users className="h-3.5 w-3.5" />
+                <span>{t('leaderboard.tabFriends', "Do'stlar")}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Do'st kodi + Ism kiritish + Do'st qo'shish */}
+          <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-3">
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3.5 py-2 dark:border-indigo-900/60 dark:bg-indigo-950/30">
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
+                  {t('leaderboard.yourCode', "Sizning do'st kodingiz")}:
+                </p>
+                <p className="font-mono text-sm font-extrabold text-slate-900 dark:text-white">
+                  {myFriendCode}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleCopyFriendCode}
+                className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs font-extrabold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:bg-slate-900 dark:text-indigo-200"
+              >
+                {copiedCode ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                <span>{copiedCode ? t('leaderboard.copied', 'Nusxalandi') : t('leaderboard.copyCode', 'Nusxalash')}</span>
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveName} className="flex gap-2">
+              <input
+                type="text"
+                value={nameInput}
+                onChange={(e) => setNameInput(e.target.value)}
+                placeholder={t('auth.namePlaceholder', 'Ismingizni kiriting...')}
+                className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-700"
+              >
+                <UserCheck className="h-3.5 w-3.5" />
+                <span>{nameSaved ? t('auth.nameSaved', 'Saqlandi') : t('auth.saveName', 'Saqlash')}</span>
+              </button>
+            </form>
+
+            <form onSubmit={handleAddFriend} className="flex gap-2">
+              <input
+                type="text"
+                value={friendCodeInput}
+                onChange={(e) => setFriendCodeInput(e.target.value)}
+                placeholder={t('leaderboard.addFriendPlaceholder', "Do'st kodini kiriting (KU-...)")}
+                className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs font-bold uppercase text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-emerald-700"
+              >
+                <UserPlus className="h-3.5 w-3.5" />
+                <span>{t('leaderboard.addFriendBtn', "Qo'shish")}</span>
+              </button>
+            </form>
+          </div>
+
+          {friendFeedback && (
+            <p
+              className={`mt-2 text-xs font-extrabold ${
+                friendFeedback.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+              }`}
+            >
+              {friendFeedback.text}
+            </p>
+          )}
+
+          <div className="mt-4 space-y-2">
+            {leaderboardTab === 'friends' && leaderboard.length <= 1 && (
+              <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-4 text-center text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800/40 dark:text-slate-400">
+                {t('leaderboard.emptyFriends', "Hali do'stlar qo'shilmagan. Yuqoridan do'stingizning kodini kiriting!")}
+              </p>
+            )}
+
+            {leaderboard.map((row, idx) => {
+              const diffXp = row.xp - youRow.xp;
+              const topicMeta = row.currentTopicId ? TOPICS.find((tp) => tp.id === row.currentTopicId) : null;
+
+              return (
+                <div
+                  key={row.id}
+                  className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs ${
+                    row.isYou
+                      ? 'border-indigo-400 bg-indigo-50/90 dark:border-indigo-500 dark:bg-indigo-950/50'
+                      : 'border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-800/40'
+                  }`}
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-extrabold ${
+                        idx === 0
+                          ? 'bg-amber-400 text-amber-950'
+                          : idx === 1
+                            ? 'bg-slate-300 text-slate-900'
+                            : idx === 2
+                              ? 'bg-orange-300 text-orange-950'
+                              : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      #{idx + 1}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate font-extrabold text-slate-900 dark:text-white">
+                        {row.name}
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {row.group} · {row.completed}/16 mavzu · Blitz: {row.blitz}
+                        {topicMeta ? ` · ${t('leaderboard.currentTopicPrefix', 'Hozir:')} ${topicMeta.id}-mavzu` : ''}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {/* Oldinda / Orqada ko'rsatkichi */}
+                    {row.isYou ? (
+                      <span className="rounded-lg bg-indigo-100 px-2 py-1 text-[11px] font-extrabold text-indigo-800 dark:bg-indigo-900/70 dark:text-indigo-200">
+                        {t('leaderboard.yourRankLabel', "Sizning o'rningiz")}
+                      </span>
+                    ) : diffXp > 0 ? (
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-rose-100 px-2 py-1 text-[11px] font-extrabold text-rose-800 dark:bg-rose-950/70 dark:text-rose-200">
+                        <ArrowUpRight className="h-3 w-3" />
+                        <span>+{diffXp} XP {t('leaderboard.aheadLabel', 'oldinda')}</span>
+                      </span>
+                    ) : diffXp < 0 ? (
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2 py-1 text-[11px] font-extrabold text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-200">
+                        <ArrowDownRight className="h-3 w-3" />
+                        <span>{Math.abs(diffXp)} XP {t('leaderboard.behindLabel', 'orqada')}</span>
+                      </span>
+                    ) : null}
+
+                    <span className="shrink-0 rounded-lg bg-white px-2.5 py-1 font-extrabold text-indigo-700 shadow-sm dark:bg-slate-900 dark:text-indigo-300">
+                      {row.xp} XP
+                    </span>
                   </div>
                 </div>
-                <span className="shrink-0 rounded-lg bg-white px-2.5 py-1 font-extrabold text-indigo-700 shadow-sm dark:bg-slate-900 dark:text-indigo-300">
-                  {row.xp} XP
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       </div>

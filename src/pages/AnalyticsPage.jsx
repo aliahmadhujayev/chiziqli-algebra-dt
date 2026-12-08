@@ -1,8 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
-  GraduationCap,
-  Users,
   Download,
   Search,
   AlertTriangle,
@@ -14,15 +12,18 @@ import {
 } from 'lucide-react';
 import { TOPICS } from '../data/topics';
 import { RichMath } from '../components/MathTex';
-import { clearProgress, setUserRole, useProgress } from '../utils/progressStore';
+import { clearProgress, useProgress } from '../utils/progressStore';
+import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
+import { fetchStudentsForTeacher, isSupabaseConfigured } from '../utils/supabase';
 
 const DEMO_STUDENTS = [
-  { id: 'st-1', name: 'Aziza Karimova', group: 'KI-21', completed: 12, avgPct: 91, xp: 640, weakConcept: 'Laplas yoyilmasi (2-mavzu)' },
-  { id: 'st-2', name: 'Sardorbek Alimov', group: 'AT-22', completed: 9, avgPct: 82, xp: 520, weakConcept: 'Diagonalizatsiya (8-mavzu)' },
-  { id: 'st-3', name: 'Madina Rustamova', group: 'MT-21', completed: 8, avgPct: 74, xp: 410, weakConcept: 'Bernulli almashtirishi (11-mavzu)' },
-  { id: 'st-4', name: 'Javohir Tursunov', group: 'KI-21', completed: 5, avgPct: 61, xp: 285, weakConcept: 'FYS bazisi (5-mavzu)' },
-  { id: 'st-5', name: 'Dilnoza Ergasheva', group: 'AT-22', completed: 3, avgPct: 44, xp: 160, weakConcept: 'Kramer qoidasi (4-mavzu)' },
-  { id: 'st-6', name: 'Bekzod Xolmatov', group: 'MT-21', completed: 7, avgPct: 68, xp: 345, weakConcept: 'Gram-Shmidt jarayoni (7-mavzu)' },
+  { id: 'st-1', name: 'Aziza Karimova', group: 'KI-21', completed: 12, avgPct: 91, xp: 640, currentTopicId: 8, weakConcept: 'Laplas yoyilmasi (2-mavzu)' },
+  { id: 'st-2', name: 'Sardorbek Alimov', group: 'AT-22', completed: 9, avgPct: 82, xp: 520, currentTopicId: 12, weakConcept: 'Diagonalizatsiya (8-mavzu)' },
+  { id: 'st-3', name: 'Madina Rustamova', group: 'MT-21', completed: 8, avgPct: 74, xp: 410, currentTopicId: 11, weakConcept: 'Bernulli almashtirishi (11-mavzu)' },
+  { id: 'st-4', name: 'Javohir Tursunov', group: 'KI-21', completed: 5, avgPct: 61, xp: 285, currentTopicId: 5, weakConcept: 'FYS bazisi (5-mavzu)' },
+  { id: 'st-5', name: 'Dilnoza Ergasheva', group: 'AT-22', completed: 3, avgPct: 44, xp: 160, currentTopicId: 4, weakConcept: 'Kramer qoidasi (4-mavzu)' },
+  { id: 'st-6', name: 'Bekzod Xolmatov', group: 'MT-21', completed: 7, avgPct: 68, xp: 345, currentTopicId: 7, weakConcept: 'Gram-Shmidt jarayoni (7-mavzu)' },
 ];
 
 const DEMO_COMMON_ERRORS = [
@@ -48,11 +49,40 @@ function escapeCsvCell(val) {
 
 export default function AnalyticsPage({ onSelectTopic }) {
   const progress = useProgress();
-  const isTeacher = progress.role === 'teacher';
+  const { isTeacher } = useAuth();
+  const { t } = useLanguage();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [levelFilter, setLevelFilter] = useState('all');
   const [confirmClear, setConfirmClear] = useState(false);
+  const [dbStudents, setDbStudents] = useState([]);
+
+  useEffect(() => {
+    if (!isTeacher || !isSupabaseConfigured) return;
+    fetchStudentsForTeacher().then(({ data }) => {
+      if (data?.length) {
+        setDbStudents(
+          data.map((row) => {
+            const qVals = Object.values(row.quiz_results || {});
+            const avgPct = qVals.length
+              ? Math.round(qVals.reduce((s, r) => s + (r.percentage || 0), 0) / qVals.length)
+              : 0;
+            const firstMistake = Array.isArray(row.mistakes) && row.mistakes[0];
+            return {
+              id: row.id,
+              name: row.display_name || row.email || 'Talaba',
+              group: row.group_name || 'KU',
+              completed: Object.keys(row.completed_topics || {}).length,
+              avgPct,
+              xp: row.xp || 0,
+              currentTopicId: row.current_topic_id || null,
+              weakConcept: firstMistake?.conceptTag || firstMistake?.topicTitle || 'Aniqlanmagan',
+            };
+          }),
+        );
+      }
+    });
+  }, [isTeacher]);
 
   const completedIds = Object.keys(progress.completedTopics || {});
   const quizEntries = Object.entries(progress.quizResults || {});
@@ -91,21 +121,16 @@ export default function AnalyticsPage({ onSelectTopic }) {
     return weak || untouched || TOPICS[0];
   }, [progress]);
 
-  // Teacher analytics aggregated dataset (real current student + demo cohort)
+  // Teacher analytics aggregated dataset (Supabase real students or demo cohort)
+  const cohortSource = dbStudents.length > 0 ? dbStudents : DEMO_STUDENTS;
+
   const studentsTable = useMemo(() => {
-    const realStudent = {
-      id: 'current-student',
-      isYou: true,
-      name: progress.studentName || 'Siz (Joriy foydalanuvchi)',
-      group: 'Faol sessiya',
-      completed: completedIds.length,
-      avgPct: avgQuizPct,
-      xp: progress.xp || 0,
-      weakConcept: weakFormulas[0]?.conceptTag || 'Aniqlanmagan',
-    };
-    const merged = [realStudent, ...DEMO_STUDENTS].map((st) => ({
+    const merged = cohortSource.map((st) => ({
       ...st,
       level: getLevelLabel(st.avgPct),
+      currentTopicTitle: st.currentTopicId
+        ? `${st.currentTopicId}. ${topicMap[st.currentTopicId]?.title || ''}`
+        : '—',
     }));
 
     return merged.filter((st) => {
@@ -114,26 +139,24 @@ export default function AnalyticsPage({ onSelectTopic }) {
         !q ||
         st.name.toLowerCase().includes(q) ||
         st.group.toLowerCase().includes(q) ||
-        st.weakConcept.toLowerCase().includes(q);
+        st.weakConcept.toLowerCase().includes(q) ||
+        st.currentTopicTitle.toLowerCase().includes(q);
       const matchesLvl = levelFilter === 'all' || st.level === levelFilter;
       return matchesQ && matchesLvl;
     });
-  }, [progress.studentName, progress.xp, completedIds.length, avgQuizPct, weakFormulas, searchQuery, levelFilter]);
+  }, [cohortSource, topicMap, searchQuery, levelFilter]);
 
   const groupKpis = useMemo(() => {
-    const all = [
-      { completed: completedIds.length, avgPct: avgQuizPct, xp: progress.xp || 0 },
-      ...DEMO_STUDENTS,
-    ];
-    const avgGroupPct = Math.round(all.reduce((s, x) => s + x.avgPct, 0) / all.length);
-    const avgCompleted = (all.reduce((s, x) => s + x.completed, 0) / all.length).toFixed(1);
+    const all = cohortSource;
+    const avgGroupPct = all.length ? Math.round(all.reduce((s, x) => s + x.avgPct, 0) / all.length) : 0;
+    const avgCompleted = all.length ? (all.reduce((s, x) => s + x.completed, 0) / all.length).toFixed(1) : '0.0';
     return {
       totalStudents: all.length,
       avgGroupPct,
       avgCompleted,
-      topXp: Math.max(...all.map((x) => x.xp)),
+      topXp: all.length ? Math.max(...all.map((x) => x.xp)) : 0,
     };
-  }, [completedIds.length, avgQuizPct, progress.xp]);
+  }, [cohortSource]);
 
   const topErrors = useMemo(() => {
     const counts = {};
@@ -157,6 +180,7 @@ export default function AnalyticsPage({ onSelectTopic }) {
     const headers = [
       'Talaba F.I.Sh.',
       'Guruh',
+      'Joriy mavzu',
       'Tugatilgan mavzular (/16)',
       "O'rtacha test bali (%)",
       'Bilim darajasi',
@@ -166,6 +190,7 @@ export default function AnalyticsPage({ onSelectTopic }) {
     const rows = studentsTable.map((st) => [
       st.name,
       st.group,
+      st.currentTopicTitle,
       `${st.completed}/16`,
       st.avgPct,
       st.level,
@@ -188,7 +213,7 @@ export default function AnalyticsPage({ onSelectTopic }) {
 
   return (
     <div className="space-y-6">
-      {/* Yuqori sarlavha va O'quvchi / O'qituvchi almashtirgichi */}
+      {/* Yuqori sarlavha (rol bazadan aniqlanadi — almashtirish tugmalari olib tashlangan) */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -197,40 +222,15 @@ export default function AnalyticsPage({ onSelectTopic }) {
               <span>Monitoring va Analitika</span>
             </div>
             <h1 className="mt-2 text-2xl font-extrabold text-slate-900 dark:text-white">
-              {isTeacher ? "O'qituvchi guruh analitikasi" : "Shaxsiy o'zlashtirish monitoringi"}
+              {isTeacher
+                ? t('analytics.teacherTitle', "O'qituvchi analitikasi va o'quvchilar ro'yxati")
+                : t('analytics.studentTitle', "Shaxsiy o'zlashtirish monitoringi")}
             </h1>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
               {isTeacher
-                ? "Guruh reytingi, ko'p uchraydigan formula xatolari va Excel (CSV) hisobot eksporti."
-                : "Tugatilgan mavzular, imtihon/test natijalari, zaif formulalar va harakat rejasi."}
+                ? t('analytics.teacherSubtitle')
+                : t('analytics.studentSubtitle')}
             </p>
-          </div>
-
-          <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-800">
-            <button
-              type="button"
-              onClick={() => setUserRole('student')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-extrabold transition ${
-                !isTeacher
-                  ? 'bg-white text-indigo-700 shadow-sm dark:bg-slate-900 dark:text-indigo-300'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
-              }`}
-            >
-              <GraduationCap className="h-4 w-4" />
-              <span>O&apos;quvchi</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setUserRole('teacher')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-extrabold transition ${
-                isTeacher
-                  ? 'bg-white text-amber-700 shadow-sm dark:bg-slate-900 dark:text-amber-300'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
-              }`}
-            >
-              <Users className="h-4 w-4" />
-              <span>O&apos;qituvchi</span>
-            </button>
           </div>
         </div>
       </section>
@@ -534,6 +534,7 @@ export default function AnalyticsPage({ onSelectTopic }) {
                   <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-800">
                     <th className="py-2.5 pr-4 font-extrabold">Talaba</th>
                     <th className="py-2.5 pr-4 font-extrabold">Guruh</th>
+                    <th className="py-2.5 pr-4 font-extrabold">{t('analytics.currentTopicCol', 'Joriy mavzu')}</th>
                     <th className="py-2.5 pr-4 font-extrabold">Mavzular</th>
                     <th className="py-2.5 pr-4 font-extrabold">O&apos;rtacha bal</th>
                     <th className="py-2.5 pr-4 font-extrabold">Daraja</th>
@@ -546,6 +547,9 @@ export default function AnalyticsPage({ onSelectTopic }) {
                     <tr key={st.id} className={st.isYou ? 'bg-indigo-50/50 dark:bg-indigo-950/20' : ''}>
                       <td className="py-3 pr-4 font-extrabold text-slate-900 dark:text-white">{st.name}</td>
                       <td className="py-3 pr-4 text-slate-600 dark:text-slate-300">{st.group}</td>
+                      <td className="py-3 pr-4 max-w-[180px] truncate text-slate-700 dark:text-slate-300" title={st.currentTopicTitle}>
+                        {st.currentTopicTitle}
+                      </td>
                       <td className="py-3 pr-4 font-bold">{st.completed} / {TOPICS.length}</td>
                       <td className="py-3 pr-4 font-extrabold text-indigo-600 dark:text-indigo-400">{st.avgPct}%</td>
                       <td className="py-3 pr-4">

@@ -12,15 +12,16 @@ import {
 import { getTopicExtras, parseYoutubeId } from '../data/topicExtras';
 import { RichMath } from './MathTex';
 import { setTopicVideoUrl, useProgress } from '../utils/progressStore';
+import { useAuth } from '../context/AuthContext';
 
 export default function TopicVideoBlock({ topic }) {
   const extras = getTopicExtras(topic?.id);
   const video = extras?.videoLesson;
   const progress = useProgress();
+  const { isTeacher } = useAuth();
 
   const savedUrl = progress.topicVideos?.[topic?.id] || '';
   const youtubeId = parseYoutubeId(savedUrl || video?.defaultYoutubeId || '');
-  const isTeacher = progress.role === 'teacher';
 
   const [urlInput, setUrlInput] = useState(savedUrl);
   const [savedNotice, setSavedNotice] = useState(false);

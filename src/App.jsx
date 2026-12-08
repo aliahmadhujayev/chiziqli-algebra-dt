@@ -13,10 +13,12 @@ import Dashboard from './components/Dashboard';
 import SplashScreen from './components/SplashScreen';
 import QuickSearchModal from './components/QuickSearchModal';
 import SectionPlaceholderPage from './components/SectionPlaceholderPage';
+import ErrorBoundary from './components/ErrorBoundary';
+import AuthModal from './components/AuthModal';
 import { getTopicById } from './data/topics';
 import { TOPIC_COMPONENTS } from './topics';
 import { useLanguage } from './context/LanguageContext';
-import { setUserRole, useProgress } from './utils/progressStore';
+import { safeGetItem, safeSetItem } from './utils/safeStorage';
 
 const FloatingAiTutor = lazy(() => import('./components/FloatingAiTutor'));
 const CalculatorHubPage = lazy(() => import('./pages/CalculatorHubPage'));
@@ -96,18 +98,14 @@ function getInitialViewFromHash() {
 }
 
 function getInitialDarkMode() {
-  const saved = localStorage.getItem('chiziqli-algebra-theme');
+  const saved = safeGetItem('chiziqli-algebra-theme');
   if (saved === 'dark') return true;
   if (saved === 'light') return false;
   return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
 }
 
 function getInitialShowSplash() {
-  try {
-    return sessionStorage.getItem(SPLASH_SESSION_KEY) !== '1';
-  } catch {
-    return true;
-  }
+  return safeGetItem(SPLASH_SESSION_KEY, 'session') !== '1';
 }
 
 export default function App() {
@@ -131,14 +129,9 @@ export default function App() {
   const [pwaNotice, setPwaNotice] = useState('');
 
   const { t } = useLanguage();
-  const progress = useProgress();
 
   const handleSplashFinish = () => {
-    try {
-      sessionStorage.setItem(SPLASH_SESSION_KEY, '1');
-    } catch {
-      // ignore storage errors
-    }
+    safeSetItem(SPLASH_SESSION_KEY, '1', 'session');
     setShowSplash(false);
   };
 
@@ -147,10 +140,10 @@ export default function App() {
     const root = document.documentElement;
     if (darkMode) {
       root.classList.add('dark');
-      localStorage.setItem('chiziqli-algebra-theme', 'dark');
+      safeSetItem('chiziqli-algebra-theme', 'dark');
     } else {
       root.classList.remove('dark');
-      localStorage.setItem('chiziqli-algebra-theme', 'light');
+      safeSetItem('chiziqli-algebra-theme', 'light');
     }
   }, [darkMode]);
 
@@ -332,11 +325,9 @@ export default function App() {
             canInstallPwa={canInstallPwa}
             isInstalled={isStandalone}
             onInstallPwa={handleInstallPwa}
-            role={progress.role}
-            onToggleRole={() =>
-              setUserRole(progress.role === 'teacher' ? 'student' : 'teacher')
-            }
           />
+
+          <AuthModal />
 
           {pwaNotice && (
             <div className="border-b border-indigo-200 bg-indigo-50 px-4 py-2 text-center text-xs font-semibold text-indigo-900 dark:border-indigo-900 dark:bg-indigo-950/70 dark:text-indigo-100">
@@ -346,7 +337,8 @@ export default function App() {
 
           <main className="min-w-0 flex-1 overflow-x-hidden px-6 py-6 lg:px-8 xl:px-10 lg:py-8">
             <div className={`lesson-surface mx-auto w-full ${projectorMode ? 'max-w-[1840px]' : 'max-w-[1600px]'}`}>
-              <Suspense fallback={<PageLoader />}>
+              <ErrorBoundary onReset={handleSelectHome}>
+                <Suspense fallback={<PageLoader />}>
                 {isHome ? (
                   <Dashboard
                     onSelectTopic={handleSelectTopic}
@@ -384,7 +376,8 @@ export default function App() {
                     projectorMode={projectorMode}
                   />
                 )}
-              </Suspense>
+                </Suspense>
+              </ErrorBoundary>
             </div>
           </main>
         </div>

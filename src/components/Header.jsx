@@ -10,8 +10,11 @@ import {
   Download,
   UserCheck,
   GraduationCap,
+  LogIn,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
+import { useProgress } from '../utils/progressStore';
 
 export default function Header({
   currentTitle,
@@ -27,10 +30,14 @@ export default function Header({
   canInstallPwa,
   isInstalled,
   onInstallPwa,
-  role,
-  onToggleRole,
 }) {
   const { lang, setLang, t } = useLanguage();
+  const { user, profile, isTeacher, setAuthModalOpen } = useAuth();
+  const progress = useProgress();
+
+  const displayName =
+    profile?.display_name ||
+    (progress.studentName && progress.studentName !== 'Siz (Talaba)' ? progress.studentName : '');
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
@@ -112,27 +119,28 @@ export default function Header({
             </button>
           )}
 
-          {/* O'quvchi / O'qituvchi rol almashtirgichi */}
+          {/* Profil / Kirish tugmasi (rol server/bazadan aniqlanadi) */}
           <button
             type="button"
-            onClick={onToggleRole}
-            aria-pressed={role === 'teacher'}
-            className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition ${
-              role === 'teacher'
+            onClick={() => setAuthModalOpen(true)}
+            className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
+              isTeacher
                 ? 'border-amber-400 bg-amber-50 text-amber-900 dark:border-amber-600 dark:bg-amber-950/60 dark:text-amber-200'
-                : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+                : user
+                  ? 'border-indigo-300 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 dark:border-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-200'
+                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
             }`}
-            title={t('header.roleToggleTitle', "O'quvchi / O'qituvchi rejimini almashtirish")}
+            title={t('auth.modalTitle', 'Profil va Kirish')}
           >
-            {role === 'teacher' ? (
+            {isTeacher ? (
               <GraduationCap className="h-3.5 w-3.5 shrink-0" />
-            ) : (
+            ) : user || displayName ? (
               <UserCheck className="h-3.5 w-3.5 shrink-0" />
+            ) : (
+              <LogIn className="h-3.5 w-3.5 shrink-0" />
             )}
-            <span className="hidden md:inline">
-              {role === 'teacher'
-                ? t('header.teacherRole', "O'qituvchi")
-                : t('header.studentRole', "O'quvchi")}
+            <span className="max-w-[130px] truncate">
+              {displayName || (user ? t('header.profile', 'Profil') : t('header.signIn', 'Kirish'))}
             </span>
           </button>
 
