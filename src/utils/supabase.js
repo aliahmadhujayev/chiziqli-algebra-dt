@@ -59,10 +59,10 @@ const ALLOWED_PROFILE_COLUMNS = new Set([
 ]);
 
 const PROFILE_LEADERBOARD_SELECT =
-  'id, display_name, full_name, group_name, xp, completed_topics, stats, progress';
+  'id, display_name, full_name, name, group_name, xp, completed_topics, stats, progress';
 
 const PROFILE_TEACHER_SELECT =
-  'id, display_name, full_name, email, group_name, role, xp, streak, completed_topics, progress, stats, achievements, updated_at';
+  'id, display_name, full_name, name, email, group_name, role, xp, streak, completed_topics, progress, stats, achievements, updated_at';
 
 function toPlainObject(val) {
   return val && typeof val === 'object' && !Array.isArray(val) ? val : {};
@@ -95,7 +95,7 @@ export async function fetchUserProfile(userId) {
   return { data, error };
 }
 
-export async function upsertUserProfile(profilePayload) {
+export async function upsertUserProfile(profilePayload, { ignoreDuplicates = false } = {}) {
   if (!supabase || !profilePayload?.id) return { data: null, error: null };
   const sanitized = sanitizeProfilePayload({
     ...profilePayload,
@@ -103,7 +103,7 @@ export async function upsertUserProfile(profilePayload) {
   });
   const { data, error } = await supabase
     .from('profiles')
-    .upsert(sanitized, { onConflict: 'id' })
+    .upsert(sanitized, { onConflict: 'id', ignoreDuplicates })
     .select(PROFILE_TEACHER_SELECT)
     .maybeSingle();
   return { data, error };

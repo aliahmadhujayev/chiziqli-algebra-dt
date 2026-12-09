@@ -56,9 +56,12 @@ function scheduleDbSync(stateSnapshot) {
   if (!supabase || !activeSyncUserId) return;
   if (syncTimer) clearTimeout(syncTimer);
   syncTimer = setTimeout(() => {
+    const hasCustomName =
+      stateSnapshot.studentName && stateSnapshot.studentName !== 'Siz (Talaba)';
+    const cleanName = hasCustomName ? stateSnapshot.studentName : undefined;
     upsertUserProfile({
       id: activeSyncUserId,
-      display_name: stateSnapshot.studentName !== 'Siz (Talaba)' ? stateSnapshot.studentName : undefined,
+      ...(cleanName ? { display_name: cleanName, full_name: cleanName, name: cleanName } : {}),
       xp: Number(stateSnapshot.xp) || 0,
       streak: Number(stateSnapshot.streakDays) || 0,
       completed_topics: stateSnapshot.completedTopics || {},
@@ -215,7 +218,7 @@ export function mergeRemoteProgress(remote) {
     },
   });
 
-  persistAndNotify(merged);
+  persistAndNotify(merged, { skipSync: true });
 }
 
 export function setStudentName(name, opts = {}) {

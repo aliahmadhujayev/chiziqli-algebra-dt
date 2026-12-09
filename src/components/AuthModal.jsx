@@ -43,7 +43,13 @@ export default function AuthModal() {
   const [statusMsg, setStatusMsg] = useState(null);
 
   useEffect(() => {
-    setNameInput(profile?.display_name || (progress.studentName !== 'Siz (Talaba)' ? progress.studentName : '') || '');
+    setNameInput(
+      profile?.display_name ||
+        profile?.full_name ||
+        profile?.name ||
+        (progress.studentName !== 'Siz (Talaba)' ? progress.studentName : '') ||
+        '',
+    );
     setGroupInput(profile?.group_name || '');
     setTeacherCode('');
     setStatusMsg(null);
@@ -124,7 +130,9 @@ export default function AuthModal() {
     }
   };
 
-  const showNameStep = Boolean(user && (needsNamePrompt || profile?.display_name));
+  const showNameStep = Boolean(
+    user && (needsNamePrompt || profile?.display_name || profile?.full_name || profile?.name),
+  );
 
   return (
     <div

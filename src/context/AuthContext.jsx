@@ -64,34 +64,80 @@ export function AuthProvider({ children }) {
     setSyncUserId(sessionUser.id);
 
     try {
-      const { data: remoteProfile } = await fetchUserProfile(sessionUser.id);
+      const { data: remoteProfile, error: fetchErr } = await fetchUserProfile(sessionUser.id);
+      if (fetchErr) {
+        // Baza o'qishda xato bo'lsa, mavjud qatorni Google metadata bilan ustidan yozmaymiz
+        return;
+      }
+
       if (remoteProfile) {
-        setProfile(remoteProfile);
-        mergeRemoteProgress(remoteProfile);
-        const existingName =
-          remoteProfile.display_name || remoteProfile.full_name || remoteProfile.name || '';
-        if (!existingName.trim()) {
-          setNeedsNamePrompt(true);
-          setAuthModalOpen(true);
+        const existingName = (
+          remoteProfile.display_name ||
+          remoteProfile.full_name ||
+          remoteProfile.name ||
+          ''
+        ).trim();
+
+        if (!existingName) {
+          // Faqat DB qatoridagi ism bo'sh bo'lgandagina Google/lokal ismdan bir marta to'ldiramiz
+          const local = getProgress();
+          const localName =
+            local.studentName && local.studentName !== 'Siz (Talaba)' ? local.studentName.trim() : '';
+          const metaName = (
+            sessionUser.user_metadata?.full_name ||
+            sessionUser.user_metadata?.name ||
+            ''
+          ).trim();
+          const fallbackName = localName || metaName;
+
+          if (fallbackName) {
+            const { data: filled } = await upsertUserProfile({
+              id: sessionUser.id,
+              display_name: fallbackName,
+              full_name: fallbackName,
+              name: fallbackName,
+            });
+            const effective = filled || {
+              ...remoteProfile,
+              display_name: fallbackName,
+              full_name: fallbackName,
+              name: fallbackName,
+            };
+            setProfile(effective);
+            mergeRemoteProgress(effective);
+            setStudentName(fallbackName, { skipSync: true });
+            setNeedsNamePrompt(false);
+          } else {
+            setProfile(remoteProfile);
+            mergeRemoteProgress(remoteProfile);
+            setNeedsNamePrompt(true);
+            setAuthModalOpen(true);
+          }
         } else {
+          // Foydalanuvchi ismi bazada allaqachon bor — Google metadata bilan ASLO ustidan yozmaymiz
+          setProfile(remoteProfile);
+          mergeRemoteProgress(remoteProfile);
           setStudentName(existingName, { skipSync: true });
           setNeedsNamePrompt(false);
         }
       } else {
+        // Yangi foydalanuvchi: birinchi marta profil yaratish
         const local = getProgress();
-        const metaName =
+        const localName =
+          local.studentName && local.studentName !== 'Siz (Talaba)' ? local.studentName.trim() : '';
+        const metaName = (
           sessionUser.user_metadata?.full_name ||
           sessionUser.user_metadata?.name ||
-          '';
-        const initialName =
-          metaName ||
-          (local.studentName && local.studentName !== 'Siz (Talaba)' ? local.studentName : '');
+          ''
+        ).trim();
+        const initialName = localName || metaName;
         const friendCode = local.friendCode || generateFriendCode(sessionUser.id);
         const newProfile = {
           id: sessionUser.id,
           email: sessionUser.email || '',
           display_name: initialName,
           full_name: initialName,
+          name: initialName,
           role: 'student',
           xp: Number(local.xp) || 0,
           streak: Number(local.streakDays) || 0,
@@ -109,10 +155,21 @@ export function AuthProvider({ children }) {
             friendCode,
           },
         };
-        const { data: created } = await upsertUserProfile(newProfile);
-        setProfile(created || newProfile);
-        mergeRemoteProgress(created || newProfile);
-        if (!initialName) {
+        const { data: created } = await upsertUserProfile(newProfile, { ignoreDuplicates: true });
+        const { data: latest } = created ? { data: created } : await fetchUserProfile(sessionUser.id);
+        const effective = latest || created || newProfile;
+        setProfile(effective);
+        mergeRemoteProgress(effective);
+        const finalName = (
+          effective.display_name ||
+          effective.full_name ||
+          effective.name ||
+          ''
+        ).trim();
+        if (finalName) {
+          setStudentName(finalName, { skipSync: true });
+          setNeedsNamePrompt(false);
+        } else {
           setNeedsNamePrompt(true);
           setAuthModalOpen(true);
         }
@@ -247,21 +304,35 @@ export function AuthProvider({ children }) {
     const cleaned = String(rawName || '').trim().slice(0, 48);
     if (!cleaned) return { ok: false, error: 'EMPTY_NAME' };
 
-    setStudentName(cleaned);
+    setStudentName(cleaned, { skipSync: true });
     if (supabase && user?.id) {
       const payload = {
         id: user.id,
         display_name: cleaned,
         full_name: cleaned,
+        name: cleaned,
       };
       if (groupName.trim()) {
         payload.group_name = groupName.trim().slice(0, 24);
       }
       const { data, error } = await upsertUserProfile(payload);
       if (error) return { ok: false, error: error.message };
-      if (data) setProfile(data);
+      setProfile((prev) => ({
+        ...(prev || {}),
+        ...payload,
+        ...(data || {}),
+        display_name: data?.display_name || cleaned,
+        full_name: data?.full_name || cleaned,
+        name: data?.name || cleaned,
+      }));
     } else {
-      setProfile((prev) => ({ ...(prev || {}), display_name: cleaned }));
+      setProfile((prev) => ({
+        ...(prev || {}),
+        display_name: cleaned,
+        full_name: cleaned,
+        name: cleaned,
+        ...(groupName.trim() ? { group_name: groupName.trim().slice(0, 24) } : {}),
+      }));
     }
 
     setNeedsNamePrompt(false);
