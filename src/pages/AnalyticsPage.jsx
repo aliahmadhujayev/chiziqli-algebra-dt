@@ -16,6 +16,7 @@ import {
 import { TOPICS } from '../data/topics';
 import { RichMath } from '../components/MathTex';
 import { clearProgress, useProgress } from '../utils/progressStore';
+import { safeGetJson, safeSetJson } from '../utils/safeStorage';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { fetchStudentsForTeacher, isSupabaseConfigured } from '../utils/supabase';
@@ -65,6 +66,13 @@ export default function AnalyticsPage({ onSelectTopic }) {
   const [levelFilter, setLevelFilter] = useState('all');
   const [confirmClear, setConfirmClear] = useState(false);
   const [dbStudents, setDbStudents] = useState([]);
+  const [hasRealDb, setHasRealDb] = useState(false);
+  const [hiddenDemoIds, setHiddenDemoIds] = useState(() =>
+    safeGetJson('ku-hidden-demo-students-v1', []),
+  );
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
+  const [deleteNotice, setDeleteNotice] = useState(null);
   const [teacherCodeInput, setTeacherCodeInput] = useState('');
   const [teacherCodeError, setTeacherCodeError] = useState('');
   const [teacherCodeBusy, setTeacherCodeBusy] = useState(false);
@@ -91,6 +99,7 @@ export default function AnalyticsPage({ onSelectTopic }) {
   useEffect(() => {
     if (!isTeacher) {
       setDbStudents([]);
+      setHasRealDb(false);
       return;
     }
 
@@ -104,6 +113,7 @@ export default function AnalyticsPage({ onSelectTopic }) {
         .then((res) => {
           if (res?.ok && Array.isArray(res.students) && res.students.length) {
             setDbStudents(mapStudentRows(res.students));
+            setHasRealDb(true);
           }
         })
         .catch(() => {});
@@ -114,9 +124,68 @@ export default function AnalyticsPage({ onSelectTopic }) {
     fetchStudentsForTeacher().then(({ data }) => {
       if (data?.length) {
         setDbStudents(mapStudentRows(data));
+        setHasRealDb(true);
       }
     });
   }, [isTeacher, teacherToken]);
+
+  const handleDeleteStudent = async (st) => {
+    if (!st?.id) return;
+    setDeleteNotice(null);
+
+    // Demo talabani lokal ro'yxatdan olib tashlash
+    if (String(st.id).startsWith('st-')) {
+      const nextHidden = Array.from(new Set([...(hiddenDemoIds || []), st.id]));
+      setHiddenDemoIds(nextHidden);
+      safeSetJson('ku-hidden-demo-students-v1', nextHidden);
+      setConfirmDeleteId(null);
+      setDeleteNotice({ type: 'success', text: `«${st.name}» ro'yxatdan o'chirildi.` });
+      return;
+    }
+
+    if (!teacherToken) {
+      setDeleteNotice({
+        type: 'error',
+        text: "Baza talabalarini o'chirish uchun ustoz kodi orqali kiring.",
+      });
+      setConfirmDeleteId(null);
+      return;
+    }
+
+    setDeletingId(st.id);
+    try {
+      const resp = await fetch('/api/teacher-auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'delete-student',
+          token: teacherToken,
+          studentId: st.id,
+        }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data?.ok) {
+        setDeleteNotice({
+          type: 'error',
+          text: data?.error || "Talabani o'chirib bo'lmadi.",
+        });
+      } else {
+        setDbStudents((prev) => prev.filter((item) => item.id !== st.id));
+        setDeleteNotice({ type: 'success', text: `«${st.name}» bazadan o'chirildi.` });
+      }
+    } catch {
+      setDeleteNotice({ type: 'error', text: "Server bilan aloqa uzildi." });
+    } finally {
+      setDeletingId(null);
+      setConfirmDeleteId(null);
+    }
+  };
+
+  const handleRestoreDemoStudents = () => {
+    setHiddenDemoIds([]);
+    safeSetJson('ku-hidden-demo-students-v1', []);
+    setDeleteNotice(null);
+  };
 
   const handleTeacherCodeLogin = async (e) => {
     e.preventDefault();
@@ -173,7 +242,11 @@ export default function AnalyticsPage({ onSelectTopic }) {
   }, [progress]);
 
   // Teacher analytics aggregated dataset (Supabase real students or demo cohort)
-  const cohortSource = dbStudents.length > 0 ? dbStudents : DEMO_STUDENTS;
+  const visibleDemoStudents = useMemo(
+    () => DEMO_STUDENTS.filter((st) => !(hiddenDemoIds || []).includes(st.id)),
+    [hiddenDemoIds],
+  );
+  const cohortSource = hasRealDb ? dbStudents : visibleDemoStudents;
 
   const studentsTable = useMemo(() => {
     const merged = cohortSource.map((st) => ({
@@ -623,18 +696,42 @@ export default function AnalyticsPage({ onSelectTopic }) {
                 </select>
               </div>
 
-              <button
-                type="button"
-                onClick={handleExportCsv}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-700"
-              >
-                <Download className="h-4 w-4" />
-                <span>Excel / CSV hisobot (.csv)</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                {!hasRealDb && hiddenDemoIds?.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleRestoreDemoStudents}
+                    className="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  >
+                    Demo ro&apos;yxatni tiklash
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleExportCsv}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-700"
+                >
+                  <Download className="h-4 w-4" />
+                  <span>Excel / CSV hisobot (.csv)</span>
+                </button>
+              </div>
             </div>
 
+            {deleteNotice && (
+              <div
+                className={`mt-3 rounded-xl border px-3.5 py-2 text-xs font-bold ${
+                  deleteNotice.type === 'success'
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200'
+                    : 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200'
+                }`}
+              >
+                {deleteNotice.text}
+              </div>
+            )}
+
             <div className="mt-4 overflow-x-auto">
-              <table className="w-full min-w-[680px] border-collapse text-left text-xs">
+              <table className="w-full min-w-[760px] border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-800">
                     <th className="py-2.5 pr-4 font-extrabold">Talaba</th>
@@ -644,36 +741,76 @@ export default function AnalyticsPage({ onSelectTopic }) {
                     <th className="py-2.5 pr-4 font-extrabold">O&apos;rtacha bal</th>
                     <th className="py-2.5 pr-4 font-extrabold">Daraja</th>
                     <th className="py-2.5 pr-4 font-extrabold">XP</th>
-                    <th className="py-2.5 font-extrabold">Zaif tushuncha</th>
+                    <th className="py-2.5 pr-4 font-extrabold">Zaif tushuncha</th>
+                    <th className="py-2.5 pl-2 text-right font-extrabold">Amal</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {studentsTable.map((st) => (
-                    <tr key={st.id} className={st.isYou ? 'bg-indigo-50/50 dark:bg-indigo-950/20' : ''}>
-                      <td className="py-3 pr-4 font-extrabold text-slate-900 dark:text-white">{st.name}</td>
-                      <td className="py-3 pr-4 text-slate-600 dark:text-slate-300">{st.group}</td>
-                      <td className="py-3 pr-4 max-w-[180px] truncate text-slate-700 dark:text-slate-300" title={st.currentTopicTitle}>
-                        {st.currentTopicTitle}
+                  {studentsTable.length === 0 ? (
+                    <tr>
+                      <td colSpan={9} className="py-8 text-center text-xs font-bold text-slate-500">
+                        Hozircha ro&apos;yxatda talabalar yo&apos;q.
                       </td>
-                      <td className="py-3 pr-4 font-bold">{st.completed} / {TOPICS.length}</td>
-                      <td className="py-3 pr-4 font-extrabold text-indigo-600 dark:text-indigo-400">{st.avgPct}%</td>
-                      <td className="py-3 pr-4">
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 font-extrabold ${
-                            st.level === 'Yuqori'
-                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
-                              : st.level === "O'rta"
-                                ? 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200'
-                                : 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200'
-                          }`}
-                        >
-                          {st.level}
-                        </span>
-                      </td>
-                      <td className="py-3 pr-4 font-bold">{st.xp}</td>
-                      <td className="py-3 text-slate-600 dark:text-slate-400">{st.weakConcept}</td>
                     </tr>
-                  ))}
+                  ) : (
+                    studentsTable.map((st) => (
+                      <tr key={st.id} className={st.isYou ? 'bg-indigo-50/50 dark:bg-indigo-950/20' : ''}>
+                        <td className="py-3 pr-4 font-extrabold text-slate-900 dark:text-white">{st.name}</td>
+                        <td className="py-3 pr-4 text-slate-600 dark:text-slate-300">{st.group}</td>
+                        <td className="py-3 pr-4 max-w-[180px] truncate text-slate-700 dark:text-slate-300" title={st.currentTopicTitle}>
+                          {st.currentTopicTitle}
+                        </td>
+                        <td className="py-3 pr-4 font-bold">{st.completed} / {TOPICS.length}</td>
+                        <td className="py-3 pr-4 font-extrabold text-indigo-600 dark:text-indigo-400">{st.avgPct}%</td>
+                        <td className="py-3 pr-4">
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 font-extrabold ${
+                              st.level === 'Yuqori'
+                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
+                                : st.level === "O'rta"
+                                  ? 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200'
+                                  : 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200'
+                            }`}
+                          >
+                            {st.level}
+                          </span>
+                        </td>
+                        <td className="py-3 pr-4 font-bold">{st.xp}</td>
+                        <td className="py-3 pr-4 text-slate-600 dark:text-slate-400">{st.weakConcept}</td>
+                        <td className="py-3 pl-2 text-right whitespace-nowrap">
+                          {confirmDeleteId === st.id ? (
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={deletingId === st.id}
+                                onClick={() => handleDeleteStudent(st)}
+                                className="rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-extrabold text-white hover:bg-rose-700 disabled:opacity-50"
+                              >
+                                {deletingId === st.id ? '...' : "Ha, o'chirish"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(null)}
+                                className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                              >
+                                Bekor
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(st.id)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/50"
+                              title="Talabani o'chirish"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              <span>O&apos;chirish</span>
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>

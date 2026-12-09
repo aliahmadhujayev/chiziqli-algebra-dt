@@ -198,5 +198,66 @@ export default async function handler(req, res) {
     }
   }
 
+  if (action === 'delete-student') {
+    if (!verifyTeacherToken(token, signingSecret)) {
+      return res.status(401).json({ ok: false, code: 'INVALID_TOKEN', error: 'Sessiya muddati tugagan.' });
+    }
+
+    const studentId = String(body?.studentId || '').trim();
+    if (!/^[0-9a-fA-F-]{10,64}$/.test(studentId)) {
+      return res.status(400).json({ ok: false, code: 'INVALID_ID', error: "Talaba ID noto'g'ri." });
+    }
+
+    const supabaseUrl = String(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '')
+      .trim()
+      .replace(/\/+$/, '');
+    const supabaseSecret = String(
+      process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '',
+    ).trim();
+
+    if (!supabaseUrl || !supabaseSecret) {
+      return res.status(503).json({
+        ok: false,
+        code: 'SUPABASE_SECRET_MISSING',
+        error: 'Serverda SUPABASE_SECRET_KEY sozlanmagan.',
+      });
+    }
+
+    const headers = {
+      apikey: supabaseSecret,
+      Accept: 'application/json',
+    };
+    if (supabaseSecret.startsWith('eyJ')) {
+      headers.Authorization = `Bearer ${supabaseSecret}`;
+    }
+
+    try {
+      const delProfileUrl = `${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(studentId)}&role=neq.teacher`;
+      const profResp = await fetch(delProfileUrl, { method: 'DELETE', headers });
+      if (!profResp.ok) {
+        const errText = await profResp.text().catch(() => '');
+        return res.status(profResp.status).json({
+          ok: false,
+          code: 'DELETE_FAILED',
+          error: errText || "Talabani o'chirib bo'lmadi.",
+        });
+      }
+
+      // Auth foydalanuvchisini ham tozalashga urinib ko'ramiz (ixtiyoriy, xato bersa ham profil o'chgan bo'ladi)
+      await fetch(`${supabaseUrl}/auth/v1/admin/users/${encodeURIComponent(studentId)}`, {
+        method: 'DELETE',
+        headers,
+      }).catch(() => {});
+
+      return res.status(200).json({ ok: true, deletedId: studentId });
+    } catch (err) {
+      return res.status(500).json({
+        ok: false,
+        code: 'SERVER_ERROR',
+        error: err?.message || "O'chirishda server xatosi.",
+      });
+    }
+  }
+
   return res.status(400).json({ ok: false, error: 'Unknown action' });
 }
