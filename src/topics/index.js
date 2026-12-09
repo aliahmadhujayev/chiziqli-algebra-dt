@@ -17,4 +17,5 @@ export const TOPIC_COMPONENTS = {
   14: lazy(() => import('./Topic14')),
   15: lazy(() => import('./Topic15')),
   16: lazy(() => import('./Topic16')),
+  17: lazy(() => import('./Topic17')),
 };

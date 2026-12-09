@@ -22,7 +22,7 @@ export function getDefault3DModuleForTopic(topicId) {
   const id = Number(topicId);
   if (id === 6 || id === 7) return 'vectors';
   if (id === 16 || id === 4 || id === 5) return 'planes';
-  if (id >= 9 && id <= 15) return 'ode';
+  if (id === 17 || (id >= 9 && id <= 15)) return 'ode';
   return 'transforms';
 }
 

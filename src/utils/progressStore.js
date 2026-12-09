@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { safeGetJson, safeSetJson } from './safeStorage';
+import { TOPICS } from '../data/topics';
 import { generateFriendCode, supabase, upsertUserProfile } from './supabase';
 
 const STORAGE_KEY = 'chiziqli-algebra-progress-v1';
@@ -96,7 +97,7 @@ function updateStreakAndAchievements(state) {
   const ach = new Set(state.achievements || []);
   if (completedCount >= 1) ach.add('first-topic');
   if (completedCount >= 5) ach.add('five-topics');
-  if (completedCount >= 16) ach.add('all-topics');
+  if (completedCount >= TOPICS.length) ach.add('all-topics');
   if (state.xp >= 100) ach.add('xp-100');
   if (state.xp >= 500) ach.add('xp-500');
   if (streakDays >= 3) ach.add('streak-3');

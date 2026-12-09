@@ -86,7 +86,7 @@ const BADGES_CATALOG = [
   {
     id: 'all-topics',
     title: 'Kurs mutlaq g‘olibi',
-    desc: 'Barcha 16 ta mavzuni yakunlash',
+    desc: `Barcha ${TOPICS.length} ta mavzuni yakunlash`,
     color: 'from-yellow-400 to-amber-600',
   },
 ];

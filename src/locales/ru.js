@@ -76,7 +76,7 @@ const ru = {
     underConstructionBadge: 'Будет расширено на следующем этапе',
     backToHome: 'Вернуться на главную',
     knowledgeMapDesc:
-      'Граф взаимосвязей 16 тем, прогресс освоения и карта знаний студента.',
+      'Граф взаимосвязей 17 тем, прогресс освоения и карта знаний студента.',
     calculatorDesc:
       'Универсальный математический калькулятор для матриц, определителей, систем и ДУ, а также распознавание по фото (Photo Solver).',
     boardDesc:
@@ -114,6 +114,21 @@ const ru = {
     signOut: 'Выйти',
     friendCodeLabel: 'Код друга',
     offlineNameHint: 'Или продолжите локально и укажите имя:',
+    studentTab: 'Студент (Google / Email)',
+    teacherTab: 'Преподаватель (Код)',
+    teacherCodeHint: 'Gmail или Google-аккаунт не требуется. Введите специальный код преподавателя:',
+    teacherCodePlaceholder: 'Код преподавателя...',
+    teacherLoginBtn: 'Войти в раздел преподавателя',
+    teacherActive: 'Режим преподавателя успешно активирован!',
+    teacherActiveTitle: 'Режим преподавателя активен (по коду)',
+    teacherActiveDesc: 'Вы можете просматривать аналитику, список студентов, экспортировать отчёт в Excel и добавлять видеоуроки без входа через Gmail.',
+    teacherInvalidCode: 'Неверный код преподавателя. Проверьте и попробуйте снова.',
+    teacherNotConfigured: 'На сервере не настроен TEACHER_ACCESS_CODE.',
+    teacherSignOut: 'Выйти из режима преподавателя',
+    teacherSignOutShort: 'Выйти',
+    teacherBadge: 'Режим преподавателя (по коду)',
+    teacherQuickTitle: 'Вход для преподавателя (без Gmail)',
+    teacherEnterShort: 'Войти',
   },
   leaderboard: {
     title: 'Таблица лидеров',

@@ -9,6 +9,9 @@ import {
   BookOpen,
   Bot,
   Trash2,
+  GraduationCap,
+  KeyRound,
+  LogOut,
 } from 'lucide-react';
 import { TOPICS } from '../data/topics';
 import { RichMath } from '../components/MathTex';
@@ -49,40 +52,88 @@ function escapeCsvCell(val) {
 
 export default function AnalyticsPage({ onSelectTopic }) {
   const progress = useProgress();
-  const { isTeacher } = useAuth();
+  const {
+    isTeacher,
+    isTeacherByCode,
+    teacherToken,
+    signInAsTeacherWithCode,
+    signOutTeacher,
+  } = useAuth();
   const { t } = useLanguage();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [levelFilter, setLevelFilter] = useState('all');
   const [confirmClear, setConfirmClear] = useState(false);
   const [dbStudents, setDbStudents] = useState([]);
+  const [teacherCodeInput, setTeacherCodeInput] = useState('');
+  const [teacherCodeError, setTeacherCodeError] = useState('');
+  const [teacherCodeBusy, setTeacherCodeBusy] = useState(false);
+
+  const mapStudentRows = (rows) =>
+    rows.map((row) => {
+      const qVals = Object.values(row.quiz_results || {});
+      const avgPct = qVals.length
+        ? Math.round(qVals.reduce((s, r) => s + (r.percentage || 0), 0) / qVals.length)
+        : 0;
+      const firstMistake = Array.isArray(row.mistakes) && row.mistakes[0];
+      return {
+        id: row.id,
+        name: row.display_name || row.email || 'Talaba',
+        group: row.group_name || 'KU',
+        completed: Object.keys(row.completed_topics || {}).length,
+        avgPct,
+        xp: row.xp || 0,
+        currentTopicId: row.current_topic_id || null,
+        weakConcept: firstMistake?.conceptTag || firstMistake?.topicTitle || 'Aniqlanmagan',
+      };
+    });
 
   useEffect(() => {
-    if (!isTeacher || !isSupabaseConfigured) return;
+    if (!isTeacher) {
+      setDbStudents([]);
+      return;
+    }
+
+    if (teacherToken) {
+      fetch('/api/teacher-auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'students', token: teacherToken }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((res) => {
+          if (res?.ok && Array.isArray(res.students) && res.students.length) {
+            setDbStudents(mapStudentRows(res.students));
+          }
+        })
+        .catch(() => {});
+      return;
+    }
+
+    if (!isSupabaseConfigured) return;
     fetchStudentsForTeacher().then(({ data }) => {
       if (data?.length) {
-        setDbStudents(
-          data.map((row) => {
-            const qVals = Object.values(row.quiz_results || {});
-            const avgPct = qVals.length
-              ? Math.round(qVals.reduce((s, r) => s + (r.percentage || 0), 0) / qVals.length)
-              : 0;
-            const firstMistake = Array.isArray(row.mistakes) && row.mistakes[0];
-            return {
-              id: row.id,
-              name: row.display_name || row.email || 'Talaba',
-              group: row.group_name || 'KU',
-              completed: Object.keys(row.completed_topics || {}).length,
-              avgPct,
-              xp: row.xp || 0,
-              currentTopicId: row.current_topic_id || null,
-              weakConcept: firstMistake?.conceptTag || firstMistake?.topicTitle || 'Aniqlanmagan',
-            };
-          }),
-        );
+        setDbStudents(mapStudentRows(data));
       }
     });
-  }, [isTeacher]);
+  }, [isTeacher, teacherToken]);
+
+  const handleTeacherCodeLogin = async (e) => {
+    e.preventDefault();
+    setTeacherCodeBusy(true);
+    setTeacherCodeError('');
+    const res = await signInAsTeacherWithCode(teacherCodeInput);
+    setTeacherCodeBusy(false);
+    if (res.ok) {
+      setTeacherCodeInput('');
+    } else {
+      setTeacherCodeError(
+        res.code === 'TEACHER_CODE_NOT_CONFIGURED'
+          ? t('auth.teacherNotConfigured', "Serverda TEACHER_ACCESS_CODE sozlanmagan.")
+          : t('auth.teacherInvalidCode', "Ustoz kodi noto'g'ri."),
+      );
+    }
+  };
 
   const completedIds = Object.keys(progress.completedTopics || {});
   const quizEntries = Object.entries(progress.quizResults || {});
@@ -181,7 +232,7 @@ export default function AnalyticsPage({ onSelectTopic }) {
       'Talaba F.I.Sh.',
       'Guruh',
       'Joriy mavzu',
-      'Tugatilgan mavzular (/16)',
+      `Tugatilgan mavzular (/${TOPICS.length})`,
       "O'rtacha test bali (%)",
       'Bilim darajasi',
       'Jami XP',
@@ -191,7 +242,7 @@ export default function AnalyticsPage({ onSelectTopic }) {
       st.name,
       st.group,
       st.currentTopicTitle,
-      `${st.completed}/16`,
+      `${st.completed}/${TOPICS.length}`,
       st.avgPct,
       st.level,
       st.xp,
@@ -232,6 +283,60 @@ export default function AnalyticsPage({ onSelectTopic }) {
                 : t('analytics.studentSubtitle')}
             </p>
           </div>
+
+          {isTeacher ? (
+            isTeacherByCode && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-extrabold text-amber-900 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-200">
+                  <GraduationCap className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                  <span>{t('auth.teacherBadge', 'Ustoz rejimi (Kod orqali)')}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={signOutTeacher}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-extrabold text-rose-700 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-200"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>{t('auth.teacherSignOutShort', 'Chiqish')}</span>
+                </button>
+              </div>
+            )
+          ) : (
+            <form
+              onSubmit={handleTeacherCodeLogin}
+              className="flex flex-col items-stretch gap-2 rounded-2xl border border-amber-200 bg-amber-50/70 p-3 dark:border-amber-800/60 dark:bg-amber-950/30 sm:min-w-[320px]"
+            >
+              <div className="flex items-center gap-1.5 text-xs font-extrabold text-amber-900 dark:text-amber-200">
+                <GraduationCap className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                <span>{t('auth.teacherQuickTitle', "O'qituvchi bo'limi (Gmail shart emas)")}</span>
+              </div>
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <KeyRound className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-amber-500" />
+                  <input
+                    type="password"
+                    required
+                    value={teacherCodeInput}
+                    onChange={(e) => setTeacherCodeInput(e.target.value)}
+                    placeholder={t('auth.teacherCodePlaceholder', 'Ustoz kodi...')}
+                    className="w-full rounded-xl border border-amber-300 bg-white py-1.5 pl-8 pr-2.5 text-xs font-bold text-slate-900 focus:border-amber-500 focus:outline-none dark:border-amber-700 dark:bg-slate-900 dark:text-white"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={teacherCodeBusy}
+                  className="shrink-0 rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-amber-700 disabled:opacity-50"
+                >
+                  {t('auth.teacherEnterShort', 'Kirish')}
+                </button>
+              </div>
+              {teacherCodeError && (
+                <p className="text-[11px] font-bold text-rose-600 dark:text-rose-400">
+                  {teacherCodeError}
+                </p>
+              )}
+            </form>
+          )}
         </div>
       </section>
 
@@ -425,7 +530,7 @@ export default function AnalyticsPage({ onSelectTopic }) {
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <p className="text-xs font-bold uppercase tracking-wider text-slate-500">O&apos;rtacha tugatilgan mavzu</p>
-              <p className="mt-2 text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">{groupKpis.avgCompleted} / 16</p>
+              <p className="mt-2 text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">{groupKpis.avgCompleted} / {TOPICS.length}</p>
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Eng yuqori XP</p>

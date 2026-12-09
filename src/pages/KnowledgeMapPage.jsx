@@ -37,6 +37,7 @@ const NODE_POSITIONS = {
   14: { x: 525, y: 595, short: 'Lagranj & Klero' },
   12: { x: 755, y: 440, short: '2-tartibli DT' },
   13: { x: 755, y: 555, short: "To'la differensial" },
+  17: { x: 990, y: 540, short: 'Yuqori tartibli DT' },
   15: { x: 990, y: 405, short: 'ODT sistemalari' },
 };
 
@@ -60,6 +61,8 @@ const EDGES = [
   { from: 11, to: 12 },
   { from: 11, to: 13 },
   { from: 12, to: 15 },
+  { from: 12, to: 17 },
+  { from: 17, to: 15, dashed: true },
   { from: 13, to: 15 },
   { from: 14, to: 15, dashed: true },
 ];
@@ -173,7 +176,7 @@ export default function KnowledgeMapPage({ onSelectTopic }) {
               <span>Matematik bilim xaritasi</span>
             </div>
             <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white sm:text-3xl">
-              16 ta mavzuning mantiqiy bog&apos;liqlik grafi
+              {TOPICS.length} ta mavzuning mantiqiy bog&apos;liqlik grafi
             </h1>
             <p className="text-sm text-slate-600 dark:text-slate-400">
               Har bir tugun ustiga olib borsangiz bog&apos;liqliklar ko&apos;rinadi, bossangiz esa to&apos;g&apos;ridan-to&apos;g&apos;ri o&apos;sha darsga o&apos;tasiz.
@@ -244,7 +247,7 @@ export default function KnowledgeMapPage({ onSelectTopic }) {
               viewBox="0 0 1120 660"
               className="h-auto w-full select-none rounded-xl border border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900/90"
               role="img"
-              aria-label="16 ta mavzu bilim xaritasi grafi"
+              aria-label={`${TOPICS.length} ta mavzu bilim xaritasi grafi`}
             >
               <defs>
                 <pattern id="kmap-grid" width="28" height="28" patternUnits="userSpaceOnUse">

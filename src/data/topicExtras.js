@@ -1235,6 +1235,87 @@ export const TOPIC_EXTRAS = {
       },
     ],
   },
+
+  17: {
+    formulaBank: [
+      {
+        title: 'n-tartibli xarakteristik tenglama',
+        formula:
+          '$y^{(n)} + a_1 y^{(n-1)} + \\dots + a_n y = 0 \\implies k^n + a_1 k^{n-1} + \\dots + a_n = 0$',
+        rule: "Har bir hosila $y^{(m)}$ xarakteristik tenglamada $k^m$ daraja bilan almashtiriladi.",
+        keywords: ['xarakteristik', 'yuqori', 'tartib', 'k^n'],
+      },
+      {
+        title: 'm karrali ildiz formulasi',
+        formula: '$(C_1 + C_2 x + \\dots + C_m x^{m-1})\\,e^{kx}$',
+        rule: "Agar $k$ ildiz $m$ marta takrorlansa, $e^{kx}$ oldiga $(m-1)$-darajali ixtiyoriy ko'phad ko'paytiriladi.",
+        keywords: ['karrali', 'takror', 'x^2', 'ko‘phad'],
+      },
+      {
+        title: 'Vronskiy determinanti',
+        formula: '$W(y_1, y_2, \\dots, y_n)(x_0) \\neq 0$',
+        rule: "$n$ ta xususiy yechim fundamental yechimlar sistemasini tashkil qilishi uchun Vronskiy determinanti noldan farqli bo'lishi kerak.",
+        keywords: ['Vronskiy', 'fundamental', 'erkli', 'determinant'],
+      },
+    ],
+    videoLesson: {
+      title: "17-dars: Yuqori tartibli o'zgarmas koeffitsiyentli chiziqli DT",
+      duration: '23:10',
+      description:
+        "3-, 4- va n-tartibli chiziqli bir jinsli differensial tenglamalar, karrali va kompleks ildizlar, fundamental yechimlar sistemasi hamda Vronskiy determinanti.",
+      timestamps: [
+        { time: '00:00', label: 'n-tartibli chiziqli bir jinsli DT va FYS tushunchasi' },
+        { time: '06:20', label: 'Vronskiy determinanti orqali chiziqli erklikni tekshirish' },
+        { time: '12:00', label: 'Kub va 4-darajali xarakteristik tenglama ildizlari' },
+        { time: '17:40', label: 'm karrali haqiqiy va kompleks ildizlar bo‘yicha misollar' },
+      ],
+      summaryNotes: [
+        'n-tartibli tenglamaning umumiy yechimida har doim n ta ixtiyoriy o‘zgarmas C₁, ..., Cₙ qatnashadi.',
+        'Kub tenglamada avval ozod had bo‘luvchilaridan bitta ildiz k₁ tanlab olinib, Gornor sxemasi bilan kvadrat tenglamaga tushiriladi.',
+      ],
+    },
+    problems: [
+      {
+        id: 'p17-e',
+        difficulty: 'easy',
+        title: '3 ta har xil ildizli tenglama',
+        statement: "$y''' - 6y'' + 11y' - 6y = 0$ tenglamaning umumiy yechimini toping.",
+        hint: '$k^3 - 6k^2 + 11k - 6 = (k-1)(k-2)(k-3) = 0$.',
+        answer: '$y = C_1 e^x + C_2 e^{2x} + C_3 e^{3x}$',
+        steps: [
+          'Xarakteristik tenglama: $k^3 - 6k^2 + 11k - 6 = 0$.',
+          '$k = 1$ ildiz ekanini tekshiramiz: $1 - 6 + 11 - 6 = 0$. Bo‘lsak: $(k-1)(k^2 - 5k + 6) = (k-1)(k-2)(k-3) = 0$.',
+          'Ildizlar $1, 2, 3$ har xil $\\implies y = C_1 e^x + C_2 e^{2x} + C_3 e^{3x}$.',
+        ],
+      },
+      {
+        id: 'p17-m',
+        difficulty: 'medium',
+        title: '3 karrali ildiz holati',
+        statement: "$y''' + 6y'' + 12y' + 8y = 0$ tenglamaning umumiy yechimini yozing.",
+        hint: '$(k + 2)^3 = k^3 + 6k^2 + 12k + 8$.',
+        answer: '$y = (C_1 + C_2 x + C_3 x^2)e^{-2x}$',
+        steps: [
+          'Xarakteristik tenglama: $k^3 + 6k^2 + 12k + 8 = (k + 2)^3 = 0$.',
+          '$k = -2$ ildiz 3 karrali ($m = 3$).',
+          'Umumiy yechim: $y = (C_1 + C_2 x + C_3 x^2)e^{-2x}$.',
+        ],
+      },
+      {
+        id: 'p17-h',
+        difficulty: 'hard',
+        title: '4-tartibli tenglama (haqiqiy + kompleks)',
+        statement: "$y^{(4)} - 16y = 0$ tenglamaning umumiy yechimini toping.",
+        hint: '$k^4 - 16 = (k^2 - 4)(k^2 + 4) = 0$.',
+        answer: '$y = C_1 e^{2x} + C_2 e^{-2x} + C_3 \\cos(2x) + C_4 \\sin(2x)$',
+        steps: [
+          '$k^4 - 16 = 0 \\implies k^2 = 4$ ($k = \\pm 2$) va $k^2 = -4$ ($k = \\pm 2i$).',
+          'Haqiqiy ildizlar $e^{2x}, e^{-2x}$, sof mavhum $\\pm 2i$ esa $\\cos(2x), \\sin(2x)$ beradi.',
+          'Umumiy yechim: $y = C_1 e^{2x} + C_2 e^{-2x} + C_3 \\cos(2x) + C_4 \\sin(2x)$.',
+        ],
+      },
+    ],
+  },
 };
 
 export function getTopicExtras(topicId) {

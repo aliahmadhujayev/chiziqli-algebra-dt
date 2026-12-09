@@ -6,6 +6,7 @@ import {
   supabase,
   upsertUserProfile,
 } from '../utils/supabase';
+import { safeGetJson, safeSetJson } from '../utils/safeStorage';
 import {
   getProgress,
   mergeRemoteProgress,
@@ -13,18 +14,24 @@ import {
   setSyncUserId,
 } from '../utils/progressStore';
 
+const TEACHER_SESSION_KEY = 'ku-teacher-session-v1';
+
 const AuthContext = createContext({
   user: null,
   profile: null,
   authLoading: false,
   isSupabaseConfigured: false,
   isTeacher: false,
+  isTeacherByCode: false,
+  teacherToken: null,
   authModalOpen: false,
   setAuthModalOpen: () => {},
   needsNamePrompt: false,
   setNeedsNamePrompt: () => {},
   signInWithGoogle: async () => ({ ok: false }),
   signInWithEmail: async () => ({ ok: false }),
+  signInAsTeacherWithCode: async () => ({ ok: false }),
+  signOutTeacher: () => {},
   signOut: async () => {},
   saveDisplayName: async () => ({ ok: false }),
 });
@@ -35,6 +42,13 @@ export function AuthProvider({ children }) {
   const [authLoading, setAuthLoading] = useState(Boolean(supabase));
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [needsNamePrompt, setNeedsNamePrompt] = useState(false);
+  const [teacherSession, setTeacherSession] = useState(() => {
+    const saved = safeGetJson(TEACHER_SESSION_KEY, null);
+    if (saved?.token && Number(saved?.expiresAt) > Date.now()) {
+      return saved;
+    }
+    return null;
+  });
 
   const hydrateUserSession = useCallback(async (sessionUser) => {
     if (!sessionUser) {
@@ -151,6 +165,61 @@ export function AuthProvider({ children }) {
     return { ok: true };
   };
 
+  useEffect(() => {
+    if (!teacherSession?.token) return undefined;
+    let active = true;
+    fetch('/api/teacher-auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'verify', token: teacherSession.token }),
+    })
+      .then((r) => (r.ok ? r.json() : { ok: false }))
+      .then((res) => {
+        if (active && !res?.ok) {
+          setTeacherSession(null);
+          safeSetJson(TEACHER_SESSION_KEY, null);
+        }
+      })
+      .catch(() => {
+        // Offline bo'lganda mavjud muddati o'tmagan sessiyani saqlab turamiz
+      });
+    return () => {
+      active = false;
+    };
+  }, [teacherSession?.token]);
+
+  const signInAsTeacherWithCode = async (code) => {
+    const cleaned = String(code || '').trim();
+    if (!cleaned) return { ok: false, error: 'EMPTY_CODE' };
+
+    try {
+      const resp = await fetch('/api/teacher-auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'login', code: cleaned }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data?.ok || !data?.token) {
+        return {
+          ok: false,
+          code: data?.code || 'INVALID_CODE',
+          error: data?.error || 'INVALID_CODE',
+        };
+      }
+      const nextSession = { token: data.token, expiresAt: data.expiresAt || Date.now() + 12 * 3600 * 1000 };
+      setTeacherSession(nextSession);
+      safeSetJson(TEACHER_SESSION_KEY, nextSession);
+      return { ok: true };
+    } catch {
+      return { ok: false, code: 'NETWORK_ERROR', error: 'NETWORK_ERROR' };
+    }
+  };
+
+  const signOutTeacher = () => {
+    setTeacherSession(null);
+    safeSetJson(TEACHER_SESSION_KEY, null);
+  };
+
   const signOut = async () => {
     if (supabase) {
       try {
@@ -163,6 +232,7 @@ export function AuthProvider({ children }) {
     setProfile(null);
     setSyncUserId(null);
     setNeedsNamePrompt(false);
+    signOutTeacher();
   };
 
   const saveDisplayName = async (rawName, groupName = '') => {
@@ -189,7 +259,8 @@ export function AuthProvider({ children }) {
     return { ok: true };
   };
 
-  const isTeacher = profile?.role === 'teacher';
+  const isTeacherByCode = Boolean(teacherSession?.token);
+  const isTeacher = isTeacherByCode || profile?.role === 'teacher';
 
   return (
     <AuthContext.Provider
@@ -199,12 +270,16 @@ export function AuthProvider({ children }) {
         authLoading,
         isSupabaseConfigured,
         isTeacher,
+        isTeacherByCode,
+        teacherToken: teacherSession?.token || null,
         authModalOpen,
         setAuthModalOpen,
         needsNamePrompt,
         setNeedsNamePrompt,
         signInWithGoogle,
         signInWithEmail,
+        signInAsTeacherWithCode,
+        signOutTeacher,
         signOut,
         saveDisplayName,
       }}

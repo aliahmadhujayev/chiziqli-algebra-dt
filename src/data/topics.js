@@ -91,7 +91,7 @@ export const TOPICS = [
     status: TOPIC_STATUS.READY,
   },
 
-  // 2-bo'lim: Differensial tenglamalar (9–15)
+  // 2-bo'lim: Differensial tenglamalar (9–15, 17)
   {
     id: 9,
     sectionId: 'differential-equations',
@@ -139,6 +139,14 @@ export const TOPICS = [
     sectionId: 'differential-equations',
     title: 'Oddiy differensial tenglamalar sistemasi',
     shortDesc: "Normal sistema, eliminatsiya usuli, xos qiymatlar orqali yechish va faza portreti.",
+    status: TOPIC_STATUS.READY,
+  },
+  {
+    id: 17,
+    sectionId: 'differential-equations',
+    title: "Yuqori tartibli o'zgarmas koeffitsiyentli chiziqli DT",
+    shortDesc:
+      "n-tartibli xarakteristik tenglama, karrali va kompleks ildizlar, fundamental yechimlar sistemasi va Vronskiy determinanti.",
     status: TOPIC_STATUS.READY,
   },
 ];

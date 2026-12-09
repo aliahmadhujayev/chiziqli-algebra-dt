@@ -76,7 +76,7 @@ const uz = {
     underConstructionBadge: 'Keyingi bosqichda faollashadi',
     backToHome: 'Bosh sahifaga qaytish',
     knowledgeMapDesc:
-      "16 ta mavzuning o'zaro bog'liqlik grafi, tugatilgan mavzular va o'zlashtirish xaritasi bu yerda shakllanadi.",
+      "17 ta mavzuning o'zaro bog'liqlik grafi, tugatilgan mavzular va o'zlashtirish xaritasi bu yerda shakllanadi.",
     calculatorDesc:
       "Matritsa, determinant, sistema va differensial tenglamalar uchun universal kalkulyator hamda rasm orqali yechish (Photo Solver) moduli.",
     boardDesc:
@@ -114,6 +114,21 @@ const uz = {
     signOut: 'Chiqish',
     friendCodeLabel: "Do'st kodi",
     offlineNameHint: "Yoki hisobsiz davom etib lokal ismingizni kiriting:",
+    studentTab: 'Talaba (Google / Email)',
+    teacherTab: "O'qituvchi (Kod)",
+    teacherCodeHint: "Gmail yoki Google akkaunt shart emas. O'qituvchi maxsus kirish kodini kiriting:",
+    teacherCodePlaceholder: 'Ustoz kirish kodi...',
+    teacherLoginBtn: "Ustoz bo'limiga kirish",
+    teacherActive: "O'qituvchi rejimi muvaffaqiyatli faollashtirildi!",
+    teacherActiveTitle: "O'qituvchi rejimi faol (kod orqali)",
+    teacherActiveDesc: "Siz Gmail kiritmasdan Monitoring, O'quvchilar ro'yxati, Excel hisobot va mavzularga YouTube video qo'shish huquqiga egasiz.",
+    teacherInvalidCode: "Ustoz kodi noto'g'ri. Qayta tekshirib kiriting.",
+    teacherNotConfigured: 'Serverda TEACHER_ACCESS_CODE sozlanmagan.',
+    teacherSignOut: 'Ustoz rejimidan chiqish',
+    teacherSignOutShort: 'Chiqish',
+    teacherBadge: 'Ustoz rejimi (Kod orqali)',
+    teacherQuickTitle: "O'qituvchi bo'limi (Gmail shart emas)",
+    teacherEnterShort: 'Kirish',
   },
   leaderboard: {
     title: 'Reyting jadvali',

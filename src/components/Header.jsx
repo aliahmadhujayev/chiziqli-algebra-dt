@@ -140,7 +140,9 @@ export default function Header({
               <LogIn className="h-3.5 w-3.5 shrink-0" />
             )}
             <span className="max-w-[130px] truncate">
-              {displayName || (user ? t('header.profile', 'Profil') : t('header.signIn', 'Kirish'))}
+              {isTeacher
+                ? t('header.teacherRole', "O'qituvchi")
+                : displayName || (user ? t('header.profile', 'Profil') : t('header.signIn', 'Kirish'))}
             </span>
           </button>
 

@@ -76,7 +76,7 @@ const en = {
     underConstructionBadge: 'Expanding in next stage',
     backToHome: 'Back to Home',
     knowledgeMapDesc:
-      'Dependency graph of all 16 topics, mastery levels, and interactive learning path.',
+      'Dependency graph of all 17 topics, mastery levels, and interactive learning path.',
     calculatorDesc:
       'Universal solver for matrices, determinants, linear systems, ODEs, and Photo Solver input.',
     boardDesc:
@@ -114,6 +114,21 @@ const en = {
     signOut: 'Sign Out',
     friendCodeLabel: 'Friend code',
     offlineNameHint: 'Or continue locally by setting your display name:',
+    studentTab: 'Student (Google / Email)',
+    teacherTab: 'Teacher (Code)',
+    teacherCodeHint: 'No Gmail or Google account required. Enter the teacher access code:',
+    teacherCodePlaceholder: 'Teacher access code...',
+    teacherLoginBtn: 'Enter Teacher Section',
+    teacherActive: 'Teacher mode activated successfully!',
+    teacherActiveTitle: 'Teacher mode active (code login)',
+    teacherActiveDesc: 'You have full access to analytics, student roster, Excel export, and topic video management without signing in via Gmail.',
+    teacherInvalidCode: 'Invalid teacher code. Please check and try again.',
+    teacherNotConfigured: 'TEACHER_ACCESS_CODE is not configured on the server.',
+    teacherSignOut: 'Exit Teacher Mode',
+    teacherSignOutShort: 'Sign out',
+    teacherBadge: 'Teacher mode (Code)',
+    teacherQuickTitle: 'Teacher section (No Gmail required)',
+    teacherEnterShort: 'Enter',
   },
   leaderboard: {
     title: 'Leaderboard',

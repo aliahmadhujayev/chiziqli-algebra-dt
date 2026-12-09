@@ -1061,6 +1061,75 @@ function genTopic15(difficulty) {
   });
 }
 
+function genTopic17(difficulty) {
+  const r1 = pick([-2, -1, 1, 2, 3]);
+  const r2 = pick([-3, -1, 0, 2, 4].filter((v) => v !== r1));
+  const r3 = pick([-2, 1, 3, 5].filter((v) => v !== r1 && v !== r2));
+
+  // (k - r1)(k - r2)(k - r3) = k^3 + b*k^2 + c*k + d
+  const b = -(r1 + r2 + r3);
+  const c = r1 * r2 + r1 * r3 + r2 * r3;
+  const d = -(r1 * r2 * r3);
+
+  const fmtTerm = (coef, sym) => {
+    if (coef === 0) return '';
+    const sign = coef > 0 ? ' + ' : ' - ';
+    const mag = Math.abs(coef) === 1 && sym ? '' : String(Math.abs(coef));
+    return `${sign}${mag}${sym}`;
+  };
+  const odeTex = `y'''${fmtTerm(b, "y''")}${fmtTerm(c, "y'")}${fmtTerm(d, 'y')} = 0`;
+
+  if (difficulty === 'easy') {
+    const order = pick([3, 4, 5, 6]);
+    return makeProblem(17, difficulty, {
+      conceptTag: "Yuqori tartibli DTda o'zgarmaslar soni",
+      formulaHint: "n-tartibli DT umumiy yechimida n ta C_i bo'ladi",
+      question: `$${order}$-tartibli chiziqli bir jinsli differensial tenglamaning umumiy yechimida nechta ixtiyoriy o'zgarmas $C_i$ qatnashadi?`,
+      answerPlaceholder: 'Natural son',
+      expectedAnswers: [String(order)],
+      numericValue: order,
+      canonicalAnswer: `$${order}$ ta`,
+      steps: [
+        `Tenglamaning tartibi $n = ${order}$.`,
+        `Fundamental yechimlar sistemasi $${order}$ ta chiziqli erkli yechimdan iborat bo'lgani uchun umumiy yechimda $${order}$ ta o'zgarmas $C_1, \\dots, C_${order}$ qatnashadi.`,
+      ],
+    });
+  }
+
+  if (difficulty === 'medium') {
+    const maxR = Math.max(r1, r2, r3);
+    return makeProblem(17, difficulty, {
+      conceptTag: 'Kub xarakteristik tenglama ildizi',
+      formulaHint: 'k^3 + b k^2 + c k + d = 0',
+      question: `$${odeTex}$ tenglama xarakteristik tenglamasining ildizlari $${r1}, ${r2}, ${r3}$ dan eng kattasini toping.`,
+      answerPlaceholder: 'Butun son',
+      expectedAnswers: [String(maxR)],
+      numericValue: maxR,
+      canonicalAnswer: `$k_{\\max} = ${maxR}$`,
+      steps: [
+        `Xarakteristik tenglama: $(k - (${r1}))(k - (${r2}))(k - (${r3})) = 0$.`,
+        `Ildizlar: $k_1=${r1},\\; k_2=${r2},\\; k_3=${r3}$. Eng kattasi: $${maxR}$.`,
+      ],
+    });
+  }
+
+  // hard: 3 karrali ildiz yoki barcha ildizlar yig'indisi (-b)
+  const sumRoots = r1 + r2 + r3;
+  return makeProblem(17, difficulty, {
+    conceptTag: 'Vieta formulasi va kub xarakteristik ildizlar yig‘indisi',
+    formulaHint: 'k_1 + k_2 + k_3 = -a_2 / a_3',
+    question: `$${odeTex}$ tenglama xarakteristik tenglamasining barcha ildizlari yig'indisi $k_1 + k_2 + k_3$ ni hisoblang.`,
+    answerPlaceholder: 'Butun son',
+    expectedAnswers: [String(sumRoots)],
+    numericValue: sumRoots,
+    canonicalAnswer: `$k_1 + k_2 + k_3 = ${sumRoots}$`,
+    steps: [
+      `Xarakteristik tenglama: $k^3 ${fmtTerm(b, 'k^2')}${fmtTerm(c, 'k')}${fmtTerm(d, '')} = 0$.`,
+      `Vieta teoremasiga ko'ra $k_1 + k_2 + k_3 = -(${b}) = ${sumRoots}$.`,
+    ],
+  });
+}
+
 const GENERATORS = {
   1: genTopic1,
   2: genTopic2,
@@ -1078,6 +1147,7 @@ const GENERATORS = {
   14: genTopic14,
   15: genTopic15,
   16: genTopic16,
+  17: genTopic17,
 };
 
 export function generateProblem(topicId, difficulty = 'medium') {
