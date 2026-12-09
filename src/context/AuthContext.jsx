@@ -138,6 +138,10 @@ export function AuthProvider({ children }) {
           display_name: initialName,
           full_name: initialName,
           name: initialName,
+          avatar_url:
+            sessionUser.user_metadata?.avatar_url ||
+            sessionUser.user_metadata?.picture ||
+            '',
           role: 'student',
           xp: Number(local.xp) || 0,
           streak: Number(local.streakDays) || 0,

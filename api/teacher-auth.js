@@ -182,19 +182,38 @@ export default async function handler(req, res) {
     }
 
     try {
-      const url = `${supabaseUrl}/rest/v1/profiles?select=id,display_name,full_name,email,group_name,role,xp,streak,completed_topics,progress,stats,achievements,updated_at&role=neq.teacher&order=xp.desc`;
+      const selectCols =
+        'id,display_name,full_name,name,email,group_name,group,role,xp,streak,completed_topics,progress,stats,achievements,updated_at';
+      const url = `${supabaseUrl}/rest/v1/profiles?select=${selectCols}&order=xp.desc`;
       const upstream = await fetch(url, { headers });
       if (!upstream.ok) {
-        return res.status(200).json({ ok: true, students: [], configured: true });
+        const errText = await upstream.text().catch(() => '');
+        return res.status(200).json({
+          ok: false,
+          code: 'SUPABASE_FETCH_ERROR',
+          status: upstream.status,
+          error: errText || `Supabase xatosi (${upstream.status})`,
+          students: [],
+          configured: true,
+        });
       }
       const rows = await upstream.json();
+      const students = Array.isArray(rows)
+        ? rows.filter((r) => String(r?.role || '').toLowerCase() !== 'teacher')
+        : [];
       return res.status(200).json({
         ok: true,
-        students: Array.isArray(rows) ? rows : [],
+        students,
         configured: true,
       });
-    } catch {
-      return res.status(200).json({ ok: true, students: [], configured: true });
+    } catch (err) {
+      return res.status(200).json({
+        ok: false,
+        code: 'SUPABASE_NETWORK_ERROR',
+        error: err?.message || 'Supabase ga ulanib bo‘lmadi',
+        students: [],
+        configured: true,
+      });
     }
   }
 
@@ -232,7 +251,7 @@ export default async function handler(req, res) {
     }
 
     try {
-      const delProfileUrl = `${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(studentId)}&role=neq.teacher`;
+      const delProfileUrl = `${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(studentId)}&or=(role.is.null,role.neq.teacher)`;
       const profResp = await fetch(delProfileUrl, { method: 'DELETE', headers });
       if (!profResp.ok) {
         const errText = await profResp.text().catch(() => '');

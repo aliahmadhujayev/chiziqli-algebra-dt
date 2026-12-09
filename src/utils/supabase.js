@@ -59,10 +59,10 @@ const ALLOWED_PROFILE_COLUMNS = new Set([
 ]);
 
 const PROFILE_LEADERBOARD_SELECT =
-  'id, display_name, full_name, name, group_name, xp, completed_topics, stats, progress';
+  'id, display_name, full_name, name, group_name, group, xp, completed_topics, stats, progress';
 
 const PROFILE_TEACHER_SELECT =
-  'id, display_name, full_name, name, email, group_name, role, xp, streak, completed_topics, progress, stats, achievements, updated_at';
+  'id, display_name, full_name, name, email, group_name, group, role, xp, streak, completed_topics, progress, stats, achievements, updated_at';
 
 function toPlainObject(val) {
   return val && typeof val === 'object' && !Array.isArray(val) ? val : {};
@@ -174,7 +174,12 @@ export async function fetchStudentsForTeacher() {
   const { data, error } = await supabase
     .from('profiles')
     .select(PROFILE_TEACHER_SELECT)
-    .neq('role', 'teacher')
+    .or('role.is.null,role.neq.teacher')
     .order('xp', { ascending: false });
-  return { data: data || [], error };
+  return {
+    data: Array.isArray(data)
+      ? data.filter((r) => String(r?.role || '').toLowerCase() !== 'teacher')
+      : [],
+    error,
+  };
 }

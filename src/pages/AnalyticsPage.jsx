@@ -49,6 +49,8 @@ export default function AnalyticsPage({ onSelectTopic }) {
   const [levelFilter, setLevelFilter] = useState('all');
   const [confirmClear, setConfirmClear] = useState(false);
   const [dbStudents, setDbStudents] = useState([]);
+  const [studentsLoading, setStudentsLoading] = useState(false);
+  const [studentsLoadError, setStudentsLoadError] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [deleteNotice, setDeleteNotice] = useState(null);
@@ -90,34 +92,53 @@ export default function AnalyticsPage({ onSelectTopic }) {
       };
     });
 
-  useEffect(() => {
+  const loadStudents = async () => {
     if (!isTeacher) {
       setDbStudents([]);
+      setStudentsLoadError('');
       return;
     }
 
-    if (teacherToken) {
-      fetch('/api/teacher-auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'students', token: teacherToken }),
-      })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((res) => {
-          if (res?.ok && Array.isArray(res.students)) {
-            setDbStudents(mapStudentRows(res.students));
+    setStudentsLoading(true);
+    setStudentsLoadError('');
+    try {
+      if (teacherToken) {
+        const resp = await fetch('/api/teacher-auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'students', token: teacherToken }),
+        });
+        const res = await resp.json().catch(() => null);
+        if (res?.ok && Array.isArray(res.students)) {
+          setDbStudents(mapStudentRows(res.students));
+          if (!res.configured && isSupabaseConfigured) {
+            const { data } = await fetchStudentsForTeacher();
+            if (Array.isArray(data)) setDbStudents(mapStudentRows(data));
           }
-        })
-        .catch(() => {});
-      return;
-    }
-
-    if (!isSupabaseConfigured) return;
-    fetchStudentsForTeacher().then(({ data }) => {
-      if (Array.isArray(data)) {
-        setDbStudents(mapStudentRows(data));
+          return;
+        }
+        if (res && !res.ok) {
+          setStudentsLoadError(res.error || "Bazadan talabalarni yuklab bo'lmadi.");
+        }
       }
-    });
+
+      if (isSupabaseConfigured) {
+        const { data, error } = await fetchStudentsForTeacher();
+        if (error) {
+          setStudentsLoadError(error.message || "Bazadan talabalarni o'qib bo'lmadi.");
+        } else if (Array.isArray(data)) {
+          setDbStudents(mapStudentRows(data));
+        }
+      }
+    } catch {
+      setStudentsLoadError("Talabalar ro'yxatini yuklashda tarmoq xatosi.");
+    } finally {
+      setStudentsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadStudents();
   }, [isTeacher, teacherToken]);
 
   const handleDeleteStudent = async (st) => {
@@ -685,6 +706,14 @@ export default function AnalyticsPage({ onSelectTopic }) {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  onClick={loadStudents}
+                  disabled={studentsLoading}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                >
+                  <span>{studentsLoading ? 'Yuklanmoqda...' : 'Yangilash'}</span>
+                </button>
+                <button
+                  type="button"
                   onClick={handleExportCsv}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-700"
                 >
@@ -693,6 +722,12 @@ export default function AnalyticsPage({ onSelectTopic }) {
                 </button>
               </div>
             </div>
+
+            {studentsLoadError && (
+              <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                {studentsLoadError}
+              </div>
+            )}
 
             {deleteNotice && (
               <div
