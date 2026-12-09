@@ -240,7 +240,7 @@ export default function AuthModal() {
               <p className="text-slate-500 dark:text-slate-400">
                 {user.email} · {t('auth.friendCodeLabel')}:{' '}
                 <strong className="font-mono text-indigo-600 dark:text-indigo-400">
-                  {profile?.friend_code || progress.friendCode}
+                  {profile?.stats?.friendCode || profile?.friend_code || progress.friendCode}
                 </strong>
               </p>
             </div>

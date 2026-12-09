@@ -59,17 +59,21 @@ function scheduleDbSync(stateSnapshot) {
     upsertUserProfile({
       id: activeSyncUserId,
       display_name: stateSnapshot.studentName !== 'Siz (Talaba)' ? stateSnapshot.studentName : undefined,
-      friend_code: stateSnapshot.friendCode,
-      xp: stateSnapshot.xp || 0,
-      current_topic_id: stateSnapshot.currentTopicId || null,
+      xp: Number(stateSnapshot.xp) || 0,
+      streak: Number(stateSnapshot.streakDays) || 0,
       completed_topics: stateSnapshot.completedTopics || {},
-      quiz_results: stateSnapshot.quizResults || {},
-      mistakes: (stateSnapshot.mistakes || []).slice(0, 40),
-      achievements: stateSnapshot.achievements || [],
-      blitz_stats: stateSnapshot.blitzStats || {},
-      visited_topics: stateSnapshot.visitedTopics || {},
-      streak_days: stateSnapshot.streakDays || 0,
-      last_active_date: stateSnapshot.lastActiveDate || null,
+      achievements: Array.isArray(stateSnapshot.achievements) ? stateSnapshot.achievements : [],
+      progress: {
+        quizResults: stateSnapshot.quizResults || {},
+        mistakes: (stateSnapshot.mistakes || []).slice(0, 40),
+        visitedTopics: stateSnapshot.visitedTopics || {},
+        currentTopicId: stateSnapshot.currentTopicId || null,
+        lastActiveDate: stateSnapshot.lastActiveDate || null,
+      },
+      stats: {
+        blitzStats: stateSnapshot.blitzStats || {},
+        friendCode: stateSnapshot.friendCode || '',
+      },
     }).catch(() => {
       // Offline / network errors are safely ignored; local state remains preserved
     });
@@ -133,7 +137,20 @@ export function mergeRemoteProgress(remote) {
   if (!remote || typeof remote !== 'object') return;
   const local = currentState;
 
-  const mergedCompleted = { ...(remote.completed_topics || {}) };
+  const remProgress =
+    remote.progress && typeof remote.progress === 'object' && !Array.isArray(remote.progress)
+      ? remote.progress
+      : {};
+  const remStats =
+    remote.stats && typeof remote.stats === 'object' && !Array.isArray(remote.stats)
+      ? remote.stats
+      : {};
+
+  const remCompletedObj =
+    remote.completed_topics && typeof remote.completed_topics === 'object' && !Array.isArray(remote.completed_topics)
+      ? remote.completed_topics
+      : {};
+  const mergedCompleted = { ...remCompletedObj };
   for (const [tid, locVal] of Object.entries(local.completedTopics || {})) {
     const remVal = mergedCompleted[tid];
     if (!remVal || (locVal.bestScore || 0) > (remVal.bestScore || 0)) {
@@ -141,7 +158,10 @@ export function mergeRemoteProgress(remote) {
     }
   }
 
-  const mergedQuiz = { ...(remote.quiz_results || {}) };
+  const remQuizObj =
+    (remProgress.quizResults && typeof remProgress.quizResults === 'object' ? remProgress.quizResults : null) ||
+    (remote.quiz_results && typeof remote.quiz_results === 'object' ? remote.quiz_results : {});
+  const mergedQuiz = { ...remQuizObj };
   for (const [tid, locVal] of Object.entries(local.quizResults || {})) {
     const remVal = mergedQuiz[tid];
     if (!remVal || (locVal.percentage || 0) >= (remVal.percentage || 0)) {
@@ -149,34 +169,44 @@ export function mergeRemoteProgress(remote) {
     }
   }
 
+  const remMistakes = Array.isArray(remProgress.mistakes)
+    ? remProgress.mistakes
+    : Array.isArray(remote.mistakes)
+      ? remote.mistakes
+      : [];
   const mistakeMap = new Map();
-  for (const m of [...(local.mistakes || []), ...(remote.mistakes || [])]) {
+  for (const m of [...(local.mistakes || []), ...remMistakes]) {
     const key = `${m.topicId}-${m.question}`;
     if (!mistakeMap.has(key)) mistakeMap.set(key, m);
   }
 
+  const remAchievements = Array.isArray(remote.achievements) ? remote.achievements : [];
   const mergedAch = Array.from(
-    new Set([...(local.achievements || []), ...(remote.achievements || [])]),
+    new Set([...(local.achievements || []), ...remAchievements]),
   );
 
-  const remBlitz = remote.blitz_stats || {};
+  const remBlitz = remStats.blitzStats || remote.blitz_stats || {};
   const locBlitz = local.blitzStats || {};
+
+  const remVisited =
+    (remProgress.visitedTopics && typeof remProgress.visitedTopics === 'object' ? remProgress.visitedTopics : null) ||
+    (remote.visited_topics && typeof remote.visited_topics === 'object' ? remote.visited_topics : {});
+
+  const remName = remote.display_name || remote.full_name || remote.name || '';
+  const remStreak = Number(remote.streak ?? remote.streak_days) || 0;
 
   const merged = updateStreakAndAchievements({
     ...local,
-    studentName:
-      remote.display_name && remote.display_name.trim()
-        ? remote.display_name.trim()
-        : local.studentName,
-    friendCode: remote.friend_code || local.friendCode || generateFriendCode(remote.id),
-    currentTopicId: local.currentTopicId || remote.current_topic_id || null,
-    xp: Math.max(local.xp || 0, remote.xp || 0),
+    studentName: remName && remName.trim() ? remName.trim() : local.studentName,
+    friendCode: remStats.friendCode || remote.friend_code || local.friendCode || generateFriendCode(remote.id),
+    currentTopicId: local.currentTopicId || remProgress.currentTopicId || remote.current_topic_id || null,
+    xp: Math.max(local.xp || 0, Number(remote.xp) || 0),
     completedTopics: mergedCompleted,
     quizResults: mergedQuiz,
     mistakes: Array.from(mistakeMap.values()).slice(0, 60),
     achievements: mergedAch,
-    visitedTopics: { ...(remote.visited_topics || {}), ...(local.visitedTopics || {}) },
-    streakDays: Math.max(local.streakDays || 0, remote.streak_days || 0),
+    visitedTopics: { ...remVisited, ...(local.visitedTopics || {}) },
+    streakDays: Math.max(local.streakDays || 0, remStreak),
     blitzStats: {
       bestScore: Math.max(locBlitz.bestScore || 0, remBlitz.bestScore || 0),
       gamesPlayed: Math.max(locBlitz.gamesPlayed || 0, remBlitz.gamesPlayed || 0),

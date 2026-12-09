@@ -58,20 +58,33 @@ export default function AnalyticsPage({ onSelectTopic }) {
 
   const mapStudentRows = (rows) =>
     rows.map((row) => {
-      const qVals = Object.values(row.quiz_results || {});
+      const prog =
+        row.progress && typeof row.progress === 'object' && !Array.isArray(row.progress)
+          ? row.progress
+          : {};
+      const quizObj = prog.quizResults || row.quiz_results || {};
+      const qVals = Object.values(quizObj);
       const avgPct = qVals.length
         ? Math.round(qVals.reduce((s, r) => s + (r.percentage || 0), 0) / qVals.length)
         : 0;
-      const mistakesList = Array.isArray(row.mistakes) ? row.mistakes : [];
+      const mistakesList = Array.isArray(prog.mistakes)
+        ? prog.mistakes
+        : Array.isArray(row.mistakes)
+          ? row.mistakes
+          : [];
       const firstMistake = mistakesList[0];
+      const completedObj =
+        row.completed_topics && typeof row.completed_topics === 'object' && !Array.isArray(row.completed_topics)
+          ? row.completed_topics
+          : {};
       return {
         id: row.id,
-        name: row.display_name || row.email || 'Talaba',
-        group: row.group_name || 'KU',
-        completed: Object.keys(row.completed_topics || {}).length,
+        name: row.display_name || row.full_name || row.name || row.email || 'Talaba',
+        group: row.group_name || row.group || 'KU',
+        completed: Object.keys(completedObj).length,
         avgPct,
-        xp: row.xp || 0,
-        currentTopicId: row.current_topic_id || null,
+        xp: Number(row.xp) || 0,
+        currentTopicId: prog.currentTopicId || row.current_topic_id || null,
         weakConcept: firstMistake?.conceptTag || firstMistake?.topicTitle || 'Aniqlanmagan',
         mistakes: mistakesList,
       };

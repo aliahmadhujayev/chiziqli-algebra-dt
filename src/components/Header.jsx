@@ -37,6 +37,8 @@ export default function Header({
 
   const displayName =
     profile?.display_name ||
+    profile?.full_name ||
+    profile?.name ||
     (progress.studentName && progress.studentName !== 'Siz (Talaba)' ? progress.studentName : '');
 
   return (

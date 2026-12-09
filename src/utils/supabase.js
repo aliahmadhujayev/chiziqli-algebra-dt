@@ -33,11 +33,63 @@ export function generateFriendCode(seed = '') {
   return `KU-${suffix}`;
 }
 
+const ALLOWED_PROFILE_COLUMNS = new Set([
+  'id',
+  'display_name',
+  'full_name',
+  'email',
+  'avatar_url',
+  'role',
+  'xp',
+  'created_at',
+  'updated_at',
+  'group_name',
+  'name',
+  'username',
+  'group',
+  'faculty',
+  'course',
+  'student_id',
+  'phone',
+  'streak',
+  'completed_topics',
+  'progress',
+  'stats',
+  'achievements',
+]);
+
+const PROFILE_LEADERBOARD_SELECT =
+  'id, display_name, full_name, group_name, xp, completed_topics, stats, progress';
+
+const PROFILE_TEACHER_SELECT =
+  'id, display_name, full_name, email, group_name, role, xp, streak, completed_topics, progress, stats, achievements, updated_at';
+
+function toPlainObject(val) {
+  return val && typeof val === 'object' && !Array.isArray(val) ? val : {};
+}
+
+function sanitizeProfilePayload(payload) {
+  const clean = {};
+  for (const [key, val] of Object.entries(payload || {})) {
+    if (!ALLOWED_PROFILE_COLUMNS.has(key) || val === undefined) continue;
+    if (key === 'xp' || key === 'streak') {
+      clean[key] = Number.isFinite(Number(val)) ? Math.max(0, Math.round(Number(val))) : 0;
+    } else if (key === 'completed_topics' || key === 'progress' || key === 'stats') {
+      clean[key] = toPlainObject(val);
+    } else if (key === 'achievements') {
+      clean[key] = Array.isArray(val) ? val.map(String) : [];
+    } else {
+      clean[key] = val;
+    }
+  }
+  return clean;
+}
+
 export async function fetchUserProfile(userId) {
   if (!supabase || !userId) return { data: null, error: null };
   const { data, error } = await supabase
     .from('profiles')
-    .select('*')
+    .select(PROFILE_TEACHER_SELECT)
     .eq('id', userId)
     .maybeSingle();
   return { data, error };
@@ -45,16 +97,14 @@ export async function fetchUserProfile(userId) {
 
 export async function upsertUserProfile(profilePayload) {
   if (!supabase || !profilePayload?.id) return { data: null, error: null };
+  const sanitized = sanitizeProfilePayload({
+    ...profilePayload,
+    updated_at: new Date().toISOString(),
+  });
   const { data, error } = await supabase
     .from('profiles')
-    .upsert(
-      {
-        ...profilePayload,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: 'id' },
-    )
-    .select()
+    .upsert(sanitized, { onConflict: 'id' })
+    .select(PROFILE_TEACHER_SELECT)
     .maybeSingle();
   return { data, error };
 }
@@ -63,7 +113,7 @@ export async function fetchAllLeaderboard(limit = 50) {
   if (!supabase) return { data: [], error: null };
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, display_name, group_name, friend_code, xp, completed_topics, blitz_stats, current_topic_id')
+    .select(PROFILE_LEADERBOARD_SELECT)
     .order('xp', { ascending: false })
     .limit(limit);
   return { data: data || [], error };
@@ -80,7 +130,7 @@ export async function fetchFriendsLeaderboard(userId) {
   const friendIds = Array.from(new Set([userId, ...edges.map((e) => e.friend_id)]));
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, display_name, group_name, friend_code, xp, completed_topics, blitz_stats, current_topic_id')
+    .select(PROFILE_LEADERBOARD_SELECT)
     .in('id', friendIds)
     .order('xp', { ascending: false });
   return { data: data || [], error };
@@ -97,8 +147,8 @@ export async function addFriendByCode(userId, rawCode) {
 
   const { data: target, error: findErr } = await supabase
     .from('profiles')
-    .select('id, display_name, group_name, friend_code, xp, completed_topics, blitz_stats, current_topic_id')
-    .eq('friend_code', normalized)
+    .select(PROFILE_LEADERBOARD_SELECT)
+    .eq('stats->>friendCode', normalized)
     .maybeSingle();
 
   if (findErr) return { ok: false, error: findErr.message };
@@ -123,7 +173,7 @@ export async function fetchStudentsForTeacher() {
   if (!supabase) return { data: [], error: null };
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, display_name, email, group_name, role, xp, completed_topics, quiz_results, mistakes, current_topic_id, updated_at')
+    .select(PROFILE_TEACHER_SELECT)
     .neq('role', 'teacher')
     .order('xp', { ascending: false });
   return { data: data || [], error };

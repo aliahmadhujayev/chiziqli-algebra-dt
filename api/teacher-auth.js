@@ -182,7 +182,7 @@ export default async function handler(req, res) {
     }
 
     try {
-      const url = `${supabaseUrl}/rest/v1/profiles?select=id,display_name,email,group_name,role,xp,completed_topics,quiz_results,mistakes,current_topic_id,updated_at&role=neq.teacher&order=xp.desc`;
+      const url = `${supabaseUrl}/rest/v1/profiles?select=id,display_name,full_name,email,group_name,role,xp,streak,completed_topics,progress,stats,achievements,updated_at&role=neq.teacher&order=xp.desc`;
       const upstream = await fetch(url, { headers });
       if (!upstream.ok) {
         return res.status(200).json({ ok: true, students: [], configured: true });

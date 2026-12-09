@@ -68,11 +68,13 @@ export function AuthProvider({ children }) {
       if (remoteProfile) {
         setProfile(remoteProfile);
         mergeRemoteProgress(remoteProfile);
-        if (!remoteProfile.display_name || !remoteProfile.display_name.trim()) {
+        const existingName =
+          remoteProfile.display_name || remoteProfile.full_name || remoteProfile.name || '';
+        if (!existingName.trim()) {
           setNeedsNamePrompt(true);
           setAuthModalOpen(true);
         } else {
-          setStudentName(remoteProfile.display_name, { skipSync: true });
+          setStudentName(existingName, { skipSync: true });
           setNeedsNamePrompt(false);
         }
       } else {
@@ -84,22 +86,28 @@ export function AuthProvider({ children }) {
         const initialName =
           metaName ||
           (local.studentName && local.studentName !== 'Siz (Talaba)' ? local.studentName : '');
+        const friendCode = local.friendCode || generateFriendCode(sessionUser.id);
         const newProfile = {
           id: sessionUser.id,
           email: sessionUser.email || '',
           display_name: initialName,
+          full_name: initialName,
           role: 'student',
-          friend_code: local.friendCode || generateFriendCode(sessionUser.id),
-          xp: local.xp || 0,
-          current_topic_id: local.currentTopicId || null,
+          xp: Number(local.xp) || 0,
+          streak: Number(local.streakDays) || 0,
           completed_topics: local.completedTopics || {},
-          quiz_results: local.quizResults || {},
-          mistakes: local.mistakes || [],
-          achievements: local.achievements || [],
-          blitz_stats: local.blitzStats || {},
-          visited_topics: local.visitedTopics || {},
-          streak_days: local.streakDays || 0,
-          last_active_date: local.lastActiveDate || null,
+          achievements: Array.isArray(local.achievements) ? local.achievements : [],
+          progress: {
+            quizResults: local.quizResults || {},
+            mistakes: (local.mistakes || []).slice(0, 40),
+            visitedTopics: local.visitedTopics || {},
+            currentTopicId: local.currentTopicId || null,
+            lastActiveDate: local.lastActiveDate || null,
+          },
+          stats: {
+            blitzStats: local.blitzStats || {},
+            friendCode,
+          },
         };
         const { data: created } = await upsertUserProfile(newProfile);
         setProfile(created || newProfile);
@@ -244,6 +252,7 @@ export function AuthProvider({ children }) {
       const payload = {
         id: user.id,
         display_name: cleaned,
+        full_name: cleaned,
       };
       if (groupName.trim()) {
         payload.group_name = groupName.trim().slice(0, 24);

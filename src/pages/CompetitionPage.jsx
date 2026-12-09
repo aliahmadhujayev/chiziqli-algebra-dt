@@ -128,7 +128,8 @@ export default function CompetitionPage() {
   const [remoteAll, setRemoteAll] = useState([]);
   const [remoteFriends, setRemoteFriends] = useState([]);
 
-  const myFriendCode = profile?.friend_code || progress.friendCode || 'KU-000000';
+  const myFriendCode =
+    profile?.stats?.friendCode || profile?.friend_code || progress.friendCode || 'KU-000000';
 
   const reloadRemoteLeaderboards = async () => {
     if (!isSupabaseConfigured) return;
@@ -271,13 +272,13 @@ export default function CompetitionPage() {
       if (res.ok && res.friend) {
         addLocalFriend({
           id: res.friend.id,
-          friendCode: res.friend.friend_code,
-          name: res.friend.display_name || 'Talaba',
+          friendCode: res.friend.stats?.friendCode || res.friend.friend_code || '',
+          name: res.friend.display_name || res.friend.full_name || 'Talaba',
           group: res.friend.group_name || 'KU',
-          xp: res.friend.xp || 0,
+          xp: Number(res.friend.xp) || 0,
           completed: Object.keys(res.friend.completed_topics || {}).length,
-          blitz: res.friend.blitz_stats?.bestScore || 0,
-          currentTopicId: res.friend.current_topic_id || null,
+          blitz: res.friend.stats?.blitzStats?.bestScore || res.friend.blitz_stats?.bestScore || 0,
+          currentTopicId: res.friend.progress?.currentTopicId || res.friend.current_topic_id || null,
         });
         setFriendCodeInput('');
         setFriendFeedback({ ok: true, text: t('leaderboard.friendAdded') });
@@ -311,13 +312,13 @@ export default function CompetitionPage() {
   const normalizeDbRow = (r) => ({
     id: r.id,
     isYou: user?.id ? r.id === user.id : false,
-    friendCode: r.friend_code || '',
-    name: r.display_name || 'Talaba',
+    friendCode: r.stats?.friendCode || r.friend_code || '',
+    name: r.display_name || r.full_name || 'Talaba',
     group: r.group_name || 'KU',
-    xp: r.xp || 0,
+    xp: Number(r.xp) || 0,
     completed: Object.keys(r.completed_topics || {}).length,
-    blitz: r.blitz_stats?.bestScore || 0,
-    currentTopicId: r.current_topic_id || null,
+    blitz: r.stats?.blitzStats?.bestScore || r.blitz_stats?.bestScore || 0,
+    currentTopicId: r.progress?.currentTopicId || r.current_topic_id || null,
   });
 
   const leaderboard = useMemo(() => {
