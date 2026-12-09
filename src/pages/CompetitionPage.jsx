@@ -91,14 +91,6 @@ const BADGES_CATALOG = [
   },
 ];
 
-const DEMO_GROUP_PEERS = [
-  { id: 'peer-1', friendCode: 'KU-AZIZA1', name: 'Aziza Karimova', group: 'KI-21', xp: 640, completed: 9, blitz: 125, currentTopicId: 8 },
-  { id: 'peer-2', friendCode: 'KU-SARDR2', name: 'Sardorbek Alimov', group: 'AT-22', xp: 520, completed: 7, blitz: 105, currentTopicId: 12 },
-  { id: 'peer-3', friendCode: 'KU-MADIN3', name: 'Madina Rustamova', group: 'MT-21', xp: 410, completed: 6, blitz: 90, currentTopicId: 4 },
-  { id: 'peer-4', friendCode: 'KU-JAVOH4', name: 'Javohir Tursunov', group: 'KI-21', xp: 285, completed: 4, blitz: 65, currentTopicId: 3 },
-  { id: 'peer-5', friendCode: 'KU-DILNO5', name: 'Dilnoza Ergasheva', group: 'AT-22', xp: 160, completed: 2, blitz: 45, currentTopicId: 2 },
-];
-
 function pickTopicForScope(scope) {
   const pool =
     scope === 'algebra'
@@ -298,15 +290,7 @@ export default function CompetitionPage() {
       }
     }
 
-    // Offline / demo peer lookup fallback
-    const peer = DEMO_GROUP_PEERS.find((p) => p.friendCode === cleaned);
-    if (peer) {
-      addLocalFriend(peer);
-      setFriendCodeInput('');
-      setFriendFeedback({ ok: true, text: t('leaderboard.friendAdded') });
-    } else {
-      setFriendFeedback({ ok: false, text: t('leaderboard.friendNotFound') });
-    }
+    setFriendFeedback({ ok: false, text: t('leaderboard.friendNotFound') });
   };
 
   const youRow = useMemo(
@@ -356,7 +340,7 @@ export default function CompetitionPage() {
       return Array.from(map.values()).sort((a, b) => b.xp - a.xp);
     }
 
-    return [...DEMO_GROUP_PEERS, youRow].sort((a, b) => b.xp - a.xp);
+    return [youRow];
   }, [leaderboardTab, remoteAll, remoteFriends, progress.localFriends, youRow]);
 
   const unlockedSet = new Set(progress.achievements || []);

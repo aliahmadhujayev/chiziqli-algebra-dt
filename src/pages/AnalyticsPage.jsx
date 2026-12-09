@@ -16,26 +16,9 @@ import {
 import { TOPICS } from '../data/topics';
 import { RichMath } from '../components/MathTex';
 import { clearProgress, useProgress } from '../utils/progressStore';
-import { safeGetJson, safeSetJson } from '../utils/safeStorage';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { fetchStudentsForTeacher, isSupabaseConfigured } from '../utils/supabase';
-
-const DEMO_STUDENTS = [
-  { id: 'st-1', name: 'Aziza Karimova', group: 'KI-21', completed: 12, avgPct: 91, xp: 640, currentTopicId: 8, weakConcept: 'Laplas yoyilmasi (2-mavzu)' },
-  { id: 'st-2', name: 'Sardorbek Alimov', group: 'AT-22', completed: 9, avgPct: 82, xp: 520, currentTopicId: 12, weakConcept: 'Diagonalizatsiya (8-mavzu)' },
-  { id: 'st-3', name: 'Madina Rustamova', group: 'MT-21', completed: 8, avgPct: 74, xp: 410, currentTopicId: 11, weakConcept: 'Bernulli almashtirishi (11-mavzu)' },
-  { id: 'st-4', name: 'Javohir Tursunov', group: 'KI-21', completed: 5, avgPct: 61, xp: 285, currentTopicId: 5, weakConcept: 'FYS bazisi (5-mavzu)' },
-  { id: 'st-5', name: 'Dilnoza Ergasheva', group: 'AT-22', completed: 3, avgPct: 44, xp: 160, currentTopicId: 4, weakConcept: 'Kramer qoidasi (4-mavzu)' },
-  { id: 'st-6', name: 'Bekzod Xolmatov', group: 'MT-21', completed: 7, avgPct: 68, xp: 345, currentTopicId: 7, weakConcept: 'Gram-Shmidt jarayoni (7-mavzu)' },
-];
-
-const DEMO_COMMON_ERRORS = [
-  { topicId: 8, topic: 'Chiziqli operatorlar (Xos qiymatlar)', count: 14, formula: '$\\det(A - \\lambda E) = 0$' },
-  { topicId: 11, topic: '1-tartibli chiziqli va Bernulli DT', count: 11, formula: "$z = y^{1-n},\\; \\mu(x) = e^{\\int P(x)dx}$" },
-  { topicId: 3, topic: 'Teskari matritsa va rang', count: 9, formula: '$[A\\mid E] \\sim [E\\mid A^{-1}]$' },
-  { topicId: 13, topic: "To'la differensialli tenglamalar", count: 7, formula: '$\\frac{\\partial P}{\\partial y} = \\frac{\\partial Q}{\\partial x}$' },
-];
 
 function getLevelLabel(pct) {
   if (pct >= 80) return 'Yuqori';
@@ -66,10 +49,6 @@ export default function AnalyticsPage({ onSelectTopic }) {
   const [levelFilter, setLevelFilter] = useState('all');
   const [confirmClear, setConfirmClear] = useState(false);
   const [dbStudents, setDbStudents] = useState([]);
-  const [hasRealDb, setHasRealDb] = useState(false);
-  const [hiddenDemoIds, setHiddenDemoIds] = useState(() =>
-    safeGetJson('ku-hidden-demo-students-v1', []),
-  );
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [deleteNotice, setDeleteNotice] = useState(null);
@@ -83,7 +62,8 @@ export default function AnalyticsPage({ onSelectTopic }) {
       const avgPct = qVals.length
         ? Math.round(qVals.reduce((s, r) => s + (r.percentage || 0), 0) / qVals.length)
         : 0;
-      const firstMistake = Array.isArray(row.mistakes) && row.mistakes[0];
+      const mistakesList = Array.isArray(row.mistakes) ? row.mistakes : [];
+      const firstMistake = mistakesList[0];
       return {
         id: row.id,
         name: row.display_name || row.email || 'Talaba',
@@ -93,13 +73,13 @@ export default function AnalyticsPage({ onSelectTopic }) {
         xp: row.xp || 0,
         currentTopicId: row.current_topic_id || null,
         weakConcept: firstMistake?.conceptTag || firstMistake?.topicTitle || 'Aniqlanmagan',
+        mistakes: mistakesList,
       };
     });
 
   useEffect(() => {
     if (!isTeacher) {
       setDbStudents([]);
-      setHasRealDb(false);
       return;
     }
 
@@ -111,9 +91,8 @@ export default function AnalyticsPage({ onSelectTopic }) {
       })
         .then((r) => (r.ok ? r.json() : null))
         .then((res) => {
-          if (res?.ok && Array.isArray(res.students) && res.students.length) {
+          if (res?.ok && Array.isArray(res.students)) {
             setDbStudents(mapStudentRows(res.students));
-            setHasRealDb(true);
           }
         })
         .catch(() => {});
@@ -122,9 +101,8 @@ export default function AnalyticsPage({ onSelectTopic }) {
 
     if (!isSupabaseConfigured) return;
     fetchStudentsForTeacher().then(({ data }) => {
-      if (data?.length) {
+      if (Array.isArray(data)) {
         setDbStudents(mapStudentRows(data));
-        setHasRealDb(true);
       }
     });
   }, [isTeacher, teacherToken]);
@@ -133,20 +111,10 @@ export default function AnalyticsPage({ onSelectTopic }) {
     if (!st?.id) return;
     setDeleteNotice(null);
 
-    // Demo talabani lokal ro'yxatdan olib tashlash
-    if (String(st.id).startsWith('st-')) {
-      const nextHidden = Array.from(new Set([...(hiddenDemoIds || []), st.id]));
-      setHiddenDemoIds(nextHidden);
-      safeSetJson('ku-hidden-demo-students-v1', nextHidden);
-      setConfirmDeleteId(null);
-      setDeleteNotice({ type: 'success', text: `«${st.name}» ro'yxatdan o'chirildi.` });
-      return;
-    }
-
     if (!teacherToken) {
       setDeleteNotice({
         type: 'error',
-        text: "Baza talabalarini o'chirish uchun ustoz kodi orqali kiring.",
+        text: "Talabalarni o'chirish uchun ustoz kodi orqali kiring.",
       });
       setConfirmDeleteId(null);
       return;
@@ -179,12 +147,6 @@ export default function AnalyticsPage({ onSelectTopic }) {
       setDeletingId(null);
       setConfirmDeleteId(null);
     }
-  };
-
-  const handleRestoreDemoStudents = () => {
-    setHiddenDemoIds([]);
-    safeSetJson('ku-hidden-demo-students-v1', []);
-    setDeleteNotice(null);
   };
 
   const handleTeacherCodeLogin = async (e) => {
@@ -241,12 +203,8 @@ export default function AnalyticsPage({ onSelectTopic }) {
     return weak || untouched || TOPICS[0];
   }, [progress]);
 
-  // Teacher analytics aggregated dataset (Supabase real students or demo cohort)
-  const visibleDemoStudents = useMemo(
-    () => DEMO_STUDENTS.filter((st) => !(hiddenDemoIds || []).includes(st.id)),
-    [hiddenDemoIds],
-  );
-  const cohortSource = hasRealDb ? dbStudents : visibleDemoStudents;
+  // Faqat bazadagi real talabalar ro'yxati
+  const cohortSource = dbStudents;
 
   const studentsTable = useMemo(() => {
     const merged = cohortSource.map((st) => ({
@@ -284,21 +242,24 @@ export default function AnalyticsPage({ onSelectTopic }) {
 
   const topErrors = useMemo(() => {
     const counts = {};
-    (progress.mistakes || []).forEach((m) => {
+    const allMistakes = dbStudents.flatMap((st) => st.mistakes || []);
+    const sourceMistakes = allMistakes.length > 0 ? allMistakes : progress.mistakes || [];
+    sourceMistakes.forEach((m) => {
       const key = m.conceptTag || m.topicTitle || 'Mavzu xatosi';
       if (!counts[key]) {
         counts[key] = {
           topicId: m.topicId || 1,
-          topic: `${key} (${m.topicId || ''}-mavzu)`,
+          topic: `${key}${m.topicId ? ` (${m.topicId}-mavzu)` : ''}`,
           count: 0,
           formula: m.formula || '',
         };
       }
       counts[key].count += 1;
     });
-    const realList = Object.values(counts);
-    return [...realList, ...DEMO_COMMON_ERRORS].slice(0, 6);
-  }, [progress.mistakes]);
+    return Object.values(counts)
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 6);
+  }, [dbStudents, progress.mistakes]);
 
   const handleExportCsv = () => {
     const headers = [
@@ -619,27 +580,33 @@ export default function AnalyticsPage({ onSelectTopic }) {
                 <span>Eng ko&apos;p xato qilinadigan mavzu va formulalar</span>
               </h2>
               <div className="mt-4 space-y-3">
-                {topErrors.map((err, idx) => (
-                  <div key={idx} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs dark:border-slate-800 dark:bg-slate-800/40">
-                    <div className="flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => onSelectTopic?.(err.topicId)}
-                        className="font-extrabold text-slate-900 hover:text-indigo-600 dark:text-white"
-                      >
-                        {idx + 1}. {err.topic}
-                      </button>
-                      <span className="rounded-full bg-rose-100 px-2.5 py-0.5 font-extrabold text-rose-800 dark:bg-rose-950 dark:text-rose-200">
-                        {err.count} xato
-                      </span>
-                    </div>
-                    {err.formula && (
-                      <div className="mt-1.5 text-slate-700 dark:text-slate-300">
-                        <RichMath text={err.formula} />
+                {topErrors.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs font-bold text-slate-500 dark:border-slate-800">
+                    Hozircha talabalar xatolari qayd etilmagan.
+                  </p>
+                ) : (
+                  topErrors.map((err, idx) => (
+                    <div key={idx} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs dark:border-slate-800 dark:bg-slate-800/40">
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => onSelectTopic?.(err.topicId)}
+                          className="font-extrabold text-slate-900 hover:text-indigo-600 dark:text-white"
+                        >
+                          {idx + 1}. {err.topic}
+                        </button>
+                        <span className="rounded-full bg-rose-100 px-2.5 py-0.5 font-extrabold text-rose-800 dark:bg-rose-950 dark:text-rose-200">
+                          {err.count} xato
+                        </span>
                       </div>
-                    )}
-                  </div>
-                ))}
+                      {err.formula && (
+                        <div className="mt-1.5 text-slate-700 dark:text-slate-300">
+                          <RichMath text={err.formula} />
+                        </div>
+                      )}
+                    </div>
+                  ))
+                )}
               </div>
             </section>
 
@@ -648,24 +615,30 @@ export default function AnalyticsPage({ onSelectTopic }) {
               <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
                 Talabalar o&apos;zlashtirish grafigi (%)
               </h2>
-              <div className="mt-4 flex h-64 items-end gap-3 border-b border-l border-slate-200 px-3 pb-2 pt-4 dark:border-slate-700">
-                {studentsTable.map((st) => (
-                  <div key={st.id} className="flex flex-1 flex-col items-center gap-1.5">
-                    <span className="text-[11px] font-extrabold text-slate-700 dark:text-slate-200">
-                      {st.avgPct}%
-                    </span>
-                    <div
-                      className={`w-full max-w-[44px] rounded-t-lg transition-all ${
-                        st.avgPct >= 80 ? 'bg-emerald-500' : st.avgPct >= 50 ? 'bg-indigo-500' : 'bg-amber-500'
-                      }`}
-                      style={{ height: `${Math.max(12, Math.round((st.avgPct / 100) * 180))}px` }}
-                    />
-                    <span className="w-full truncate text-center text-[10px] font-bold text-slate-500">
-                      {st.name.split(' ')[0]}
-                    </span>
-                  </div>
-                ))}
-              </div>
+              {studentsTable.length === 0 ? (
+                <div className="mt-4 flex h-64 items-center justify-center rounded-xl border border-dashed border-slate-200 text-xs font-bold text-slate-500 dark:border-slate-800">
+                  Hozircha ro&apos;yxatdan o&apos;tgan talabalar yo&apos;q.
+                </div>
+              ) : (
+                <div className="mt-4 flex h-64 items-end gap-3 border-b border-l border-slate-200 px-3 pb-2 pt-4 dark:border-slate-700">
+                  {studentsTable.map((st) => (
+                    <div key={st.id} className="flex flex-1 flex-col items-center gap-1.5">
+                      <span className="text-[11px] font-extrabold text-slate-700 dark:text-slate-200">
+                        {st.avgPct}%
+                      </span>
+                      <div
+                        className={`w-full max-w-[44px] rounded-t-lg transition-all ${
+                          st.avgPct >= 80 ? 'bg-emerald-500' : st.avgPct >= 50 ? 'bg-indigo-500' : 'bg-amber-500'
+                        }`}
+                        style={{ height: `${Math.max(12, Math.round((st.avgPct / 100) * 180))}px` }}
+                      />
+                      <span className="w-full truncate text-center text-[10px] font-bold text-slate-500">
+                        {st.name.split(' ')[0]}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </section>
           </div>
 
@@ -697,16 +670,6 @@ export default function AnalyticsPage({ onSelectTopic }) {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                {!hasRealDb && hiddenDemoIds?.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleRestoreDemoStudents}
-                    className="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                  >
-                    Demo ro&apos;yxatni tiklash
-                  </button>
-                )}
-
                 <button
                   type="button"
                   onClick={handleExportCsv}
