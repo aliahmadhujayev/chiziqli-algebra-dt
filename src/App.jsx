@@ -39,8 +39,6 @@ function PageLoader() {
   );
 }
 
-const SPLASH_SESSION_KEY = 'chiziqli-algebra-splash-seen';
-
 const EXTRA_VIEWS = {
   'knowledge-map': {
     hash: 'bilim-xaritasi',
@@ -104,15 +102,11 @@ function getInitialDarkMode() {
   return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
 }
 
-function getInitialShowSplash() {
-  return safeGetItem(SPLASH_SESSION_KEY, 'session') !== '1';
-}
-
 export default function App() {
   const [activeView, setActiveView] = useState(getInitialViewFromHash);
   const [projectorMode, setProjectorMode] = useState(false);
   const [darkMode, setDarkMode] = useState(getInitialDarkMode);
-  const [showSplash, setShowSplash] = useState(getInitialShowSplash);
+  const [showSplash, setShowSplash] = useState(true);
   const [searchOpen, setSearchOpen] = useState(false);
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true,
@@ -131,7 +125,6 @@ export default function App() {
   const { t } = useLanguage();
 
   const handleSplashFinish = () => {
-    safeSetItem(SPLASH_SESSION_KEY, '1', 'session');
     setShowSplash(false);
   };
 
