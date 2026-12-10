@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import {
-  BookOpen,
   Bot,
   CheckCircle2,
   ClipboardList,
@@ -257,7 +256,6 @@ const LABELS = {
     curatedTab: 'Asosiy topshiriq',
     generatedTab: 'Yangi variant (Generator)',
     newVariantBtn: 'Boshqa variant yaratish',
-    openTheory: 'Nazariyani ochish',
     showHint: 'Usuliy ko‘rsatmani ko‘rish',
     hideHint: 'Ko‘rsatmani yashirish',
     checkBtn: 'Tekshirish',
@@ -299,7 +297,6 @@ const LABELS = {
     curatedTab: 'Основное задание',
     generatedTab: 'Новый вариант (Генератор)',
     newVariantBtn: 'Сгенерировать новый вариант',
-    openTheory: 'Открыть теорию',
     showHint: 'Показать методическую подсказку',
     hideHint: 'Скрыть подсказку',
     checkBtn: 'Проверить',
@@ -341,7 +338,6 @@ const LABELS = {
     curatedTab: 'Core Assignment',
     generatedTab: 'Dynamic Variant',
     newVariantBtn: 'Generate New Variant',
-    openTheory: 'Open Theory',
     showHint: 'Show Method Hint',
     hideHint: 'Hide Hint',
     checkBtn: 'Check Answer',
@@ -379,7 +375,7 @@ function loadInitialWorkState() {
   };
 }
 
-export default function MustaqilIshPage({ projectorMode = false, onSelectTopic }) {
+export default function MustaqilIshPage({ projectorMode = false }) {
   const { lang } = useLanguage();
   const { profile, isTeacher } = useAuth();
   const progress = useProgress();
@@ -921,18 +917,8 @@ export default function MustaqilIshPage({ projectorMode = false, onSelectTopic }
                       )}
                     </div>
 
-                    <div className="flex items-center gap-2 print:hidden">
-                      {onSelectTopic && (
-                        <button
-                          type="button"
-                          onClick={() => onSelectTopic(task.topicId)}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
-                        >
-                          <BookOpen className="w-3.5 h-3.5" />
-                          {L.openTheory}
-                        </button>
-                      )}
-                      {isTeacher && task.isCustom && (
+                    {isTeacher && task.isCustom && (
+                      <div className="flex items-center gap-2 print:hidden">
                         <button
                           type="button"
                           onClick={() => handleDeleteCustomTask(task.uid)}
@@ -941,8 +927,8 @@ export default function MustaqilIshPage({ projectorMode = false, onSelectTopic }
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
-                      )}
-                    </div>
+                      </div>
+                    )}
                   </div>
 
                   <div>

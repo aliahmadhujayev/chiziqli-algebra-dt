@@ -372,10 +372,7 @@ export default function App() {
                 ) : activeView === 'lab' ? (
                   <ResearchLabPage projectorMode={projectorMode} />
                 ) : activeView === 'independent-work' ? (
-                  <MustaqilIshPage
-                    projectorMode={projectorMode}
-                    onSelectTopic={handleSelectTopic}
-                  />
+                  <MustaqilIshPage projectorMode={projectorMode} />
                 ) : activeView === 'analytics' ? (
                   <AnalyticsPage onSelectTopic={handleSelectTopic} />
                 ) : extraMeta ? (
