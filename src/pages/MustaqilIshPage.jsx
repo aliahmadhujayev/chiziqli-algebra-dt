@@ -28,6 +28,14 @@ const CUSTOM_TASKS_KEY = 'chiziqli-algebra-mustaqil-custom-v1';
 const TOTAL_SECTIONS = 17;
 const MAX_TOTAL_SCORE = 10;
 const POINTS_PER_SECTION = MAX_TOTAL_SCORE / TOTAL_SECTIONS; // 0.5882352941176471
+const DISPLAY_POINTS_PER_SECTION = Number(POINTS_PER_SECTION.toFixed(2)); // 0.59
+
+function formatRoundedScore(val) {
+  const num = Number(val) || 0;
+  if (num <= 0) return '0';
+  if (num >= MAX_TOTAL_SCORE) return String(MAX_TOTAL_SCORE);
+  return String(Number(num.toFixed(2)));
+}
 
 const LABELS = {
   uz: {
@@ -354,12 +362,7 @@ export default function MustaqilIshPage({ projectorMode = false }) {
     verifiedSectionCount >= TOTAL_SECTIONS
       ? MAX_TOTAL_SCORE
       : (verifiedSectionCount * MAX_TOTAL_SCORE) / TOTAL_SECTIONS;
-  const compactScore =
-    verifiedSectionCount === 0
-      ? '0'
-      : verifiedSectionCount >= TOTAL_SECTIONS
-        ? '10'
-        : Number(exactScore.toFixed(4));
+  const compactScore = formatRoundedScore(exactScore);
 
   const studentDisplayName = selectedRemoteStudent
     ? selectedRemoteStudent.display_name ||
@@ -516,7 +519,7 @@ export default function MustaqilIshPage({ projectorMode = false }) {
           <span>
             Mustaqil ish bali:{' '}
             <strong>
-              {exactScore} / {MAX_TOTAL_SCORE} bal
+              {compactScore} / {MAX_TOTAL_SCORE} bal
             </strong>
           </span>
         </div>
@@ -560,20 +563,15 @@ export default function MustaqilIshPage({ projectorMode = false }) {
               <div className="text-2xl font-extrabold text-amber-300 mt-0.5">
                 {compactScore} / 10
               </div>
-              {verifiedSectionCount > 0 && verifiedSectionCount < TOTAL_SECTIONS && (
-                <div className="text-[10px] font-mono text-amber-200/90 mt-0.5">
-                  {exactScore} bal
-                </div>
-              )}
             </div>
           </div>
         </div>
 
         <div className="mt-5 pt-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs md:text-sm text-slate-300">
-            1 {L.sectionWord} ={' '}
+            1 {L.sectionWord} ≈{' '}
             <span className="font-mono font-bold text-amber-300">
-              {POINTS_PER_SECTION}
+              {DISPLAY_POINTS_PER_SECTION}
             </span>{' '}
             bal &nbsp;•&nbsp; {TOTAL_SECTIONS} {L.sectionWord} ={' '}
             <span className="font-mono font-bold text-emerald-300">10</span> bal
@@ -767,7 +765,7 @@ export default function MustaqilIshPage({ projectorMode = false }) {
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3 print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            17 ta Mustaqil ish bo‘limi (1 bo‘lim = {POINTS_PER_SECTION} bal)
+            17 ta Mustaqil ish bo‘limi (1 bo‘lim ≈ {DISPLAY_POINTS_PER_SECTION} bal)
           </div>
           <div className="flex items-center gap-2">
             {!isFilteringAll && (
@@ -894,7 +892,7 @@ export default function MustaqilIshPage({ projectorMode = false }) {
                         {sec.deadline}
                       </span>
                       <span className="px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-200 text-xs font-bold">
-                        {POINTS_PER_SECTION} bal
+                        {DISPLAY_POINTS_PER_SECTION} bal
                       </span>
                       <span className="px-2.5 py-1 rounded-lg bg-cyan-100 dark:bg-cyan-950 text-cyan-800 dark:text-cyan-200 text-xs font-semibold">
                         {L.answeredCount}: {answeredInSection}/{sec.items.length}
