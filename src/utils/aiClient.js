@@ -24,7 +24,7 @@ export async function callAiUstoz(payload) {
         ok: false,
         code: 'LOCAL_DEV_UNAVAILABLE',
         error:
-          "Lokal Vite serverda `/api/ai-ustoz` serverless funksiyasi ishlamaydi. Vercelda ishlatish uchun loyiha sozlamalariga `ANTHROPIC_API_KEY` qo'shing, hozircha esa Offline Kalkulyatordan foydalaning.",
+          "AI serverless funksiyasiga ulanib bo'lmadi. Vercel Environment Variables bo'limiga GEMINI_API_KEY yoki ANTHROPIC_API_KEY qo'shing; ungacha Offline Kalkulyatordan foydalaning.",
       };
     }
 

@@ -9,6 +9,9 @@ import {
   CheckCircle2,
   FileImage,
   ClipboardPaste,
+  Camera,
+  VideoOff,
+  RefreshCw,
 } from 'lucide-react';
 import MatrixInput, { normalizeMatrix } from '../components/MatrixInput';
 import { MatrixView, TipBox } from '../components/MathBlock';
@@ -16,7 +19,7 @@ import { MathTex, RichMath } from '../components/MathTex';
 import { TeachingSteps } from '../components/AiTutorBox';
 import { useLanguage } from '../context/LanguageContext';
 import { callAiUstoz } from '../utils/aiClient';
-import { compressImageFile } from '../utils/imageUtils';
+import { compressImageFile, compressVideoFrame } from '../utils/imageUtils';
 import {
   addMatrices,
   detN,
@@ -431,7 +434,7 @@ function InteractiveCalculatorTab() {
 /*  2-TAB: Suratdan masala yechish (Photo Solver)                             */
 /* -------------------------------------------------------------------------- */
 
-function PhotoSolverTab({ onSwitchToCalculator }) {
+function PhotoSolverTab({ onSwitchToCalculator, cameraRequestCount = 0 }) {
   const { lang } = useLanguage();
   const [imageData, setImageData] = useState(null);
   const [extraHint, setExtraHint] = useState('');
@@ -439,7 +442,78 @@ function PhotoSolverTab({ onSwitchToCalculator }) {
   const [solution, setSolution] = useState('');
   const [errorInfo, setErrorInfo] = useState(null);
   const [isDragging, setIsDragging] = useState(false);
+
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraBusy, setCameraBusy] = useState(false);
+  const [facingMode, setFacingMode] = useState('environment');
+
   const fileRef = useRef(null);
+  const captureInputRef = useRef(null);
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+
+  const stopCameraStream = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((tr) => tr.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setCameraOpen(false);
+  };
+
+  const startCamera = async (mode = facingMode) => {
+    setErrorInfo(null);
+    if (!navigator?.mediaDevices?.getUserMedia) {
+      captureInputRef.current?.click();
+      return;
+    }
+    stopCameraStream();
+    setCameraBusy(true);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: mode },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+        },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setCameraOpen(true);
+    } catch {
+      setErrorInfo({
+        code: 'CAMERA_DENIED',
+        error:
+          "Kameraga ruxsat berilmadi yoki qurilmada kamera topilmadi. «Rasm fayl / Mobil kamera» tugmasi orqali rasm yuklashingiz mumkin.",
+      });
+    } finally {
+      setCameraBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    if (cameraOpen && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+      videoRef.current.play().catch(() => {});
+    }
+  }, [cameraOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((tr) => tr.stop());
+        streamRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (cameraRequestCount > 0) {
+      startCamera(facingMode);
+    }
+  }, [cameraRequestCount]);
 
   const handleFile = async (file) => {
     if (!file) return;
@@ -473,16 +547,16 @@ function PhotoSolverTab({ onSwitchToCalculator }) {
     return () => window.removeEventListener('paste', onPaste);
   }, []);
 
-  const handleSolvePhoto = async () => {
-    if (!imageData || loading) return;
+  const solveImagePayload = async (imgObj) => {
+    if (!imgObj || loading) return;
     setLoading(true);
     setErrorInfo(null);
     setSolution('');
 
     const res = await callAiUstoz({
       mode: 'photo',
-      imageBase64: imageData.base64,
-      mediaType: imageData.mediaType,
+      imageBase64: imgObj.base64,
+      mediaType: imgObj.mediaType,
       prompt: extraHint,
       lang,
     });
@@ -495,7 +569,30 @@ function PhotoSolverTab({ onSwitchToCalculator }) {
     setSolution(res.reply);
   };
 
+  const handleSolvePhoto = async () => {
+    await solveImagePayload(imageData);
+  };
+
+  const handleCaptureAndSolve = async () => {
+    if (!videoRef.current) return;
+    try {
+      const captured = compressVideoFrame(videoRef.current, 1600, 0.86);
+      stopCameraStream();
+      setImageData(captured);
+      await solveImagePayload(captured);
+    } catch (err) {
+      setErrorInfo({ code: 'CAMERA_CAPTURE_ERROR', error: err.message });
+    }
+  };
+
+  const handleFlipCamera = () => {
+    const nextMode = facingMode === 'environment' ? 'user' : 'environment';
+    setFacingMode(nextMode);
+    startCamera(nextMode);
+  };
+
   const handleClear = () => {
+    stopCameraStream();
     setImageData(null);
     setExtraHint('');
     setSolution('');
@@ -504,6 +601,62 @@ function PhotoSolverTab({ onSwitchToCalculator }) {
 
   return (
     <div className="space-y-6">
+      {cameraOpen && (
+        <div className="overflow-hidden rounded-2xl border-2 border-indigo-500 bg-slate-950 p-4 text-white shadow-lg">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-extrabold">
+              <Camera className="h-4 w-4 text-emerald-400" />
+              <span>Kamerani misolga qarating va «Rasmga olib yechish» ni bosing</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleFlipCamera}
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-bold hover:bg-slate-700"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                <span>Kamerani aylantirish</span>
+              </button>
+              <button
+                type="button"
+                onClick={stopCameraStream}
+                className="inline-flex items-center gap-1 rounded-xl border border-rose-800 bg-rose-950/60 px-3 py-1.5 text-xs font-bold text-rose-200 hover:bg-rose-900/60"
+              >
+                <VideoOff className="h-3.5 w-3.5" />
+                <span>Yopish</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="relative mx-auto aspect-video max-w-3xl overflow-hidden rounded-xl bg-black">
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              muted
+              className="h-full w-full object-cover"
+            />
+            <div className="pointer-events-none absolute inset-6 rounded-xl border-2 border-dashed border-emerald-400/80 shadow-[0_0_0_9999px_rgba(2,6,23,0.3)]">
+              <span className="absolute -top-3 left-4 rounded bg-emerald-600 px-2 py-0.5 text-[11px] font-extrabold text-white">
+                Misolni shu ramkaga qarating
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-4 flex justify-center">
+            <button
+              type="button"
+              onClick={handleCaptureAndSolve}
+              disabled={loading}
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-extrabold text-white shadow-md hover:bg-emerald-500 disabled:opacity-50"
+            >
+              <Camera className="h-4 w-4" />
+              <span>📸 Rasmga olib darhol yechish</span>
+            </button>
+          </div>
+        </div>
+      )}
+
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -532,18 +685,46 @@ function PhotoSolverTab({ onSwitchToCalculator }) {
           }}
           className="hidden"
         />
+        <input
+          ref={captureInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = '';
+            if (f) {
+              compressImageFile(f, 1600, 0.85)
+                .then((compressed) => {
+                  setImageData(compressed);
+                  solveImagePayload(compressed);
+                })
+                .catch((err) => setErrorInfo({ code: 'IMAGE_ERROR', error: err.message }));
+            }
+          }}
+          className="hidden"
+        />
 
         <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
           <UploadCloud className="h-7 w-7" />
         </div>
         <h3 className="text-base font-extrabold text-slate-900 dark:text-white sm:text-lg">
-          Masala rasmini tashlang (Drag &amp; Drop), tanlang yoki Ctrl+V bosing
+          Kamerani qarating, rasm tashlang yoki Ctrl+V bosing
         </h3>
         <p className="mt-1 max-w-xl text-xs text-slate-600 dark:text-slate-400 sm:text-sm">
-          Kompyuterdan skrinshotni to&apos;g&apos;ridan-to&apos;g&apos;ri <strong>Ctrl+V</strong> bilan joylashingiz yoki fayl tanlashingiz mumkin (avtomatik 1600px gacha siqiladi).
+          Kamerani misolga qaratib rasmga olsangiz, AI Ustoz masalani tanib qadamma-qadam yechib ko&apos;rsatadi.
         </p>
 
         <div className="mt-4 flex flex-wrap justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => startCamera(facingMode)}
+            disabled={cameraBusy}
+            className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-extrabold text-white shadow-sm hover:bg-rose-700 disabled:opacity-50"
+          >
+            <Camera className="h-4 w-4" />
+            <span>{cameraBusy ? 'Kamera ochilmoqda...' : 'Kamerani ochish'}</span>
+          </button>
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
@@ -617,7 +798,7 @@ function PhotoSolverTab({ onSwitchToCalculator }) {
               <p>{errorInfo.error}</p>
               <p className="text-xs font-medium opacity-85">
                 Eslatma: Vercel Project Settings → Environment Variables bo&apos;limiga{' '}
-                <code>ANTHROPIC_API_KEY</code> qo&apos;shilsa, Photo Solver to&apos;liq ishlaydi.
+                <code>GEMINI_API_KEY</code> (yoki <code>ANTHROPIC_API_KEY</code>) qo&apos;shilsa, Kamera &amp; Photo Solver to&apos;liq ishlaydi.
               </p>
             </div>
           </div>
@@ -632,13 +813,30 @@ function PhotoSolverTab({ onSwitchToCalculator }) {
         </div>
       )}
 
+      {loading && (
+        <div className="flex items-center justify-center gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-6 text-sm font-extrabold text-indigo-800 dark:border-indigo-900 dark:bg-indigo-950/30 dark:text-indigo-200">
+          <div className="h-5 w-5 animate-spin rounded-full border-2 border-indigo-300 border-t-indigo-600" />
+          <span>AI Ustoz rasmdagi misolni tanib, bosqichma-bosqich yechmoqda...</span>
+        </div>
+      )}
+
       {solution && (
-        <div className="space-y-3 rounded-2xl border-2 border-emerald-300 bg-white p-5 shadow-sm dark:border-emerald-800 dark:bg-slate-900 sm:p-6">
-          <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300">
-            <CheckCircle2 className="h-5 w-5" />
-            <h4 className="text-base font-extrabold sm:text-lg">
-              AI Ustoz yechimi (Photo Solver)
-            </h4>
+        <div className="space-y-4 rounded-2xl border-2 border-emerald-300 bg-white p-5 shadow-sm dark:border-emerald-800 dark:bg-slate-900 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300">
+              <CheckCircle2 className="h-5 w-5" />
+              <h4 className="text-base font-extrabold sm:text-lg">
+                Tanilgan masala va qadamma-qadam yechimi
+              </h4>
+            </div>
+            <button
+              type="button"
+              onClick={() => startCamera(facingMode)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-extrabold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200"
+            >
+              <Camera className="h-3.5 w-3.5" />
+              <span>Yana kameraga olish</span>
+            </button>
           </div>
           <div className="space-y-2 text-sm leading-relaxed text-slate-800 dark:text-slate-200 sm:text-base">
             {solution.split('\n').map((line, i) =>
@@ -670,7 +868,13 @@ function PhotoSolverTab({ onSwitchToCalculator }) {
 
 export default function CalculatorHubPage() {
   const [tab, setTab] = useState('calc'); // 'calc' | 'photo'
+  const [cameraRequestCount, setCameraRequestCount] = useState(0);
   const { t } = useLanguage();
+
+  const handleOpenCameraSolver = () => {
+    setTab('photo');
+    setCameraRequestCount((c) => c + 1);
+  };
 
   return (
     <div className="lesson-surface space-y-6">
@@ -679,14 +883,14 @@ export default function CalculatorHubPage() {
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-0.5 text-xs font-bold text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300">
               <Calculator className="h-3.5 w-3.5" />
-              <span>Offline + Claude Vision AI</span>
+              <span>Offline + Kamera AI Vision</span>
             </span>
             <h1 className="lesson-title mt-2 text-2xl font-extrabold text-slate-900 dark:text-white sm:text-3xl">
               {t('nav.calculator', 'Kalkulyator & Photo Solver')}
             </h1>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-              Matritsa va determinant amallarini qadamma-qadam hisoblang yoki masala rasmini yuklab
-              yechim oling.
+              Matritsa va determinant amallarini qadamma-qadam hisoblang yoki kamerani misolga
+              qaratib tanib yechim oling.
             </p>
           </div>
 
@@ -715,6 +919,14 @@ export default function CalculatorHubPage() {
               <FileImage className="h-4 w-4" />
               <span>2. Suratdan yechish (Photo Solver)</span>
             </button>
+            <button
+              type="button"
+              onClick={handleOpenCameraSolver}
+              className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-rose-700"
+            >
+              <Camera className="h-4 w-4" />
+              <span>Kamera bilan yechish</span>
+            </button>
           </div>
         </div>
       </section>
@@ -723,7 +935,10 @@ export default function CalculatorHubPage() {
         {tab === 'calc' ? (
           <InteractiveCalculatorTab />
         ) : (
-          <PhotoSolverTab onSwitchToCalculator={() => setTab('calc')} />
+          <PhotoSolverTab
+            onSwitchToCalculator={() => setTab('calc')}
+            cameraRequestCount={cameraRequestCount}
+          />
         )}
       </section>
     </div>

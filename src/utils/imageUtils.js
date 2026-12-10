@@ -52,3 +52,46 @@ export function compressImageFile(file, maxSize = 1600, quality = 0.84) {
     reader.readAsDataURL(file);
   });
 }
+
+/**
+ * Jonli kamera (<video>) kadrini rasmga olib, maksimal 1600px gacha siqish
+ */
+export function compressVideoFrame(videoEl, maxSize = 1600, quality = 0.86) {
+  if (!videoEl || !videoEl.videoWidth || !videoEl.videoHeight) {
+    throw new Error('Kamera tasviri hali tayyor emas.');
+  }
+
+  let width = videoEl.videoWidth;
+  let height = videoEl.videoHeight;
+  if (width > maxSize || height > maxSize) {
+    if (width >= height) {
+      height = Math.round((height * maxSize) / width);
+      width = maxSize;
+    } else {
+      width = Math.round((width * maxSize) / height);
+      height = maxSize;
+    }
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, width, height);
+  ctx.drawImage(videoEl, 0, 0, width, height);
+
+  const mediaType = 'image/jpeg';
+  const dataUrl = canvas.toDataURL(mediaType, quality);
+  const base64 = dataUrl.split(',')[1] || '';
+  const approxKb = Math.round((base64.length * 3) / 4 / 1024);
+
+  return {
+    dataUrl,
+    base64,
+    mediaType,
+    width,
+    height,
+    approxKb,
+  };
+}

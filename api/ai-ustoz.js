@@ -13,6 +13,13 @@ const ALLOWED_MODELS = new Set([
 ]);
 const DEFAULT_MODEL = 'claude-sonnet-4-20250514';
 
+const ALLOWED_GEMINI_MODELS = new Set([
+  'gemini-2.5-flash',
+  'gemini-2.5-pro',
+  'gemini-2.0-flash',
+]);
+const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+
 // Oddiy IP bo'yicha daqiqalik limit (DDoS va kvotani himoyalash)
 const rateBuckets = new Map();
 const RATE_WINDOW_MS = 60 * 1000;
@@ -99,13 +106,22 @@ export default async function handler(req, res) {
     });
   }
 
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) {
+  const geminiKey = String(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
+  const claudeKey = String(process.env.ANTHROPIC_API_KEY || '').trim();
+  const preferred = String(process.env.AI_PROVIDER || '').trim().toLowerCase();
+
+  let activeProvider = '';
+  if (preferred === 'claude' && claudeKey) activeProvider = 'claude';
+  else if (preferred === 'gemini' && geminiKey) activeProvider = 'gemini';
+  else if (geminiKey) activeProvider = 'gemini';
+  else if (claudeKey) activeProvider = 'claude';
+
+  if (!activeProvider) {
     return res.status(503).json({
       ok: false,
       code: 'MISSING_API_KEY',
       error:
-        "ANTHROPIC_API_KEY topilmadi. Vercel Project Settings -> Environment Variables bo'limiga ANTHROPIC_API_KEY qo'shing va qayta deploy qiling.",
+        "AI kalit topilmadi. Vercel Project Settings -> Environment Variables bo'limiga GEMINI_API_KEY (Google AI Studio) yoki ANTHROPIC_API_KEY qo'shing va qayta deploy qiling.",
     });
   }
 
@@ -128,43 +144,29 @@ export default async function handler(req, res) {
     }
 
     const system = buildSystemPrompt({ lang, topicTitle, weakConcepts });
-    const envModel = (process.env.CLAUDE_MODEL || '').trim();
-    const model = ALLOWED_MODELS.has(envModel) ? envModel : DEFAULT_MODEL;
-
-    let messages = [];
+    let cleanBase64 = '';
+    let safeMediaType = 'image/jpeg';
+    let userInstruction = '';
+    let safeHistory = [];
+    let cleanMsg = '';
 
     if (mode === 'photo') {
       if (!imageBase64 || typeof imageBase64 !== 'string') {
         return res.status(400).json({ ok: false, error: 'Rasm yuborilmadi (imageBase64 bo‘sh).' });
       }
-      const cleanBase64 = imageBase64.replace(/^data:[^;]+;base64,/, '');
+      cleanBase64 = imageBase64.replace(/^data:[^;]+;base64,/, '');
       if (cleanBase64.length > 6_000_000) {
         return res.status(413).json({ ok: false, error: 'Rasm hajmi juda katta (maks. 4 MB).' });
       }
-      const safeMediaType = ALLOWED_MEDIA_TYPES.has(mediaType) ? mediaType : 'image/jpeg';
+      safeMediaType = ALLOWED_MEDIA_TYPES.has(mediaType) ? mediaType : 'image/jpeg';
       const cleanPrompt = String(prompt || '').trim().slice(0, 1000);
-      const userInstruction = cleanPrompt
-        ? `Rasmdagi matematik masalani diqqat bilan o'qi, shartini yoz va bosqichma-bosqich yechib tushuntir. Qo'shimcha izoh: ${cleanPrompt}`
-        : "Rasmdagi matematik masalani diqqat bilan o'qi, shartini qisqacha yozib ol va bosqichma-bosqich sodda qilib yechib ber.";
-
-      messages = [
-        {
-          role: 'user',
-          content: [
-            {
-              type: 'image',
-              source: {
-                type: 'base64',
-                media_type: safeMediaType,
-                data: cleanBase64,
-              },
-            },
-            { type: 'text', text: userInstruction },
-          ],
-        },
-      ];
+      const basePhotoPrompt =
+        "Rasmdagi matematik masalani diqqat bilan o'qi va javobni quyidagi 3 qismda aniq KaTeX ($...$ va $$...$$) formatida ber:\n1) **Tanilgan masala:** rasmdagi tenglama/ifoda/matritsani aniq ko'chirib yoz.\n2) **Qadamma-qadam yechish:** har bir qadamni va qo'llangan qoidani tushunarli tushuntir.\n3) **Yakuniy javob:** oxirgi aniq natijani yoz.";
+      userInstruction = cleanPrompt
+        ? `${basePhotoPrompt}\nQo'shimcha ko'rsatma: ${cleanPrompt}`
+        : basePhotoPrompt;
     } else {
-      const safeHistory = Array.isArray(history)
+      safeHistory = Array.isArray(history)
         ? history
             .slice(-10)
             .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && m.content)
@@ -174,27 +176,123 @@ export default async function handler(req, res) {
             }))
         : [];
 
-      const cleanMsg = String(message || '').trim();
+      cleanMsg = String(message || '').trim();
       if (!cleanMsg) {
         return res.status(400).json({ ok: false, error: 'Savol matni bo‘sh.' });
       }
       if (cleanMsg.length > 4000) {
         return res.status(400).json({ ok: false, error: 'Savol matni 4000 belgidan oshmasligi kerak.' });
       }
-
-      messages = [
-        ...safeHistory,
-        {
-          role: 'user',
-          content: cleanMsg,
-        },
-      ];
     }
+
+    if (activeProvider === 'gemini') {
+      const envGemModel = String(process.env.GEMINI_MODEL || '').trim();
+      const geminiModel = ALLOWED_GEMINI_MODELS.has(envGemModel) ? envGemModel : DEFAULT_GEMINI_MODEL;
+
+      const contents =
+        mode === 'photo'
+          ? [
+              {
+                role: 'user',
+                parts: [
+                  {
+                    inline_data: {
+                      mime_type: safeMediaType,
+                      data: cleanBase64,
+                    },
+                  },
+                  { text: userInstruction },
+                ],
+              },
+            ]
+          : [
+              ...safeHistory.map((m) => ({
+                role: m.role === 'assistant' ? 'model' : 'user',
+                parts: [{ text: m.content }],
+              })),
+              {
+                role: 'user',
+                parts: [{ text: cleanMsg }],
+              },
+            ];
+
+      const upstream = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent`,
+        {
+          method: 'POST',
+          headers: {
+            'x-goog-api-key': geminiKey,
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: system }],
+            },
+            contents,
+            generationConfig: {
+              temperature: 0.3,
+              maxOutputTokens: 2048,
+            },
+          }),
+        },
+      );
+
+      const data = await upstream.json().catch(() => ({}));
+      if (!upstream.ok) {
+        return res.status(upstream.status).json({
+          ok: false,
+          code: 'GEMINI_ERROR',
+          error: data?.error?.message || `Gemini API xatosi (${upstream.status})`,
+        });
+      }
+
+      const reply = Array.isArray(data?.candidates?.[0]?.content?.parts)
+        ? data.candidates[0].content.parts
+            .map((part) => part?.text)
+            .filter(Boolean)
+            .join('\n\n')
+        : '';
+
+      return res.status(200).json({
+        ok: true,
+        reply: reply || 'Javob olinmadi.',
+        model: geminiModel,
+      });
+    }
+
+    // Claude (Anthropic) rejimi
+    const envModel = (process.env.CLAUDE_MODEL || '').trim();
+    const model = ALLOWED_MODELS.has(envModel) ? envModel : DEFAULT_MODEL;
+    const messages =
+      mode === 'photo'
+        ? [
+            {
+              role: 'user',
+              content: [
+                {
+                  type: 'image',
+                  source: {
+                    type: 'base64',
+                    media_type: safeMediaType,
+                    data: cleanBase64,
+                  },
+                },
+                { type: 'text', text: userInstruction },
+              ],
+            },
+          ]
+        : [
+            ...safeHistory,
+            {
+              role: 'user',
+              content: cleanMsg,
+            },
+          ];
 
     const upstream = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
-        'x-api-key': apiKey,
+        'x-api-key': claudeKey,
         'anthropic-version': '2023-06-01',
         'content-type': 'application/json',
       },
