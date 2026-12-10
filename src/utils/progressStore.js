@@ -22,6 +22,7 @@ const DEFAULT_STATE = {
     variant: 1,
     notes: {},
     answers: {},
+    exerciseAnswers: {},
     verifiedIds: [],
     xpClaimedIds: [],
     timestamps: {},
@@ -60,6 +61,10 @@ function loadProgress() {
       answers:
         base.independentWork?.answers && typeof base.independentWork.answers === 'object'
           ? base.independentWork.answers
+          : {},
+      exerciseAnswers:
+        base.independentWork?.exerciseAnswers && typeof base.independentWork.exerciseAnswers === 'object'
+          ? base.independentWork.exerciseAnswers
           : {},
       verifiedIds: Array.isArray(base.independentWork?.verifiedIds)
         ? base.independentWork.verifiedIds
@@ -251,6 +256,10 @@ export function mergeRemoteProgress(remote) {
     variant: Number(locIndep.variant) || Number(remIndep.variant) || 1,
     notes: { ...(remIndep.notes || {}), ...(locIndep.notes || {}) },
     answers: { ...(remIndep.answers || {}), ...(locIndep.answers || {}) },
+    exerciseAnswers: {
+      ...(remIndep.exerciseAnswers || {}),
+      ...(locIndep.exerciseAnswers || {}),
+    },
     verifiedIds: Array.isArray(remIndep.verifiedIds)
       ? remIndep.verifiedIds
       : Array.isArray(locIndep.verifiedIds)
