@@ -8,6 +8,7 @@ import {
   PenTool,
   Trophy,
   FlaskConical,
+  ClipboardList,
   BarChart3,
 } from 'lucide-react';
 import { SECTIONS, TOPICS } from '../data/topics';
@@ -21,6 +22,7 @@ const MAIN_NAV_ITEMS = [
   { id: 'board', labelKey: 'nav.board', icon: PenTool },
   { id: 'arena', labelKey: 'nav.arena', icon: Trophy },
   { id: 'lab', labelKey: 'nav.lab', icon: FlaskConical },
+  { id: 'independent-work', labelKey: 'nav.independentWork', icon: ClipboardList },
   { id: 'analytics', labelKey: 'nav.analytics', icon: BarChart3 },
 ];
 

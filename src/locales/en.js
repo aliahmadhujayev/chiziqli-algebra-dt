@@ -23,6 +23,7 @@ const en = {
     board: 'Collaborative Board',
     arena: 'Competitions',
     lab: 'Science Lab',
+    independentWork: 'Independent Work',
     analytics: 'Monitoring & Analytics',
   },
   header: {
@@ -85,6 +86,8 @@ const en = {
       'Timed math challenges, XP points, achievements, and student leaderboards.',
     labDesc:
       'Interactive simulation lab for physical oscillations, phase portraits, and 3D planes.',
+    independentWorkDesc:
+      'Variant-based independent study assignments across all 17 topics with KaTeX scratchpad, auto-check, and printable report.',
     analyticsDesc:
       'Student mastery metrics, completed lessons, XP breakdown, and mistake review.',
     xpLabel: 'Total XP',

@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import {
   Map,
   Calculator,
+  ClipboardList,
   PenTool,
   Trophy,
   FlaskConical,
@@ -28,6 +29,7 @@ const WhiteboardPage = lazy(() => import('./pages/WhiteboardPage'));
 const CompetitionPage = lazy(() => import('./pages/CompetitionPage'));
 const ResearchLabPage = lazy(() => import('./pages/ResearchLabPage'));
 const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'));
+const MustaqilIshPage = lazy(() => import('./pages/MustaqilIshPage'));
 
 function PageLoader() {
   return (
@@ -70,6 +72,12 @@ const EXTRA_VIEWS = {
     labelKey: 'nav.lab',
     descKey: 'pages.labDesc',
     icon: FlaskConical,
+  },
+  'independent-work': {
+    hash: 'mustaqil-ish',
+    labelKey: 'nav.independentWork',
+    descKey: 'pages.independentWorkDesc',
+    icon: ClipboardList,
   },
   analytics: {
     hash: 'analitika',
@@ -363,6 +371,11 @@ export default function App() {
                   />
                 ) : activeView === 'lab' ? (
                   <ResearchLabPage projectorMode={projectorMode} />
+                ) : activeView === 'independent-work' ? (
+                  <MustaqilIshPage
+                    projectorMode={projectorMode}
+                    onSelectTopic={handleSelectTopic}
+                  />
                 ) : activeView === 'analytics' ? (
                   <AnalyticsPage onSelectTopic={handleSelectTopic} />
                 ) : extraMeta ? (

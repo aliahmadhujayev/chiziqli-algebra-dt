@@ -23,6 +23,7 @@ const uz = {
     board: 'Jamoaviy doska',
     arena: 'Musobaqalar',
     lab: 'Ilmiy laboratoriya',
+    independentWork: 'Mustaqil ish',
     analytics: 'Monitoring & Analitika',
   },
   header: {
@@ -85,6 +86,8 @@ const uz = {
       "Tezkor matematik bellashuvlar, vaqtga qarshi testlar, XP ballar va sinf reytingi.",
     labDesc:
       "Matematik modellashtirish, fizik tebranishlar, faza portretlari va 3D fazo tajriba laboratoriyasi.",
+    independentWorkDesc:
+      "Barcha 17 ta mavzu bo'yicha variantli mustaqil ish topshiriqlari, yozma yechim daftari, avtomatik tekshiruv va hisobot.",
     analyticsDesc:
       "Talabaning tugatilgan mavzulari, XP ballari, yutuqlar va xato qilgan formulalar tahlili.",
     xpLabel: 'Jami XP',
