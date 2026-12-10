@@ -24,6 +24,7 @@ const en = {
     arena: 'Competitions',
     lab: 'Science Lab',
     independentWork: 'Independent Work',
+    news: 'News',
     analytics: 'Monitoring & Analytics',
   },
   header: {
@@ -88,6 +89,8 @@ const en = {
       'Interactive simulation lab for physical oscillations, phase portraits, and 3D planes.',
     independentWorkDesc:
       'Variant-based independent study assignments across all 17 topics with KaTeX scratchpad, auto-check, and printable report.',
+    newsDesc:
+      'AI & algebra research updates refreshed every 2 days alongside famous unsolved problems in mathematics.',
     analyticsDesc:
       'Student mastery metrics, completed lessons, XP breakdown, and mistake review.',
     xpLabel: 'Total XP',

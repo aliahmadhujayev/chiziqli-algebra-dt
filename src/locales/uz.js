@@ -24,6 +24,7 @@ const uz = {
     arena: 'Musobaqalar',
     lab: 'Ilmiy laboratoriya',
     independentWork: 'Mustaqil ish',
+    news: 'Yangiliklar',
     analytics: 'Monitoring & Analitika',
   },
   header: {
@@ -88,6 +89,8 @@ const uz = {
       "Matematik modellashtirish, fizik tebranishlar, faza portretlari va 3D fazo tajriba laboratoriyasi.",
     independentWorkDesc:
       "Barcha 17 ta mavzu bo'yicha variantli mustaqil ish topshiriqlari, yozma yechim daftari, avtomatik tekshiruv va hisobot.",
+    newsDesc:
+      "Har 2 kunda yangilanadigan AI va algebra yangiliklari hamda fanda hali javobi topilmagan misol va masalalar.",
     analyticsDesc:
       "Talabaning tugatilgan mavzulari, XP ballari, yutuqlar va xato qilgan formulalar tahlili.",
     xpLabel: 'Jami XP',

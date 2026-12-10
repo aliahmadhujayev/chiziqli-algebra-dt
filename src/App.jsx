@@ -3,6 +3,7 @@ import {
   Map,
   Calculator,
   ClipboardList,
+  Newspaper,
   PenTool,
   Trophy,
   FlaskConical,
@@ -30,6 +31,7 @@ const CompetitionPage = lazy(() => import('./pages/CompetitionPage'));
 const ResearchLabPage = lazy(() => import('./pages/ResearchLabPage'));
 const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'));
 const MustaqilIshPage = lazy(() => import('./pages/MustaqilIshPage'));
+const NewsPage = lazy(() => import('./pages/NewsPage'));
 
 function PageLoader() {
   return (
@@ -78,6 +80,12 @@ const EXTRA_VIEWS = {
     labelKey: 'nav.independentWork',
     descKey: 'pages.independentWorkDesc',
     icon: ClipboardList,
+  },
+  news: {
+    hash: 'yangiliklar',
+    labelKey: 'nav.news',
+    descKey: 'pages.newsDesc',
+    icon: Newspaper,
   },
   analytics: {
     hash: 'analitika',
@@ -399,6 +407,11 @@ export default function App() {
                   <MustaqilIshPage
                     projectorMode={projectorMode}
                     initialStudentId={inspectStudentId}
+                  />
+                ) : activeView === 'news' ? (
+                  <NewsPage
+                    onSelectTopic={handleSelectTopic}
+                    projectorMode={projectorMode}
                   />
                 ) : activeView === 'analytics' ? (
                   <AnalyticsPage
