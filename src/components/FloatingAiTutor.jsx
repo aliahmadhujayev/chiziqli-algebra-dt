@@ -340,18 +340,21 @@ export default function FloatingAiTutor({
 
   return (
     <>
-      {/* Qalqib chiquvchi asosiy tugma */}
+      {/* Qalqib chiquvchi asosiy tugma (sukutda faqat logo, ustiga kelganda kengayadi) */}
       {!isOpen && (
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className={`print:hidden fixed right-4 bottom-4 z-40 flex items-center gap-2.5 rounded-full border border-indigo-400/50 bg-slate-900/95 text-white shadow-xl backdrop-blur-md transition hover:-translate-y-0.5 hover:bg-indigo-950 ${
-            projectorMode ? 'px-3 py-2 text-xs' : 'px-3.5 py-2.5 text-sm'
+          className={`group print:hidden fixed right-4 bottom-4 z-40 flex items-center rounded-full border border-indigo-400/50 bg-slate-900/95 text-white shadow-xl backdrop-blur-md transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-indigo-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+            projectorMode
+              ? 'p-1.5 text-xs hover:pr-3.5 focus-visible:pr-3.5'
+              : 'p-1.5 text-sm hover:pr-4 focus-visible:pr-4'
           }`}
           aria-label="AI Ustozni ochish"
+          title="AI Ustoz"
         >
-          <TeacherAvatar state={avatarState} size={projectorMode ? 32 : 38} />
-          <div className="pr-1 text-left">
+          <TeacherAvatar state={avatarState} size={projectorMode ? 32 : 40} />
+          <div className="max-w-0 overflow-hidden whitespace-nowrap text-left opacity-0 transition-all duration-300 ease-out group-hover:ml-2.5 group-hover:max-w-[200px] group-hover:opacity-100 group-focus-visible:ml-2.5 group-focus-visible:max-w-[200px] group-focus-visible:opacity-100">
             <p className="font-extrabold leading-tight">AI Ustoz</p>
             {!projectorMode && (
               <p className="text-[11px] font-medium text-cyan-300">Savol bering · Ovoz/Rasm</p>
