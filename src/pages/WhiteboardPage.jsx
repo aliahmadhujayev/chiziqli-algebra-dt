@@ -729,7 +729,7 @@ export default function WhiteboardPage({ projectorMode = false }) {
               key={stk.id}
               onPointerDown={(e) => handleStickerDown(e, stk.id)}
               style={{ left: `${stk.xPct}%`, top: `${stk.yPct}%` }}
-              className="group absolute z-10 cursor-move rounded-xl border-2 border-indigo-400 bg-indigo-50/95 px-3 py-1.5 text-sm font-bold text-slate-900 shadow-md backdrop-blur"
+              className="group absolute z-10 cursor-move touch-none rounded-xl border-2 border-indigo-400 bg-indigo-50/95 px-3 py-1.5 text-sm font-bold text-slate-900 shadow-md backdrop-blur"
             >
               <RichMath text={stk.tex} />
               <button

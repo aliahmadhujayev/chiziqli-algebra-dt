@@ -146,12 +146,22 @@ export default function FloatingAiTutor({
   const scrollRef = useRef(null);
 
   useEffect(() => {
+    if (window.__pendingAiOpen) {
+      setIsOpen(true);
+      if (window.__pendingAiPrompt) {
+        setInput(window.__pendingAiPrompt);
+      }
+      window.__pendingAiOpen = false;
+      window.__pendingAiPrompt = '';
+    }
     const onOpenEvent = (event) => {
       setIsOpen(true);
       const customPrompt = event?.detail?.prompt;
       if (customPrompt) {
         setInput(customPrompt);
       }
+      window.__pendingAiOpen = false;
+      window.__pendingAiPrompt = '';
     };
     window.addEventListener('open-ai-ustoz', onOpenEvent);
     return () => window.removeEventListener('open-ai-ustoz', onOpenEvent);

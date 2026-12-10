@@ -127,6 +127,14 @@ export default function App() {
 
   useEffect(() => {
     recordDailyVisit();
+    const queuePendingAi = (event) => {
+      if (event?.detail?.prompt) {
+        window.__pendingAiPrompt = event.detail.prompt;
+      }
+      window.__pendingAiOpen = true;
+    };
+    window.addEventListener('open-ai-ustoz', queuePendingAi);
+    return () => window.removeEventListener('open-ai-ustoz', queuePendingAi);
   }, []);
 
   const handleSplashFinish = () => {

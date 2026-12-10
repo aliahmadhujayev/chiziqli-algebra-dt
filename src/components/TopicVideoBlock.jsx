@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   PlayCircle,
   Clock,
@@ -25,18 +25,39 @@ export default function TopicVideoBlock({ topic }) {
 
   const [urlInput, setUrlInput] = useState(savedUrl);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [urlError, setUrlError] = useState('');
+
+  useEffect(() => {
+    setUrlInput(savedUrl);
+    setUrlError('');
+  }, [savedUrl, topic?.id]);
 
   if (!video) return null;
 
   const handleSaveUrl = (e) => {
     e.preventDefault();
-    setTopicVideoUrl(topic.id, urlInput);
+    const trimmed = urlInput.trim();
+    if (!trimmed) {
+      setUrlError('');
+      setTopicVideoUrl(topic.id, '');
+      setSavedNotice(true);
+      setTimeout(() => setSavedNotice(false), 2500);
+      return;
+    }
+    const parsed = parseYoutubeId(trimmed);
+    if (!parsed) {
+      setUrlError("To'g'ri YouTube video havolasi (watch?v=..., youtu.be/..., shorts/...) yoki 11 belgili video ID kiriting.");
+      return;
+    }
+    setUrlError('');
+    setTopicVideoUrl(topic.id, trimmed);
     setSavedNotice(true);
     setTimeout(() => setSavedNotice(false), 2500);
   };
 
   const handleClearUrl = () => {
     setUrlInput('');
+    setUrlError('');
     setTopicVideoUrl(topic.id, '');
   };
 
@@ -135,6 +156,11 @@ export default function TopicVideoBlock({ topic }) {
                   </button>
                 )}
               </div>
+              {urlError && (
+                <p className="mt-2 text-xs font-bold text-rose-600 dark:text-rose-400">
+                  {urlError}
+                </p>
+              )}
             </form>
           )}
         </div>

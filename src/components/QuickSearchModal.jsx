@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X, BookOpen, Compass, ArrowRight } from 'lucide-react';
 import { SECTIONS, TOPICS } from '../data/topics';
+import { TOPIC_EXTRAS } from '../data/topicExtras';
 import { useLanguage } from '../context/LanguageContext';
 
 export default function QuickSearchModal({ isOpen, onClose, onSelectTopic, onNavigateView, navItems = [] }) {
@@ -27,23 +28,29 @@ export default function QuickSearchModal({ isOpen, onClose, onSelectTopic, onNav
         subtitle: t('nav.mainSectionsLabel', "Asosiy bo'limlar"),
       }));
 
-    const matchedTopics = TOPICS.filter((topic) => {
-      if (!q) return true;
+    const matchedTopics = TOPICS.map((topic) => {
       const section = SECTIONS.find((s) => s.id === topic.sectionId);
-      const haystack = `${topic.id} ${topic.id}-mavzu ${topic.title} ${topic.shortDesc} ${section?.title || ''}`.toLowerCase();
-      return haystack.includes(q);
-    }).map((topic) => {
-      const section = SECTIONS.find((s) => s.id === topic.sectionId);
+      const bank = TOPIC_EXTRAS[topic.id]?.formulaBank || [];
+      const bankText = bank.map((f) => `${f.title} ${f.formula} ${f.rule}`).join(' ');
+      const haystack = `${topic.id} ${topic.id}-mavzu ${topic.title} ${topic.shortDesc} ${section?.title || ''} ${bankText}`.toLowerCase();
+      if (q && !haystack.includes(q)) return null;
+
+      const matchedFormula = q
+        ? bank.find((f) => `${f.title} ${f.formula} ${f.rule}`.toLowerCase().includes(q))
+        : null;
+
       return {
         kind: 'topic',
         id: `topic-${topic.id}`,
         topicId: topic.id,
         title: `${topic.id}. ${topic.title}`,
-        subtitle: `${section?.shortTitle || ''} — ${topic.shortDesc}`,
+        subtitle: matchedFormula
+          ? `Formula: ${matchedFormula.title} — ${matchedFormula.rule}`
+          : `${section?.shortTitle || ''} — ${topic.shortDesc}`,
       };
-    });
+    }).filter(Boolean);
 
-    return [...matchedPages, ...matchedTopics].slice(0, 12);
+    return [...matchedPages, ...matchedTopics].slice(0, q ? 16 : 24);
   }, [query, navItems, t]);
 
   if (!isOpen) return null;
