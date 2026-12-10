@@ -24,6 +24,7 @@ const DEFAULT_STATE = {
     answers: {},
     exerciseAnswers: {},
     verifiedIds: [],
+    verifiedExerciseKeys: [],
     xpClaimedIds: [],
     timestamps: {},
   },
@@ -68,6 +69,9 @@ function loadProgress() {
           : {},
       verifiedIds: Array.isArray(base.independentWork?.verifiedIds)
         ? base.independentWork.verifiedIds
+        : [],
+      verifiedExerciseKeys: Array.isArray(base.independentWork?.verifiedExerciseKeys)
+        ? base.independentWork.verifiedExerciseKeys
         : [],
       xpClaimedIds: Array.isArray(base.independentWork?.xpClaimedIds)
         ? base.independentWork.xpClaimedIds
@@ -264,6 +268,11 @@ export function mergeRemoteProgress(remote) {
       ? remIndep.verifiedIds
       : Array.isArray(locIndep.verifiedIds)
         ? locIndep.verifiedIds
+        : [],
+    verifiedExerciseKeys: Array.isArray(remIndep.verifiedExerciseKeys)
+      ? remIndep.verifiedExerciseKeys
+      : Array.isArray(locIndep.verifiedExerciseKeys)
+        ? locIndep.verifiedExerciseKeys
         : [],
     xpClaimedIds: Array.from(
       new Set([

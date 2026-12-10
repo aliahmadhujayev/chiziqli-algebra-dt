@@ -42,7 +42,7 @@ const LABELS = {
     badge: "MUSTAQIL YECHISH UCHUN MISOL VA MASALALAR • 17 TA BO'LIM",
     title: 'Mustaqil ish bo‘limi',
     subtitle:
-      "Darslikdagi barcha «Mustaqil yechish uchun misol va masalalar» 17 ta bo‘limga joylangan. Har bir misolni ko‘rib, yoniga javobingizni yozing. 1 ta bo‘lim tasdiqlansa 0.5882352941176471 bal, 17 ta bo‘lim uchun 10 bal beriladi.",
+      "Darslikdagi barcha «Mustaqil yechish uchun misol va masalalar» 17 ta bo‘limga joylangan. Har bir misolni ko‘rib, yoniga javobingizni yozing. 1 ta bo‘lim tasdiqlansa ≈ 0.59 bal, 17 ta bo‘lim uchun 10 bal beriladi.",
     completed: 'Tekshirilgan bo‘lim',
     progressPct: 'O‘zlashtirish',
     earnedScore: 'Mustaqil ish bali',
@@ -61,11 +61,13 @@ const LABELS = {
     answerPlaceholder:
       'Javobingizni yoki yechimni kiriting... (LaTeX $...$ ham ishlaydi)',
     answeredCount: 'Javob yozilgan',
+    verifiedExCount: 'Tekshirilgan misol',
     previewOn: 'KaTeX ko‘rinish',
     previewOff: 'Tahrirlash',
     markVerified: 'Tekshirildi',
-    verifiedUndo: 'Tekshirilgan (Bekor qilish)',
     verifiedBadge: 'Tekshirilgan',
+    sectionVerifiedBadge: 'Bo‘lim tekshirildi',
+    sectionWaitingBadge: 'Misollar tekshirilmoqda',
     studentSelectLabel: 'Tekshirilayotgan talaba:',
     localProfileLabel: 'Joriy mahalliy profil',
     askAi: 'AI Ustoz',
@@ -80,7 +82,7 @@ const LABELS = {
     badge: 'ЗАДАЧИ ДЛЯ САМОСТОЯТЕЛЬНОГО РЕШЕНИЯ • 17 РАЗДЕЛОВ',
     title: 'Раздел самостоятельной работы',
     subtitle:
-      'Задачи «Mustaqil yechish uchun misol va masalalar» распределены по 17 разделам. Решите пример и запишите ответ рядом. За 1 проверенный раздел — 0.5882352941176471 б., за все 17 — 10 баллов.',
+      'Задачи «Mustaqil yechish uchun misol va masalalar» распределены по 17 разделам. Решите пример и запишите ответ рядом. За 1 проверенный раздел ≈ 0.59 б., за все 17 — 10 баллов.',
     completed: 'Проверено разделов',
     progressPct: 'Прогресс',
     earnedScore: 'Балл (из 10)',
@@ -98,11 +100,13 @@ const LABELS = {
     answerColTitle: 'Ваш ответ (рядом с примером)',
     answerPlaceholder: 'Введите ваш ответ или решение... (поддерживается $...$ LaTeX)',
     answeredCount: 'Ответов записано',
+    verifiedExCount: 'Проверено задач',
     previewOn: 'KaTeX вид',
     previewOff: 'Редактор',
     markVerified: 'Проверено',
-    verifiedUndo: 'Проверено (Снять)',
     verifiedBadge: 'Проверено',
+    sectionVerifiedBadge: 'Раздел проверен',
+    sectionWaitingBadge: 'Проверяются задачи',
     studentSelectLabel: 'Проверяемый студент:',
     localProfileLabel: 'Текущий локальный профиль',
     askAi: 'AI Учитель',
@@ -117,7 +121,7 @@ const LABELS = {
     badge: 'INDEPENDENT PRACTICE EXERCISES • 17 SECTIONS',
     title: 'Independent Study Sections',
     subtitle:
-      'Textbook exercises distributed across all 17 sections. View each problem and write your answer right beside it. 1 verified section = 0.5882352941176471 pts, 17 sections = 10 pts.',
+      'Textbook exercises distributed across all 17 sections. View each problem and write your answer right beside it. 1 verified section ≈ 0.59 pts, 17 sections = 10 pts.',
     completed: 'Verified Sections',
     progressPct: 'Completion',
     earnedScore: 'Total Score',
@@ -135,11 +139,13 @@ const LABELS = {
     answerColTitle: 'Your Answer (write beside problem)',
     answerPlaceholder: 'Enter your answer or steps... ($...$ LaTeX supported)',
     answeredCount: 'Answered',
+    verifiedExCount: 'Verified exercises',
     previewOn: 'KaTeX preview',
     previewOff: 'Edit',
-    markVerified: 'Mark Verified',
-    verifiedUndo: 'Verified (Undo)',
+    markVerified: 'Verify',
     verifiedBadge: 'Verified',
+    sectionVerifiedBadge: 'Section Verified',
+    sectionWaitingBadge: 'Verifying exercises',
     studentSelectLabel: 'Student submission:',
     localProfileLabel: 'Current local profile',
     askAi: 'AI Tutor',
@@ -252,6 +258,9 @@ export default function MustaqilIshPage({ projectorMode = false, initialStudentI
       return {
         variant: Number(rem.variant) || 1,
         verifiedIds: Array.isArray(rem.verifiedIds) ? rem.verifiedIds : [],
+        verifiedExerciseKeys: Array.isArray(rem.verifiedExerciseKeys)
+          ? rem.verifiedExerciseKeys
+          : [],
         xpClaimedIds: Array.isArray(rem.xpClaimedIds) ? rem.xpClaimedIds : [],
         notes: rem.notes && typeof rem.notes === 'object' ? rem.notes : {},
         answers: rem.answers && typeof rem.answers === 'object' ? rem.answers : {},
@@ -268,6 +277,9 @@ export default function MustaqilIshPage({ projectorMode = false, initialStudentI
     return {
       variant: Number(cur.variant) || 1,
       verifiedIds: Array.isArray(cur.verifiedIds) ? cur.verifiedIds : [],
+      verifiedExerciseKeys: Array.isArray(cur.verifiedExerciseKeys)
+        ? cur.verifiedExerciseKeys
+        : [],
       xpClaimedIds: Array.isArray(cur.xpClaimedIds) ? cur.xpClaimedIds : [],
       notes: cur.notes && typeof cur.notes === 'object' ? cur.notes : {},
       answers: cur.answers && typeof cur.answers === 'object' ? cur.answers : {},
@@ -402,14 +414,17 @@ export default function MustaqilIshPage({ projectorMode = false, initialStudentI
       profile?.full_name ||
       "Qo'qon Universiteti talabasi";
 
-  const handleToggleVerified = async (sec) => {
+  const handleToggleExerciseVerified = async (sec, exKey) => {
     if (!isTeacher) return;
     setTeacherActionError('');
-    const currentlyVerified = workState.verifiedIds.includes(sec.uid);
-    const nextVerifiedState = !currentlyVerified;
+    const sectionExerciseKeys = sec.items.map(
+      (it, idx) => `${sec.topicId}:${it.num}:${idx}`,
+    );
+    const currentlyExVerified = workState.verifiedExerciseKeys.includes(exKey);
+    const nextExVerifiedState = !currentlyExVerified;
 
     if (selectedRemoteStudent && teacherToken) {
-      setVerifyingUid(sec.uid);
+      setVerifyingUid(exKey);
       try {
         const resp = await fetch('/api/teacher-auth', {
           method: 'POST',
@@ -422,7 +437,9 @@ export default function MustaqilIshPage({ projectorMode = false, initialStudentI
             token: teacherToken,
             studentId: selectedRemoteStudent.id,
             taskUid: sec.uid,
-            verified: nextVerifiedState,
+            exerciseKey: exKey,
+            sectionExerciseKeys,
+            verified: nextExVerifiedState,
             xpReward: 30,
           }),
         });
@@ -453,22 +470,33 @@ export default function MustaqilIshPage({ projectorMode = false, initialStudentI
       return;
     }
 
-    const nextVerified = nextVerifiedState
+    const nextExKeys = nextExVerifiedState
+      ? Array.from(new Set([...workState.verifiedExerciseKeys, exKey]))
+      : workState.verifiedExerciseKeys.filter((k) => k !== exKey);
+
+    const exSet = new Set(nextExKeys);
+    const allInSectionVerified =
+      sectionExerciseKeys.length > 0 &&
+      sectionExerciseKeys.every((k) => exSet.has(k));
+
+    const nextVerified = allInSectionVerified
       ? Array.from(new Set([...workState.verifiedIds, sec.uid]))
       : workState.verifiedIds.filter((id) => id !== sec.uid);
 
     let nextClaimed = workState.xpClaimedIds;
-    if (nextVerifiedState && !workState.xpClaimedIds.includes(sec.uid)) {
+    if (allInSectionVerified && !workState.xpClaimedIds.includes(sec.uid)) {
       nextClaimed = [...workState.xpClaimedIds, sec.uid];
       awardXp(30);
     }
 
     const nextTimestamps = { ...workState.timestamps };
-    if (nextVerifiedState) {
-      nextTimestamps[sec.uid] = new Date().toLocaleDateString('uz-UZ');
+    if (allInSectionVerified) {
+      nextTimestamps[sec.uid] =
+        nextTimestamps[sec.uid] || new Date().toLocaleDateString('uz-UZ');
     }
 
     persistLocalWork({
+      verifiedExerciseKeys: nextExKeys,
       verifiedIds: nextVerified,
       xpClaimedIds: nextClaimed,
       timestamps: nextTimestamps,
@@ -900,7 +928,15 @@ export default function MustaqilIshPage({ projectorMode = false, initialStudentI
       ) : (
         <div className="space-y-6">
           {visibleSections.map((sec) => {
-            const isVerified = workState.verifiedIds.includes(sec.uid);
+            const sectionExerciseKeys = sec.items.map(
+              (it, idx) => `${sec.topicId}:${it.num}:${idx}`,
+            );
+            const verifiedExInSection = sectionExerciseKeys.filter((k) =>
+              workState.verifiedExerciseKeys.includes(k),
+            ).length;
+            const isVerified =
+              (sec.items.length > 0 && verifiedExInSection === sec.items.length) ||
+              (verifiedExInSection === 0 && workState.verifiedIds.includes(sec.uid));
             const verifiedDate = workState.timestamps[sec.uid];
             const answeredInSection = sec.items.filter((it, idx) => {
               const exKey = `${sec.topicId}:${it.num}:${idx}`;
@@ -940,6 +976,15 @@ export default function MustaqilIshPage({ projectorMode = false, initialStudentI
                       <span className="px-2.5 py-1 rounded-lg bg-cyan-100 dark:bg-cyan-950 text-cyan-800 dark:text-cyan-200 text-xs font-semibold">
                         {L.answeredCount}: {answeredInSection}/{sec.items.length}
                       </span>
+                      <span
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${
+                          isVerified
+                            ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        {L.verifiedExCount}: {verifiedExInSection}/{sec.items.length}
+                      </span>
                     </div>
                     <h3
                       className={`font-extrabold text-slate-900 dark:text-white ${
@@ -950,27 +995,17 @@ export default function MustaqilIshPage({ projectorMode = false, initialStudentI
                     </h3>
                   </div>
 
-                  {/* Teacher Verify / Student Verified Badge */}
+                  {/* Read-only Section Verified Status (auto-activated when ALL exercises are verified) */}
                   <div className="flex items-center gap-2 print:hidden shrink-0">
-                    {isTeacher ? (
-                      <button
-                        type="button"
-                        disabled={verifyingUid === sec.uid}
-                        onClick={() => handleToggleVerified(sec)}
-                        className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer disabled:opacity-60 ${
-                          isVerified
-                            ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                            : 'bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white text-white dark:text-slate-900'
-                        }`}
-                      >
-                        <CheckCircle2 className="w-4 h-4" />
-                        {isVerified ? L.verifiedUndo : L.markVerified}
-                      </button>
-                    ) : isVerified ? (
+                    {isVerified ? (
                       <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 border border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200 text-sm font-bold">
                         <ShieldCheck className="w-4 h-4" />
-                        {L.verifiedBadge}
+                        {L.sectionVerifiedBadge}
                         {verifiedDate ? ` (${verifiedDate})` : ''}
+                      </span>
+                    ) : isTeacher ? (
+                      <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold">
+                        {L.sectionWaitingBadge} ({verifiedExInSection}/{sec.items.length})
                       </span>
                     ) : null}
                   </div>
@@ -992,6 +1027,7 @@ export default function MustaqilIshPage({ projectorMode = false, initialStudentI
                       workState.exerciseAnswers[legacyKey] ??
                       '';
                     const isPreview = Boolean(previewMap[exKey]);
+                    const isExVerified = workState.verifiedExerciseKeys.includes(exKey);
 
                     return (
                       <div key={exKey} className="space-y-2">
@@ -1001,10 +1037,20 @@ export default function MustaqilIshPage({ projectorMode = false, initialStudentI
                           </div>
                         )}
 
-                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 md:p-4">
+                        <div
+                          className={`grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch rounded-xl border p-3.5 md:p-4 transition ${
+                            isExVerified
+                              ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-950/20'
+                              : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40'
+                          }`}
+                        >
                           {/* Left: Exercise Prompt */}
                           <div className="lg:col-span-7 flex items-start gap-3">
-                            <span className="inline-flex items-center justify-center min-w-[34px] h-7 px-2 rounded-lg bg-indigo-600 text-white text-xs font-extrabold shrink-0 mt-0.5">
+                            <span
+                              className={`inline-flex items-center justify-center min-w-[34px] h-7 px-2 rounded-lg text-white text-xs font-extrabold shrink-0 mt-0.5 ${
+                                isExVerified ? 'bg-emerald-600' : 'bg-indigo-600'
+                              }`}
+                            >
                               {item.num}.
                             </span>
                             <div
@@ -1016,13 +1062,13 @@ export default function MustaqilIshPage({ projectorMode = false, initialStudentI
                             </div>
                           </div>
 
-                          {/* Right: Answer Input Beside Exercise */}
+                          {/* Right: Answer Input Beside Exercise + Per-Exercise Verification */}
                           <div className="lg:col-span-5 flex flex-col justify-between gap-2 lg:border-l lg:border-slate-200 lg:dark:border-slate-700/70 lg:pl-4">
-                            <div className="flex items-center justify-between gap-2 print:hidden">
+                            <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
                               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                                 Javob:
                               </span>
-                              <div className="flex items-center gap-2">
+                              <div className="flex flex-wrap items-center gap-2">
                                 <button
                                   type="button"
                                   onClick={() =>
@@ -1044,6 +1090,32 @@ export default function MustaqilIshPage({ projectorMode = false, initialStudentI
                                   <Bot className="w-3.5 h-3.5" />
                                   {L.askAi}
                                 </button>
+                                {isTeacher ? (
+                                  <button
+                                    type="button"
+                                    disabled={verifyingUid === exKey}
+                                    onClick={() => handleToggleExerciseVerified(sec, exKey)}
+                                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition cursor-pointer disabled:opacity-60 ${
+                                      isExVerified
+                                        ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                                        : 'bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white text-white dark:text-slate-900'
+                                    }`}
+                                  >
+                                    <CheckCircle2 className="w-3.5 h-3.5" />
+                                    <span>
+                                      {verifyingUid === exKey
+                                        ? '...'
+                                        : isExVerified
+                                          ? L.verifiedBadge
+                                          : L.markVerified}
+                                    </span>
+                                  </button>
+                                ) : isExVerified ? (
+                                  <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 dark:bg-emerald-950/80 border border-emerald-300 dark:border-emerald-700 px-2 py-0.5 text-[11px] font-bold text-emerald-800 dark:text-emerald-200">
+                                    <CheckCircle2 className="w-3 h-3" />
+                                    <span>{L.verifiedBadge}</span>
+                                  </span>
+                                ) : null}
                                 {isTeacher && item.customUid && (
                                   <button
                                     type="button"

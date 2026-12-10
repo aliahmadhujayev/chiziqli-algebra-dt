@@ -425,6 +425,10 @@ export default async function handler(req, res) {
 
     const studentId = String(body?.studentId || '').trim();
     const taskUid = String(body?.taskUid || '').trim();
+    const exerciseKey = String(body?.exerciseKey || '').trim();
+    const sectionExerciseKeys = Array.isArray(body?.sectionExerciseKeys)
+      ? body.sectionExerciseKeys.map((k) => String(k)).filter(Boolean)
+      : null;
     const verified = Boolean(body?.verified);
     const xpReward = Math.max(0, Math.min(100, Number(body?.xpReward) || 30));
 
@@ -478,24 +482,39 @@ export default async function handler(req, res) {
           : {};
 
       const prevVerified = Array.isArray(prevIndep.verifiedIds) ? prevIndep.verifiedIds : [];
+      const prevExKeys = Array.isArray(prevIndep.verifiedExerciseKeys)
+        ? prevIndep.verifiedExerciseKeys
+        : [];
       const prevClaimed = Array.isArray(prevIndep.xpClaimedIds) ? prevIndep.xpClaimedIds : [];
       const prevTimestamps =
         prevIndep.timestamps && typeof prevIndep.timestamps === 'object' ? prevIndep.timestamps : {};
 
-      const nextVerified = verified
+      const nextExKeys = exerciseKey
+        ? verified
+          ? Array.from(new Set([...prevExKeys, exerciseKey]))
+          : prevExKeys.filter((k) => k !== exerciseKey)
+        : prevExKeys;
+
+      let sectionVerified = verified;
+      if (exerciseKey && sectionExerciseKeys && sectionExerciseKeys.length > 0) {
+        const exSet = new Set(nextExKeys);
+        sectionVerified = sectionExerciseKeys.every((k) => exSet.has(k));
+      }
+
+      const nextVerified = sectionVerified
         ? Array.from(new Set([...prevVerified, taskUid]))
         : prevVerified.filter((id) => id !== taskUid);
 
       let nextXp = Number(row.xp) || 0;
       const nextClaimed = [...prevClaimed];
-      if (verified && !nextClaimed.includes(taskUid)) {
+      if (sectionVerified && !nextClaimed.includes(taskUid)) {
         nextClaimed.push(taskUid);
         nextXp += xpReward;
       }
 
       const nextTimestamps = { ...prevTimestamps };
-      if (verified) {
-        nextTimestamps[taskUid] = new Date().toLocaleDateString('uz-UZ');
+      if (sectionVerified) {
+        nextTimestamps[taskUid] = nextTimestamps[taskUid] || new Date().toLocaleDateString('uz-UZ');
       }
 
       const verifiedSectionCount = nextVerified.filter((id) =>
@@ -509,6 +528,7 @@ export default async function handler(req, res) {
         independentWork: {
           ...prevIndep,
           verifiedIds: nextVerified,
+          verifiedExerciseKeys: nextExKeys,
           xpClaimedIds: nextClaimed,
           timestamps: nextTimestamps,
           score: computedScore,
