@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Bot,
   CheckCircle2,
@@ -11,8 +11,10 @@ import {
   Printer,
   RefreshCw,
   Search,
+  ShieldCheck,
   Sparkles,
   Trash2,
+  Users,
 } from 'lucide-react';
 import { RichMath } from '../components/MathTex';
 import { useAuth } from '../context/AuthContext';
@@ -23,7 +25,7 @@ import {
   DIFFICULTY_META,
   generateProblem,
 } from '../utils/problemGenerator';
-import { awardXp, useProgress } from '../utils/progressStore';
+import { awardXp, updateIndependentWork, useProgress } from '../utils/progressStore';
 import { safeGetJson, safeSetJson } from '../utils/safeStorage';
 
 const WORK_STORAGE_KEY = 'chiziqli-algebra-mustaqil-ish-v1';
@@ -244,14 +246,14 @@ const LABELS = {
       "Chiziqli algebra va differensial tenglamalar fanidan barcha 17 ta mavzu bo'yicha variantli mustaqil topshiriqlar, yechim qoralamasi va avtomatik tekshiruv.",
     variantLabel: 'Talaba varianti:',
     difficultyLabel: 'Yangi variant darajasi:',
-    completed: 'Bajarilgan',
+    completed: 'Tekshirilgan',
     progressPct: 'O‘zlashtirish',
     earnedXp: 'Yig‘ilgan XP',
     printBtn: 'Hisobotni chop etish / PDF',
     allSections: 'Barcha bo‘limlar',
     allStatuses: 'Barchasi',
-    doneOnly: 'Bajarilganlar',
-    todoOnly: 'Bajarilmaganlar',
+    doneOnly: 'Tekshirilganlar',
+    todoOnly: 'Tekshirilmaganlar',
     searchPlaceholder: "Mavzu, formula yoki topshiriq bo'yicha qidirish...",
     curatedTab: 'Asosiy topshiriq',
     generatedTab: 'Yangi variant (Generator)',
@@ -266,8 +268,11 @@ const LABELS = {
       'Masalani yechish qadamlarini yozing... Masalan: $\\det(A) = 3\\cdot 3 - 2\\cdot 4 = 1$',
     previewOn: 'Jonli KaTeX ko‘rinish',
     previewOff: 'Muharrirga qaytish',
-    markDone: 'Bajarildi deb belgilash (+30 XP)',
-    markedDone: 'Bajarilgan (Bekor qilish)',
+    markVerified: 'Tekshirildi',
+    verifiedUndo: 'Tekshirilgan (Bekor qilish)',
+    verifiedBadge: 'Tekshirilgan',
+    studentSelectLabel: 'Tekshirilayotgan talaba:',
+    localProfileLabel: 'Joriy mahalliy profil',
     askAi: 'AI Ustozdan yordam',
     teacherPanelTitle: "O'qituvchi paneli: Yangi mustaqil ish qo'shish",
     teacherAddBtn: 'Topshiriqni qo‘shish',
@@ -285,14 +290,14 @@ const LABELS = {
       'Вариантные задания по всем 17 темам линейной алгебры и дифференциальных уравнений, черновик решений и самопроверка.',
     variantLabel: 'Вариант студента:',
     difficultyLabel: 'Уровень генератора:',
-    completed: 'Выполнено',
+    completed: 'Проверено',
     progressPct: 'Прогресс',
     earnedXp: 'Получено XP',
     printBtn: 'Печать / PDF отчёт',
     allSections: 'Все разделы',
     allStatuses: 'Все',
-    doneOnly: 'Выполненные',
-    todoOnly: 'Невыполненные',
+    doneOnly: 'Проверенные',
+    todoOnly: 'Непроверенные',
     searchPlaceholder: 'Поиск по теме, формуле или условию...',
     curatedTab: 'Основное задание',
     generatedTab: 'Новый вариант (Генератор)',
@@ -307,8 +312,11 @@ const LABELS = {
       'Запишите шаги решения... Например: $\\det(A) = 3\\cdot 3 - 2\\cdot 4 = 1$',
     previewOn: 'Предпросмотр KaTeX',
     previewOff: 'Вернуться в редактор',
-    markDone: 'Отметить выполненным (+30 XP)',
-    markedDone: 'Выполнено (Снять отметку)',
+    markVerified: 'Проверено',
+    verifiedUndo: 'Проверено (Снять)',
+    verifiedBadge: 'Проверено',
+    studentSelectLabel: 'Проверяемый студент:',
+    localProfileLabel: 'Текущий локальный профиль',
     askAi: 'Спросить AI Учителя',
     teacherPanelTitle: 'Панель преподавателя: Добавить задание',
     teacherAddBtn: 'Добавить задание',
@@ -326,14 +334,14 @@ const LABELS = {
       'Structured assignments across all 17 Linear Algebra & Differential Equations topics with dynamic variants, KaTeX workspace, and instant answer verification.',
     variantLabel: 'Student Variant:',
     difficultyLabel: 'Variant Difficulty:',
-    completed: 'Completed',
+    completed: 'Verified',
     progressPct: 'Completion',
     earnedXp: 'Earned XP',
     printBtn: 'Print / Export PDF',
     allSections: 'All Modules',
     allStatuses: 'All',
-    doneOnly: 'Completed',
-    todoOnly: 'Pending',
+    doneOnly: 'Verified',
+    todoOnly: 'Unverified',
     searchPlaceholder: 'Search by topic, formula, or problem statement...',
     curatedTab: 'Core Assignment',
     generatedTab: 'Dynamic Variant',
@@ -348,8 +356,11 @@ const LABELS = {
       'Write your step-by-step derivation... e.g. $\\det(A) = 3\\cdot 3 - 2\\cdot 4 = 1$',
     previewOn: 'Live KaTeX Preview',
     previewOff: 'Back to Editor',
-    markDone: 'Mark Completed (+30 XP)',
-    markedDone: 'Completed (Undo)',
+    markVerified: 'Mark Verified',
+    verifiedUndo: 'Verified (Undo)',
+    verifiedBadge: 'Verified',
+    studentSelectLabel: 'Student submission:',
+    localProfileLabel: 'Current local profile',
     askAi: 'Ask AI Tutor',
     teacherPanelTitle: 'Teacher Controls: Add Custom Independent Task',
     teacherAddBtn: 'Add Assignment',
@@ -362,29 +373,111 @@ const LABELS = {
   },
 };
 
-function loadInitialWorkState() {
+function loadLegacyDrafts() {
   const saved = safeGetJson(WORK_STORAGE_KEY, null);
   return {
-    variant: saved?.variant || 1,
-    completedIds: Array.isArray(saved?.completedIds) ? saved.completedIds : [],
-    xpClaimedIds: Array.isArray(saved?.xpClaimedIds) ? saved.xpClaimedIds : [],
+    variant: Number(saved?.variant) || 1,
     notes: saved?.notes && typeof saved.notes === 'object' ? saved.notes : {},
     answers: saved?.answers && typeof saved.answers === 'object' ? saved.answers : {},
-    timestamps:
-      saved?.timestamps && typeof saved.timestamps === 'object' ? saved.timestamps : {},
   };
 }
 
 export default function MustaqilIshPage({ projectorMode = false }) {
   const { lang } = useLanguage();
-  const { profile, isTeacher } = useAuth();
+  const { profile, isTeacher, teacherToken } = useAuth();
   const progress = useProgress();
   const L = LABELS[lang] || LABELS.uz;
 
-  const [workState, setWorkState] = useState(loadInitialWorkState);
   const [customTasks, setCustomTasks] = useState(() =>
     safeGetJson(CUSTOM_TASKS_KEY, []),
   );
+
+  // O'qituvchi Supabase talabalarini ko'rib "Tekshirildi" bosishi uchun
+  const [studentsList, setStudentsList] = useState([]);
+  const [selectedStudentId, setSelectedStudentId] = useState('local');
+  const [verifyingUid, setVerifyingUid] = useState(null);
+  const [teacherActionError, setTeacherActionError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!isTeacher || !teacherToken) {
+      setStudentsList([]);
+      setSelectedStudentId('local');
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    fetch('/api/teacher-auth', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${teacherToken}`,
+      },
+      body: JSON.stringify({ action: 'students', token: teacherToken }),
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (!cancelled && data?.ok && Array.isArray(data.students)) {
+          setStudentsList(data.students);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isTeacher, teacherToken]);
+
+  // Bir martalik legacy notes/answers migratsiyasi (eski completedIds ni tekshirilgan deb olmaymiz)
+  useEffect(() => {
+    const storeIndep = progress.independentWork;
+    const hasStoreNotes =
+      storeIndep?.notes && Object.keys(storeIndep.notes).length > 0;
+    const legacy = loadLegacyDrafts();
+    if (
+      !hasStoreNotes &&
+      (Object.keys(legacy.notes).length > 0 || Object.keys(legacy.answers).length > 0)
+    ) {
+      updateIndependentWork({
+        variant: storeIndep?.variant || legacy.variant || 1,
+        notes: { ...legacy.notes, ...(storeIndep?.notes || {}) },
+        answers: { ...legacy.answers, ...(storeIndep?.answers || {}) },
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const selectedRemoteStudent = useMemo(() => {
+    if (!isTeacher || selectedStudentId === 'local') return null;
+    return studentsList.find((s) => s.id === selectedStudentId) || null;
+  }, [isTeacher, selectedStudentId, studentsList]);
+
+  const workState = useMemo(() => {
+    if (selectedRemoteStudent) {
+      const rem = selectedRemoteStudent.progress?.independentWork || {};
+      return {
+        variant: Number(rem.variant) || 1,
+        verifiedIds: Array.isArray(rem.verifiedIds) ? rem.verifiedIds : [],
+        xpClaimedIds: Array.isArray(rem.xpClaimedIds) ? rem.xpClaimedIds : [],
+        notes: rem.notes && typeof rem.notes === 'object' ? rem.notes : {},
+        answers: rem.answers && typeof rem.answers === 'object' ? rem.answers : {},
+        timestamps:
+          rem.timestamps && typeof rem.timestamps === 'object' ? rem.timestamps : {},
+      };
+    }
+
+    const cur = progress.independentWork || {};
+    return {
+      variant: Number(cur.variant) || 1,
+      verifiedIds: Array.isArray(cur.verifiedIds) ? cur.verifiedIds : [],
+      xpClaimedIds: Array.isArray(cur.xpClaimedIds) ? cur.xpClaimedIds : [],
+      notes: cur.notes && typeof cur.notes === 'object' ? cur.notes : {},
+      answers: cur.answers && typeof cur.answers === 'object' ? cur.answers : {},
+      timestamps:
+        cur.timestamps && typeof cur.timestamps === 'object' ? cur.timestamps : {},
+    };
+  }, [progress.independentWork, selectedRemoteStudent]);
 
   const [sectionFilter, setSectionFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -407,9 +500,17 @@ export default function MustaqilIshPage({ projectorMode = false }) {
   });
   const [showTeacherForm, setShowTeacherForm] = useState(false);
 
-  const persistWork = (next) => {
-    setWorkState(next);
-    safeSetJson(WORK_STORAGE_KEY, next);
+  const persistLocalWork = (nextPatch) => {
+    const merged = {
+      ...workState,
+      ...nextPatch,
+    };
+    updateIndependentWork(merged);
+    safeSetJson(WORK_STORAGE_KEY, {
+      variant: merged.variant,
+      notes: merged.notes,
+      answers: merged.answers,
+    });
   };
 
   const allTasks = useMemo(() => {
@@ -434,9 +535,9 @@ export default function MustaqilIshPage({ projectorMode = false }) {
       if (sectionFilter !== 'all' && task.topic?.section !== sectionFilter) {
         return false;
       }
-      const isDone = workState.completedIds.includes(task.uid);
-      if (statusFilter === 'done' && !isDone) return false;
-      if (statusFilter === 'todo' && isDone) return false;
+      const isVerified = workState.verifiedIds.includes(task.uid);
+      if (statusFilter === 'done' && !isVerified) return false;
+      if (statusFilter === 'todo' && isVerified) return false;
       if (!q) return true;
       return (
         task.title.toLowerCase().includes(q) ||
@@ -445,57 +546,110 @@ export default function MustaqilIshPage({ projectorMode = false }) {
         String(task.topicId) === q
       );
     });
-  }, [allTasks, sectionFilter, statusFilter, searchQuery, workState.completedIds]);
+  }, [allTasks, sectionFilter, statusFilter, searchQuery, workState.verifiedIds]);
 
   const totalCount = allTasks.length;
   const completedCount = allTasks.filter((t) =>
-    workState.completedIds.includes(t.uid),
+    workState.verifiedIds.includes(t.uid),
   ).length;
   const completionPct =
     totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
   const totalEarnedXp = workState.xpClaimedIds.length * 30;
 
-  const studentDisplayName =
-    progress.studentName ||
-    profile?.display_name ||
-    profile?.full_name ||
-    "Qo'qon Universiteti talabasi";
+  const studentDisplayName = selectedRemoteStudent
+    ? selectedRemoteStudent.display_name ||
+      selectedRemoteStudent.full_name ||
+      selectedRemoteStudent.name ||
+      selectedRemoteStudent.email ||
+      'Talaba'
+    : progress.studentName ||
+      profile?.display_name ||
+      profile?.full_name ||
+      "Qo'qon Universiteti talabasi";
 
-  const handleToggleDone = (task) => {
-    const exists = workState.completedIds.includes(task.uid);
-    const nextCompleted = exists
-      ? workState.completedIds.filter((id) => id !== task.uid)
-      : [...workState.completedIds, task.uid];
+  const handleToggleVerified = async (task) => {
+    if (!isTeacher) return;
+    setTeacherActionError('');
+    const currentlyVerified = workState.verifiedIds.includes(task.uid);
+    const nextVerifiedState = !currentlyVerified;
+
+    if (selectedRemoteStudent && teacherToken) {
+      setVerifyingUid(task.uid);
+      try {
+        const resp = await fetch('/api/teacher-auth', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${teacherToken}`,
+          },
+          body: JSON.stringify({
+            action: 'verify-independent-work',
+            token: teacherToken,
+            studentId: selectedRemoteStudent.id,
+            taskUid: task.uid,
+            verified: nextVerifiedState,
+            xpReward: task.xp || 30,
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data?.ok) {
+          setTeacherActionError(data?.error || 'Tekshirishni saqlab bo‘lmadi.');
+        } else {
+          setStudentsList((prev) =>
+            prev.map((s) =>
+              s.id === selectedRemoteStudent.id
+                ? {
+                    ...s,
+                    xp: data.xp ?? s.xp,
+                    progress: {
+                      ...(s.progress || {}),
+                      independentWork: data.independentWork,
+                    },
+                  }
+                : s,
+            ),
+          );
+        }
+      } catch {
+        setTeacherActionError('Server bilan aloqada xatolik yuz berdi.');
+      } finally {
+        setVerifyingUid(null);
+      }
+      return;
+    }
+
+    const nextVerified = nextVerifiedState
+      ? Array.from(new Set([...workState.verifiedIds, task.uid]))
+      : workState.verifiedIds.filter((id) => id !== task.uid);
 
     let nextClaimed = workState.xpClaimedIds;
-    if (!exists && !workState.xpClaimedIds.includes(task.uid)) {
+    if (nextVerifiedState && !workState.xpClaimedIds.includes(task.uid)) {
       nextClaimed = [...workState.xpClaimedIds, task.uid];
       awardXp(task.xp || 30);
     }
 
     const nextTimestamps = { ...workState.timestamps };
-    if (!exists) {
+    if (nextVerifiedState) {
       nextTimestamps[task.uid] = new Date().toLocaleDateString('uz-UZ');
     }
 
-    persistWork({
-      ...workState,
-      completedIds: nextCompleted,
+    persistLocalWork({
+      verifiedIds: nextVerified,
       xpClaimedIds: nextClaimed,
       timestamps: nextTimestamps,
     });
   };
 
   const handleNoteChange = (uid, value) => {
-    persistWork({
-      ...workState,
+    if (selectedRemoteStudent) return;
+    persistLocalWork({
       notes: { ...workState.notes, [uid]: value },
     });
   };
 
   const handleAnswerChange = (uid, value) => {
-    persistWork({
-      ...workState,
+    if (selectedRemoteStudent) return;
+    persistLocalWork({
       answers: { ...workState.answers, [uid]: value },
     });
     if (checkFeedback[uid]) {
@@ -664,10 +818,11 @@ export default function MustaqilIshPage({ projectorMode = false }) {
               <span>{L.variantLabel}</span>
               <select
                 value={workState.variant}
+                disabled={Boolean(selectedRemoteStudent)}
                 onChange={(e) =>
-                  persistWork({ ...workState, variant: Number(e.target.value) })
+                  persistLocalWork({ variant: Number(e.target.value) })
                 }
-                className="rounded-lg bg-slate-900/90 border border-white/25 px-3 py-1.5 text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-cyan-400"
+                className="rounded-lg bg-slate-900/90 border border-white/25 px-3 py-1.5 text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-cyan-400 disabled:opacity-60"
               >
                 {Array.from({ length: 10 }, (_, idx) => idx + 1).map((v) => (
                   <option key={v} value={v}>
@@ -715,6 +870,44 @@ export default function MustaqilIshPage({ projectorMode = false }) {
           </div>
         </div>
       </div>
+
+      {/* Teacher Student Selector (Supabase students + local) */}
+      {isTeacher && studentsList.length > 0 && (
+        <div className="rounded-2xl border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/60 dark:bg-indigo-950/30 px-4 py-3 flex flex-wrap items-center justify-between gap-3 print:hidden">
+          <div className="flex items-center gap-2.5">
+            <Users className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+            <span className="text-xs md:text-sm font-bold text-indigo-950 dark:text-indigo-200">
+              {L.studentSelectLabel}
+            </span>
+            <select
+              value={selectedStudentId}
+              onChange={(e) => setSelectedStudentId(e.target.value)}
+              className="rounded-xl border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm font-semibold text-slate-900 dark:text-slate-100"
+            >
+              <option value="local">{L.localProfileLabel}</option>
+              {studentsList.map((st) => {
+                const sName =
+                  st.display_name || st.full_name || st.name || st.email || 'Talaba';
+                const verifiedCnt = Array.isArray(
+                  st.progress?.independentWork?.verifiedIds,
+                )
+                  ? st.progress.independentWork.verifiedIds.length
+                  : 0;
+                return (
+                  <option key={st.id} value={st.id}>
+                    {sName} ({verifiedCnt}/{totalCount})
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+          {teacherActionError && (
+            <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+              {teacherActionError}
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Teacher Custom Task Form */}
       {isTeacher && showTeacherForm && (
@@ -867,7 +1060,8 @@ export default function MustaqilIshPage({ projectorMode = false }) {
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
           {filteredTasks.map((task) => {
-            const isDone = workState.completedIds.includes(task.uid);
+            const isVerified = workState.verifiedIds.includes(task.uid);
+            const verifiedDate = workState.timestamps[task.uid];
             const activeMode = modeById[task.uid] || 'curated';
             const genProblem =
               activeMode === 'generated' ? generatedById[task.uid] : null;
@@ -891,7 +1085,7 @@ export default function MustaqilIshPage({ projectorMode = false }) {
               <article
                 key={task.uid}
                 className={`rounded-2xl border p-5 transition shadow-sm flex flex-col justify-between gap-4 break-inside-avoid ${
-                  isDone
+                  isVerified
                     ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-950/20'
                     : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
                 }`}
@@ -1021,6 +1215,7 @@ export default function MustaqilIshPage({ projectorMode = false }) {
                       <div className="flex flex-wrap items-center gap-2">
                         <input
                           type="text"
+                          readOnly={Boolean(selectedRemoteStudent)}
                           value={workState.answers[task.uid] || ''}
                           onChange={(e) =>
                             handleAnswerChange(task.uid, e.target.value)
@@ -1089,6 +1284,7 @@ export default function MustaqilIshPage({ projectorMode = false }) {
                     ) : (
                       <textarea
                         rows={3}
+                        readOnly={Boolean(selectedRemoteStudent)}
                         value={savedNote}
                         onChange={(e) => handleNoteChange(task.uid, e.target.value)}
                         placeholder={L.notesPlaceholder}
@@ -1110,18 +1306,29 @@ export default function MustaqilIshPage({ projectorMode = false }) {
 
                 {/* Card Footer Actions */}
                 <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 print:hidden">
-                  <button
-                    type="button"
-                    onClick={() => handleToggleDone(task)}
-                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer ${
-                      isDone
-                        ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                        : 'bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white text-white dark:text-slate-900'
-                    }`}
-                  >
-                    <CheckCircle2 className="w-4 h-4" />
-                    {isDone ? L.markedDone : L.markDone}
-                  </button>
+                  <div className="flex items-center gap-2">
+                    {isTeacher ? (
+                      <button
+                        type="button"
+                        disabled={verifyingUid === task.uid}
+                        onClick={() => handleToggleVerified(task)}
+                        className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer disabled:opacity-60 ${
+                          isVerified
+                            ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                            : 'bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white text-white dark:text-slate-900'
+                        }`}
+                      >
+                        <CheckCircle2 className="w-4 h-4" />
+                        {isVerified ? L.verifiedUndo : L.markVerified}
+                      </button>
+                    ) : isVerified ? (
+                      <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 border border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200 text-sm font-bold">
+                        <ShieldCheck className="w-4 h-4" />
+                        {L.verifiedBadge}
+                        {verifiedDate ? ` (${verifiedDate})` : ''}
+                      </span>
+                    ) : null}
+                  </div>
 
                   <button
                     type="button"

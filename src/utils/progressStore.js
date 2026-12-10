@@ -18,6 +18,14 @@ const DEFAULT_STATE = {
   blitzStats: { bestScore: 0, gamesPlayed: 0, bestCombo: 0, lastPlayedAt: null },
   visitedTopics: {}, // { [topicId]: lastVisitedIso }
   topicVideos: {}, // { [topicId]: youtubeUrlOrId }
+  independentWork: {
+    variant: 1,
+    notes: {},
+    answers: {},
+    verifiedIds: [],
+    xpClaimedIds: [],
+    timestamps: {},
+  },
   lastActiveDate: null,
   streakDays: 0,
 };
@@ -43,6 +51,27 @@ function loadProgress() {
     blitzStats: base.blitzStats || { bestScore: 0, gamesPlayed: 0, bestCombo: 0, lastPlayedAt: null },
     visitedTopics: base.visitedTopics || {},
     topicVideos: base.topicVideos || {},
+    independentWork: {
+      variant: Number(base.independentWork?.variant) || 1,
+      notes:
+        base.independentWork?.notes && typeof base.independentWork.notes === 'object'
+          ? base.independentWork.notes
+          : {},
+      answers:
+        base.independentWork?.answers && typeof base.independentWork.answers === 'object'
+          ? base.independentWork.answers
+          : {},
+      verifiedIds: Array.isArray(base.independentWork?.verifiedIds)
+        ? base.independentWork.verifiedIds
+        : [],
+      xpClaimedIds: Array.isArray(base.independentWork?.xpClaimedIds)
+        ? base.independentWork.xpClaimedIds
+        : [],
+      timestamps:
+        base.independentWork?.timestamps && typeof base.independentWork.timestamps === 'object'
+          ? base.independentWork.timestamps
+          : {},
+    },
   };
   if (!base.friendCode) {
     safeSetJson(STORAGE_KEY, state);
@@ -70,6 +99,7 @@ function scheduleDbSync(stateSnapshot) {
         quizResults: stateSnapshot.quizResults || {},
         mistakes: (stateSnapshot.mistakes || []).slice(0, 40),
         visitedTopics: stateSnapshot.visitedTopics || {},
+        independentWork: stateSnapshot.independentWork || DEFAULT_STATE.independentWork,
         currentTopicId: stateSnapshot.currentTopicId || null,
         lastActiveDate: stateSnapshot.lastActiveDate || null,
       },
@@ -212,6 +242,29 @@ export function mergeRemoteProgress(remote) {
     (remProgress.visitedTopics && typeof remProgress.visitedTopics === 'object' ? remProgress.visitedTopics : null) ||
     (remote.visited_topics && typeof remote.visited_topics === 'object' ? remote.visited_topics : {});
 
+  const locIndep = local.independentWork || DEFAULT_STATE.independentWork;
+  const remIndep =
+    remProgress.independentWork && typeof remProgress.independentWork === 'object'
+      ? remProgress.independentWork
+      : {};
+  const mergedIndep = {
+    variant: Number(locIndep.variant) || Number(remIndep.variant) || 1,
+    notes: { ...(remIndep.notes || {}), ...(locIndep.notes || {}) },
+    answers: { ...(remIndep.answers || {}), ...(locIndep.answers || {}) },
+    verifiedIds: Array.isArray(remIndep.verifiedIds)
+      ? remIndep.verifiedIds
+      : Array.isArray(locIndep.verifiedIds)
+        ? locIndep.verifiedIds
+        : [],
+    xpClaimedIds: Array.from(
+      new Set([
+        ...(Array.isArray(locIndep.xpClaimedIds) ? locIndep.xpClaimedIds : []),
+        ...(Array.isArray(remIndep.xpClaimedIds) ? remIndep.xpClaimedIds : []),
+      ]),
+    ),
+    timestamps: { ...(locIndep.timestamps || {}), ...(remIndep.timestamps || {}) },
+  };
+
   const remName = remote.display_name || remote.full_name || remote.name || '';
   const remStreak = Number(remote.streak ?? remote.streak_days) || 0;
 
@@ -226,6 +279,7 @@ export function mergeRemoteProgress(remote) {
     mistakes: Array.from(mistakeMap.values()).slice(0, 60),
     achievements: mergedAch,
     visitedTopics: { ...remVisited, ...(local.visitedTopics || {}) },
+    independentWork: mergedIndep,
     streakDays: Math.max(local.streakDays || 0, remStreak),
     blitzStats: {
       bestScore: Math.max(locBlitz.bestScore || 0, remBlitz.bestScore || 0),
@@ -393,6 +447,18 @@ export function recordQuizCompletion({
   });
 
   persistAndNotify(next);
+}
+
+export function updateIndependentWork(nextIndep) {
+  const prev = currentState.independentWork || DEFAULT_STATE.independentWork;
+  const merged = {
+    ...prev,
+    ...nextIndep,
+  };
+  persistAndNotify({
+    ...currentState,
+    independentWork: merged,
+  });
 }
 
 export function clearProgress() {

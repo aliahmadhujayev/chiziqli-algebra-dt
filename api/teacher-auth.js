@@ -278,5 +278,129 @@ export default async function handler(req, res) {
     }
   }
 
+  if (action === 'verify-independent-work') {
+    if (!verifyTeacherToken(token, signingSecret)) {
+      return res.status(401).json({ ok: false, code: 'INVALID_TOKEN', error: 'Sessiya muddati tugagan.' });
+    }
+
+    const studentId = String(body?.studentId || '').trim();
+    const taskUid = String(body?.taskUid || '').trim();
+    const verified = Boolean(body?.verified);
+    const xpReward = Math.max(0, Math.min(100, Number(body?.xpReward) || 30));
+
+    if (!/^[0-9a-fA-F-]{10,64}$/.test(studentId) || !taskUid) {
+      return res.status(400).json({ ok: false, code: 'INVALID_PARAMS', error: "Talaba yoki topshiriq ID noto'g'ri." });
+    }
+
+    const supabaseUrl = String(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '')
+      .trim()
+      .replace(/\/+$/, '');
+    const supabaseSecret = String(
+      process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '',
+    ).trim();
+
+    if (!supabaseUrl || !supabaseSecret) {
+      return res.status(503).json({
+        ok: false,
+        code: 'SUPABASE_SECRET_MISSING',
+        error: 'Serverda SUPABASE_SECRET_KEY sozlanmagan.',
+      });
+    }
+
+    const headers = {
+      apikey: supabaseSecret,
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    };
+    if (supabaseSecret.startsWith('eyJ')) {
+      headers.Authorization = `Bearer ${supabaseSecret}`;
+    }
+
+    try {
+      const getUrl = `${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(studentId)}&select=id,xp,progress`;
+      const getResp = await fetch(getUrl, { headers });
+      if (!getResp.ok) {
+        return res.status(getResp.status).json({ ok: false, error: 'Talaba profili topilmadi.' });
+      }
+      const rows = await getResp.json();
+      const row = Array.isArray(rows) ? rows[0] : null;
+      if (!row) {
+        return res.status(404).json({ ok: false, error: 'Talaba topilmadi.' });
+      }
+
+      const prevProgress =
+        row.progress && typeof row.progress === 'object' && !Array.isArray(row.progress)
+          ? row.progress
+          : {};
+      const prevIndep =
+        prevProgress.independentWork && typeof prevProgress.independentWork === 'object'
+          ? prevProgress.independentWork
+          : {};
+
+      const prevVerified = Array.isArray(prevIndep.verifiedIds) ? prevIndep.verifiedIds : [];
+      const prevClaimed = Array.isArray(prevIndep.xpClaimedIds) ? prevIndep.xpClaimedIds : [];
+      const prevTimestamps =
+        prevIndep.timestamps && typeof prevIndep.timestamps === 'object' ? prevIndep.timestamps : {};
+
+      const nextVerified = verified
+        ? Array.from(new Set([...prevVerified, taskUid]))
+        : prevVerified.filter((id) => id !== taskUid);
+
+      let nextXp = Number(row.xp) || 0;
+      const nextClaimed = [...prevClaimed];
+      if (verified && !nextClaimed.includes(taskUid)) {
+        nextClaimed.push(taskUid);
+        nextXp += xpReward;
+      }
+
+      const nextTimestamps = { ...prevTimestamps };
+      if (verified) {
+        nextTimestamps[taskUid] = new Date().toLocaleDateString('uz-UZ');
+      }
+
+      const nextProgress = {
+        ...prevProgress,
+        independentWork: {
+          ...prevIndep,
+          verifiedIds: nextVerified,
+          xpClaimedIds: nextClaimed,
+          timestamps: nextTimestamps,
+        },
+      };
+
+      const patchUrl = `${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(studentId)}`;
+      const patchResp = await fetch(patchUrl, {
+        method: 'PATCH',
+        headers: { ...headers, Prefer: 'return=representation' },
+        body: JSON.stringify({
+          progress: nextProgress,
+          xp: nextXp,
+          updated_at: new Date().toISOString(),
+        }),
+      });
+
+      if (!patchResp.ok) {
+        const errText = await patchResp.text().catch(() => '');
+        return res.status(patchResp.status).json({
+          ok: false,
+          error: errText || 'Tasdiqlashni saqlab bo‘lmadi.',
+        });
+      }
+
+      const updatedRows = await patchResp.json().catch(() => []);
+      return res.status(200).json({
+        ok: true,
+        independentWork: nextProgress.independentWork,
+        xp: nextXp,
+        student: Array.isArray(updatedRows) ? updatedRows[0] : null,
+      });
+    } catch (err) {
+      return res.status(500).json({
+        ok: false,
+        error: err?.message || 'Server xatosi.',
+      });
+    }
+  }
+
   return res.status(400).json({ ok: false, error: 'Unknown action' });
 }
