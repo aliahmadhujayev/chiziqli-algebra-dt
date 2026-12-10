@@ -157,6 +157,13 @@ const en = {
     studentSubtitle: 'Completed topics, quiz history, weak formulas, and personalized action plan.',
     teacherSubtitle: 'Real-time student topics, XP standings, error breakdown, and Excel export.',
     currentTopicCol: 'Current Topic',
+    aiTabControlTitle: 'Section Controls (Teacher Toggle)',
+    aiTabToggleLabel: 'Enable "5. ✨ AI Ustoz (Kalkulyator)" section',
+    aiTabToggleDesc: 'When turned off, the "5. ✨ AI Ustoz (Kalkulyator)" tab is hidden across all topics (e.g. during exams or quizzes).',
+    aiTabOn: 'Enabled',
+    aiTabOff: 'Disabled',
+    aiTabSavedGlobal: 'Saved (synced for all students)',
+    aiTabSavedLocal: 'Saved locally (global storage not available)',
   },
 };
 

@@ -17,11 +17,13 @@ import StatusBadge from './StatusBadge';
 import { RichMath } from './MathTex';
 import { useLanguage } from '../context/LanguageContext';
 import { useProgress } from '../utils/progressStore';
+import { usePlatformSettings } from '../utils/platformSettings';
 
 export default function Dashboard({ onSelectTopic, projectorMode }) {
   const readyCount = TOPICS.filter((tItem) => tItem.status === TOPIC_STATUS.READY).length;
   const { t } = useLanguage();
   const progress = useProgress();
+  const { aiTabEnabled } = usePlatformSettings();
 
   const completedCount = Object.keys(progress.completedTopics || {}).length;
   const progressPct = Math.round((completedCount / TOPICS.length) * 100);
@@ -177,8 +179,12 @@ export default function Dashboard({ onSelectTopic, projectorMode }) {
           </div>
         </div>
 
-        {/* 5 ta o'quv bosqichi haqida qisqa eslatma */}
-        <div className="mt-6 grid grid-cols-1 gap-2.5 border-t border-slate-200 pt-6 dark:border-slate-800 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        {/* O'quv bosqichlari haqida qisqa eslatma */}
+        <div
+          className={`mt-6 grid grid-cols-1 gap-2.5 border-t border-slate-200 pt-6 dark:border-slate-800 sm:grid-cols-2 lg:grid-cols-3 ${
+            aiTabEnabled ? 'xl:grid-cols-5' : 'xl:grid-cols-4'
+          }`}
+        >
           <div className="flex items-center gap-2.5 rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-slate-800/50">
             <BookOpen className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
             <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
@@ -203,12 +209,14 @@ export default function Dashboard({ onSelectTopic, projectorMode }) {
               {t('topicLayout.tabQuiz', '4. Test & Diagnostika')}
             </span>
           </div>
-          <div className="flex items-center gap-2.5 rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-slate-800/50">
-            <Sparkles className="h-4 w-4 shrink-0 text-violet-600 dark:text-violet-400" />
-            <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-              {t('topicLayout.tabAi', '5. ✨ AI Ustoz (Kalkulyator)')}
-            </span>
-          </div>
+          {aiTabEnabled && (
+            <div className="flex items-center gap-2.5 rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-slate-800/50">
+              <Sparkles className="h-4 w-4 shrink-0 text-violet-600 dark:text-violet-400" />
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                {t('topicLayout.tabAi', '5. ✨ AI Ustoz (Kalkulyator)')}
+              </span>
+            </div>
+          )}
         </div>
       </section>
 

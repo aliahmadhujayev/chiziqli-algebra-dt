@@ -157,6 +157,13 @@ const ru = {
     studentSubtitle: 'Завершённые темы, результаты тестов, слабые формулы и план действий.',
     teacherSubtitle: 'Текущие темы студентов, баллы XP, ошибки и экспорт отчёта в Excel.',
     currentTopicCol: 'Текущая тема',
+    aiTabControlTitle: 'Управление разделами (тумблер преподавателя)',
+    aiTabToggleLabel: 'Включить раздел «5. ✨ AI Ustoz (Kalkulyator)»',
+    aiTabToggleDesc: 'При выключении вкладка «5. ✨ AI Ustoz (Kalkulyator)» скрывается во всех темах (например, во время контрольной или экзамена).',
+    aiTabOn: 'Включено',
+    aiTabOff: 'Выключено',
+    aiTabSavedGlobal: 'Сохранено (для всех пользователей)',
+    aiTabSavedLocal: 'Сохранено локально (серверное хранилище недоступно)',
   },
 };
 

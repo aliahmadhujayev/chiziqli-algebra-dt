@@ -12,6 +12,7 @@ import {
   GraduationCap,
   KeyRound,
   LogOut,
+  Sparkles,
 } from 'lucide-react';
 import { TOPICS } from '../data/topics';
 import { RichMath } from '../components/MathTex';
@@ -19,6 +20,7 @@ import { clearProgress, useProgress } from '../utils/progressStore';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { fetchStudentsForTeacher, isSupabaseConfigured } from '../utils/supabase';
+import { saveAiTabEnabled, usePlatformSettings } from '../utils/platformSettings';
 
 function getLevelLabel(pct) {
   if (pct >= 80) return 'Yuqori';
@@ -57,6 +59,9 @@ export default function AnalyticsPage({ onSelectTopic }) {
   const [teacherCodeInput, setTeacherCodeInput] = useState('');
   const [teacherCodeError, setTeacherCodeError] = useState('');
   const [teacherCodeBusy, setTeacherCodeBusy] = useState(false);
+  const { aiTabEnabled } = usePlatformSettings();
+  const [aiToggleBusy, setAiToggleBusy] = useState(false);
+  const [aiToggleNotice, setAiToggleNotice] = useState(null);
 
   const mapStudentRows = (rows) =>
     rows.map((row) => {
@@ -197,6 +202,28 @@ export default function AnalyticsPage({ onSelectTopic }) {
           ? t('auth.teacherNotConfigured', "Serverda TEACHER_ACCESS_CODE sozlanmagan.")
           : t('auth.teacherInvalidCode', "Ustoz kodi noto'g'ri."),
       );
+    }
+  };
+
+  const handleToggleAiTab = async () => {
+    if (aiToggleBusy) return;
+    const nextValue = !aiTabEnabled;
+    setAiToggleBusy(true);
+    setAiToggleNotice(null);
+    const res = await saveAiTabEnabled(nextValue, teacherToken);
+    setAiToggleBusy(false);
+    if (!res.ok) {
+      setAiToggleNotice({
+        type: 'error',
+        text: res.error || "Sozlamani saqlab bo'lmadi.",
+      });
+    } else {
+      setAiToggleNotice({
+        type: res.persisted ? 'success' : 'local',
+        text: res.persisted
+          ? t('analytics.aiTabSavedGlobal', 'Saqlandi (barcha foydalanuvchilar uchun)')
+          : t('analytics.aiTabSavedLocal', "Lokal rejimda saqlandi (serverga ulanishda Supabase keshlanmagan)"),
+      });
     }
   };
 
@@ -586,6 +613,75 @@ export default function AnalyticsPage({ onSelectTopic }) {
       ) : (
         /* ==================== O'QITUVCHI ANALITIKA PANELI ==================== */
         <div className="space-y-6">
+          {/* Ustoz boshqaruv tumbleri: 5. AI Ustoz (Kalkulyator) bo'limi */}
+          <section className="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50/80 via-white to-violet-50/70 p-5 shadow-sm dark:border-indigo-900/60 dark:from-indigo-950/30 dark:via-slate-900 dark:to-violet-950/30">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-extrabold text-white shadow-sm dark:bg-indigo-500">
+                    <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                    <span>{t('topicLayout.tabAi', '5. ✨ AI Ustoz (Kalkulyator)')}</span>
+                  </span>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
+                      aiTabEnabled
+                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
+                        : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200'
+                    }`}
+                  >
+                    {aiTabEnabled
+                      ? t('analytics.aiTabOn', 'Yoqilgan')
+                      : t('analytics.aiTabOff', "O'chirilgan")}
+                  </span>
+                </div>
+                <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+                  {t('analytics.aiTabToggleLabel', "5. ✨ AI Ustoz (Kalkulyator) bo'limini yoqish")}
+                </h2>
+                <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                  {t(
+                    'analytics.aiTabToggleDesc',
+                    "O'chirilganda barcha mavzular ichidagi «5. ✨ AI Ustoz (Kalkulyator)» bo'limi yashiriladi (masalan, imtihon yoki nazorat ishi paytida).",
+                  )}
+                </p>
+                {aiToggleNotice && (
+                  <p
+                    className={`text-[11px] font-bold ${
+                      aiToggleNotice.type === 'error'
+                        ? 'text-rose-600 dark:text-rose-400'
+                        : aiToggleNotice.type === 'success'
+                          ? 'text-emerald-700 dark:text-emerald-300'
+                          : 'text-amber-700 dark:text-amber-300'
+                    }`}
+                  >
+                    {aiToggleNotice.text}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={aiTabEnabled}
+                  aria-label={t('analytics.aiTabToggleLabel', "5. ✨ AI Ustoz (Kalkulyator) bo'limini yoqish")}
+                  disabled={aiToggleBusy}
+                  onClick={handleToggleAiTab}
+                  className={`relative inline-flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-60 dark:focus:ring-offset-slate-900 ${
+                    aiTabEnabled
+                      ? 'bg-emerald-500 dark:bg-emerald-500'
+                      : 'bg-slate-300 dark:bg-slate-700'
+                  }`}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                      aiTabEnabled ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+            </div>
+          </section>
+
           {/* Guruh KPI kartochkalari */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">

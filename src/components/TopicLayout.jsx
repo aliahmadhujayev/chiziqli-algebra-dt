@@ -18,6 +18,7 @@ import MathLab3D from './MathLab3D';
 import MathExperimentsPanel from './MathExperimentsPanel';
 import { useLanguage } from '../context/LanguageContext';
 import { markTopicVisited } from '../utils/progressStore';
+import { usePlatformSettings } from '../utils/platformSettings';
 
 export const TopicContext = createContext({
   topic: null,
@@ -108,6 +109,7 @@ export default function TopicLayout({
 }) {
   const [activeTabId, setActiveTabId] = useState(TOPIC_TABS[0].id);
   const { t } = useLanguage();
+  const { aiTabEnabled } = usePlatformSettings();
 
   useEffect(() => {
     if (topic?.id) {
@@ -115,26 +117,37 @@ export default function TopicLayout({
     }
   }, [topic?.id]);
 
+  useEffect(() => {
+    if (!aiTabEnabled && activeTabId === 'ai') {
+      setActiveTabId(TOPIC_TABS[0].id);
+    }
+  }, [aiTabEnabled, activeTabId]);
+
   if (!topic) {
     return null;
   }
 
-  const localizedTabs = [
+  const allLocalizedTabs = [
     { ...TOPIC_TABS[0], label: t('topicLayout.tabExplanation', TOPIC_TABS[0].label) },
     { ...TOPIC_TABS[1], label: t('topicLayout.tabVisual', TOPIC_TABS[1].label) },
     { ...TOPIC_TABS[2], label: t('topicLayout.tabPractice', TOPIC_TABS[2].label) },
     { ...TOPIC_TABS[3], label: t('topicLayout.tabQuiz', TOPIC_TABS[3].label) },
     { ...TOPIC_TABS[4], label: t('topicLayout.tabAi', TOPIC_TABS[4].label) },
   ];
+  const localizedTabs = aiTabEnabled
+    ? allLocalizedTabs
+    : allLocalizedTabs.filter((tab) => tab.id !== 'ai');
+
+  const effectiveTabId = !aiTabEnabled && activeTabId === 'ai' ? TOPIC_TABS[0].id : activeTabId;
 
   const section = SECTIONS.find((s) => s.id === topic.sectionId);
   const currentIndex = TOPICS.findIndex((tItem) => tItem.id === topic.id);
   const prevTopic = currentIndex > 0 ? TOPICS[currentIndex - 1] : null;
   const nextTopic = currentIndex < TOPICS.length - 1 ? TOPICS[currentIndex + 1] : null;
-  const activeTab = localizedTabs.find((tab) => tab.id === activeTabId) || localizedTabs[0];
+  const activeTab = localizedTabs.find((tab) => tab.id === effectiveTabId) || localizedTabs[0];
 
   const renderTabContent = () => {
-    if (activeTabId === 'practice') {
+    if (effectiveTabId === 'practice') {
       const customPractice = tabsContent.practice;
       if (customPractice) {
         return typeof customPractice === 'function'
@@ -144,12 +157,12 @@ export default function TopicLayout({
       return <TopicPracticeTab topic={topic} />;
     }
 
-    const customContent = tabsContent[activeTabId];
+    const customContent = tabsContent[effectiveTabId];
     if (customContent) {
       const rendered =
         typeof customContent === 'function' ? customContent({ topic, activeTab }) : customContent;
 
-      if (activeTabId === 'explanation') {
+      if (effectiveTabId === 'explanation') {
         return (
           <>
             {rendered}
@@ -158,7 +171,7 @@ export default function TopicLayout({
         );
       }
 
-      if (activeTabId === 'visual') {
+      if (effectiveTabId === 'visual') {
         return (
           <div className="space-y-8">
             {rendered}
@@ -170,7 +183,7 @@ export default function TopicLayout({
         );
       }
 
-      if (activeTabId === 'ai') {
+      if (effectiveTabId === 'ai') {
         return (
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-violet-200 bg-gradient-to-r from-violet-50 to-indigo-50 px-4 py-3.5 dark:border-violet-900/60 dark:from-violet-950/50 dark:to-indigo-950/40">
@@ -244,15 +257,17 @@ export default function TopicLayout({
           {topic.shortDesc}
         </p>
 
-        {/* 5 ta standart tab */}
+        {/* Mavzu ichidagi tablar */}
         <div
-          className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+          className={`mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 ${
+            aiTabEnabled ? 'xl:grid-cols-5' : 'xl:grid-cols-4'
+          }`}
           role="tablist"
           aria-label="Mavzu bo'limlari"
         >
           {localizedTabs.map((tab) => {
             const Icon = tab.icon;
-            const isSelected = activeTabId === tab.id;
+            const isSelected = effectiveTabId === tab.id;
 
             return (
               <button

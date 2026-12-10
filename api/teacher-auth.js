@@ -83,6 +83,146 @@ function verifyTeacherToken(token, secret) {
   }
 }
 
+const DEFAULT_PLATFORM_SETTINGS = {
+  aiTabEnabled: true,
+};
+
+function sanitizeSettingsPayload(raw) {
+  const obj = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  return {
+    aiTabEnabled: obj.aiTabEnabled === undefined ? true : Boolean(obj.aiTabEnabled),
+  };
+}
+
+function getSupabaseConfig() {
+  const supabaseUrl = String(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '')
+    .trim()
+    .replace(/\/+$/, '');
+  const supabaseSecret = String(
+    process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '',
+  ).trim();
+  return { supabaseUrl, supabaseSecret };
+}
+
+function buildSupabaseHeaders(supabaseSecret, extra = {}) {
+  const headers = {
+    apikey: supabaseSecret,
+    Accept: 'application/json',
+    ...extra,
+  };
+  if (supabaseSecret.startsWith('eyJ')) {
+    headers.Authorization = `Bearer ${supabaseSecret}`;
+  }
+  return headers;
+}
+
+async function readGlobalSettings() {
+  const { supabaseUrl, supabaseSecret } = getSupabaseConfig();
+  if (!supabaseUrl || !supabaseSecret) {
+    return { settings: { ...DEFAULT_PLATFORM_SETTINGS }, persisted: false, backend: 'unconfigured' };
+  }
+
+  const headers = buildSupabaseHeaders(supabaseSecret);
+  try {
+    const tableResp = await fetch(
+      `${supabaseUrl}/rest/v1/site_settings?id=eq.global&select=settings`,
+      { headers },
+    );
+    if (tableResp.ok) {
+      const rows = await tableResp.json().catch(() => []);
+      if (Array.isArray(rows) && rows[0]?.settings) {
+        return {
+          settings: sanitizeSettingsPayload(rows[0].settings),
+          persisted: true,
+          backend: 'table',
+        };
+      }
+    }
+  } catch {
+    // Table might not exist yet; try storage fallback below
+  }
+
+  try {
+    const storageResp = await fetch(
+      `${supabaseUrl}/storage/v1/object/platform-settings/config.json`,
+      { headers },
+    );
+    if (storageResp.ok) {
+      const data = await storageResp.json().catch(() => null);
+      if (data && typeof data === 'object') {
+        return {
+          settings: sanitizeSettingsPayload(data),
+          persisted: true,
+          backend: 'storage',
+        };
+      }
+    }
+  } catch {
+    // Storage fallback not created yet
+  }
+
+  return { settings: { ...DEFAULT_PLATFORM_SETTINGS }, persisted: false, backend: 'default' };
+}
+
+async function writeGlobalSettings(rawSettings) {
+  const nextSettings = sanitizeSettingsPayload(rawSettings);
+  const { supabaseUrl, supabaseSecret } = getSupabaseConfig();
+  if (!supabaseUrl || !supabaseSecret) {
+    return { settings: nextSettings, persisted: false, backend: 'unconfigured' };
+  }
+
+  try {
+    const tableResp = await fetch(`${supabaseUrl}/rest/v1/site_settings`, {
+      method: 'POST',
+      headers: buildSupabaseHeaders(supabaseSecret, {
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates,return=representation',
+      }),
+      body: JSON.stringify({
+        id: 'global',
+        settings: nextSettings,
+        updated_at: new Date().toISOString(),
+      }),
+    });
+    if (tableResp.ok) {
+      return { settings: nextSettings, persisted: true, backend: 'table' };
+    }
+  } catch {
+    // Table might not exist; try storage bucket fallback
+  }
+
+  try {
+    await fetch(`${supabaseUrl}/storage/v1/bucket`, {
+      method: 'POST',
+      headers: buildSupabaseHeaders(supabaseSecret, { 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        id: 'platform-settings',
+        name: 'platform-settings',
+        public: true,
+      }),
+    }).catch(() => {});
+
+    const uploadResp = await fetch(
+      `${supabaseUrl}/storage/v1/object/platform-settings/config.json`,
+      {
+        method: 'POST',
+        headers: buildSupabaseHeaders(supabaseSecret, {
+          'Content-Type': 'application/json',
+          'x-upsert': 'true',
+        }),
+        body: JSON.stringify(nextSettings),
+      },
+    );
+    if (uploadResp.ok) {
+      return { settings: nextSettings, persisted: true, backend: 'storage' };
+    }
+  } catch {
+    // ignore storage errors
+  }
+
+  return { settings: nextSettings, persisted: false, backend: 'local' };
+}
+
 export default async function handler(req, res) {
   setSecurityHeaders(req, res);
 
@@ -407,6 +547,30 @@ export default async function handler(req, res) {
         error: err?.message || 'Server xatosi.',
       });
     }
+  }
+
+  if (action === 'get-settings') {
+    const result = await readGlobalSettings();
+    return res.status(200).json({
+      ok: true,
+      settings: result.settings,
+      persisted: result.persisted,
+      backend: result.backend,
+    });
+  }
+
+  if (action === 'update-settings') {
+    if (!verifyTeacherToken(token, signingSecret)) {
+      return res.status(401).json({ ok: false, code: 'INVALID_TOKEN', error: 'Sessiya muddati tugagan.' });
+    }
+
+    const result = await writeGlobalSettings(body?.settings);
+    return res.status(200).json({
+      ok: true,
+      settings: result.settings,
+      persisted: result.persisted,
+      backend: result.backend,
+    });
   }
 
   return res.status(400).json({ ok: false, error: 'Unknown action' });

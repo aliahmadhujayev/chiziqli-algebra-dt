@@ -157,6 +157,13 @@ const uz = {
     studentSubtitle: "Tugatilgan mavzular, imtihon/test natijalari, zaif formulalar va harakat rejasi.",
     teacherSubtitle: "Guruh o'quvchilarining joriy mavzusi, XP reytingi, xatolari va Excel hisoboti.",
     currentTopicCol: 'Joriy mavzu',
+    aiTabControlTitle: "Mavzular boshqaruvi (Ustoz tumbleri)",
+    aiTabToggleLabel: "5. ✨ AI Ustoz (Kalkulyator) bo'limini yoqish",
+    aiTabToggleDesc: "O'chirilganda barcha mavzular ichidagi «5. ✨ AI Ustoz (Kalkulyator)» bo'limi yashiriladi (masalan, imtihon yoki nazorat ishi paytida).",
+    aiTabOn: 'Yoqilgan',
+    aiTabOff: "O'chirilgan",
+    aiTabSavedGlobal: 'Saqlandi (barcha foydalanuvchilar uchun)',
+    aiTabSavedLocal: "Lokal rejimda saqlandi (serverga ulanishda Supabase keshlanmagan)",
   },
 };
 
