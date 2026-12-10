@@ -51,7 +51,7 @@ export default function Sidebar({
 
   return (
     <aside
-      className="sticky top-0 flex h-screen w-72 shrink-0 flex-col border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 xl:w-80"
+      className="print:hidden sticky top-0 flex h-screen w-72 shrink-0 flex-col border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 xl:w-80"
       aria-label="Asosiy navigatsiya menyusi"
     >
       {/* Tepasida sarlavha */}

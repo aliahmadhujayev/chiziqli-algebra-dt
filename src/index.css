@@ -310,3 +310,12 @@
   opacity: 0;
   animation: splashFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    color-scheme: light !important;
+  }
+}

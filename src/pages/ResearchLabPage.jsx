@@ -172,14 +172,18 @@ function downloadTextFile(filename, content, mime = 'text/plain;charset=utf-8') 
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export default function ResearchLabPage({ projectorMode = false }) {
   const progress = useProgress();
   const [tab, setTab] = useState('article'); // 'article' | '3d'
   const [labTopicId, setLabTopicId] = useState(6);
+  const [activeTemplateId, setActiveTemplateId] = useState('matrix');
+  const [actionToast, setActionToast] = useState('');
 
   const [title, setTitle] = useState(() => {
     try {
@@ -191,6 +195,7 @@ export default function ResearchLabPage({ projectorMode = false }) {
   });
 
   const [author, setAuthor] = useState(progress.studentName || 'Talaba');
+  const [authorEdited, setAuthorEdited] = useState(false);
   const [markdown, setMarkdown] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
@@ -201,6 +206,21 @@ export default function ResearchLabPage({ projectorMode = false }) {
   });
 
   const editorRef = useRef(null);
+  const cursorRangeRef = useRef(null);
+  const hasAwardedExportRef = useRef(false);
+  const toastTimerRef = useRef(null);
+
+  const showToast = (msg) => {
+    setActionToast(msg);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setActionToast(''), 2600);
+  };
+
+  useEffect(() => {
+    if (!authorEdited && progress.studentName && progress.studentName !== 'Siz (Talaba)') {
+      setAuthor(progress.studentName);
+    }
+  }, [progress.studentName, authorEdited]);
 
   useEffect(() => {
     try {
@@ -211,50 +231,81 @@ export default function ResearchLabPage({ projectorMode = false }) {
   }, [title, markdown]);
 
   const handleLoadTemplate = (tpl) => {
+    setActiveTemplateId(tpl.id);
     setTitle(tpl.title);
     setMarkdown(tpl.body);
+    cursorRangeRef.current = null;
+    showToast(`«${tpl.label}» shabloni yuklandi`);
   };
 
-  const handleInsertFormula = (tex) => {
+  const syncCursorRange = () => {
     const el = editorRef.current;
-    const snippet = `$${tex}$`;
-    if (!el) {
-      setMarkdown((prev) => `${prev}\n\n$$${tex}$$`);
+    if (!el) return;
+    cursorRangeRef.current = {
+      start: el.selectionStart ?? markdown.length,
+      end: el.selectionEnd ?? markdown.length,
+    };
+  };
+
+  const handleInsertFormula = (fb) => {
+    const tex = typeof fb === 'string' ? fb : fb.tex;
+    const label = typeof fb === 'string' ? 'Formula' : fb.label;
+    const el = editorRef.current;
+    const range = cursorRangeRef.current;
+
+    if (!el || !range) {
+      const blockSnippet = `\n\n$$\n${tex}\n$$`;
+      setMarkdown((prev) => `${prev.trimEnd()}${blockSnippet}`);
+      showToast(`«${label}» formulasi maqola oxiriga qo'shildi`);
       return;
     }
-    const start = el.selectionStart ?? markdown.length;
-    const end = el.selectionEnd ?? markdown.length;
+
+    const snippet = ` $${tex}$ `;
+    const { start, end } = range;
     const next = markdown.slice(0, start) + snippet + markdown.slice(end);
+    const nextPos = start + snippet.length;
     setMarkdown(next);
+    cursorRangeRef.current = { start: nextPos, end: nextPos };
+    showToast(`«${label}» formulasi kursor o'rniga qo'shildi`);
     setTimeout(() => {
       el.focus();
-      el.setSelectionRange(start + snippet.length, start + snippet.length);
+      el.setSelectionRange(nextPos, nextPos);
     }, 10);
   };
 
-  const handleExportMd = () => {
+  const rewardFirstExport = () => {
     unlockAchievement('researcher');
-    awardXp(25);
+    if (!hasAwardedExportRef.current) {
+      hasAwardedExportRef.current = true;
+      awardXp(25);
+      return ' (+25 XP va «Ilmiy tadqiqotchi» yutug‘i!)';
+    }
+    return '';
+  };
+
+  const handleExportMd = () => {
+    const bonusNote = rewardFirstExport();
     downloadTextFile(
       'ilmiy-maqola.md',
       `# ${title}\n\nMuallif: ${author} (Qo'qon Universiteti)\n\n${markdown}\n`,
       'text/markdown;charset=utf-8',
     );
+    showToast(`ilmiy-maqola.md yuklab olindi${bonusNote}`);
   };
 
   const handleExportTex = () => {
-    unlockAchievement('researcher');
-    awardXp(25);
+    const bonusNote = rewardFirstExport();
     downloadTextFile(
       'ilmiy-maqola.tex',
       buildLatexDocument(title, author, markdown),
       'application/x-tex;charset=utf-8',
     );
+    showToast(`ilmiy-maqola.tex yuklab olindi${bonusNote}`);
   };
 
   const handlePrintPdf = () => {
-    unlockAchievement('researcher');
-    awardXp(25);
+    const bonusNote = rewardFirstExport();
+    showToast(`PDF bosma oynasi ochildi${bonusNote}`);
     window.print();
   };
 
@@ -317,16 +368,23 @@ export default function ResearchLabPage({ projectorMode = false }) {
                   <BookOpen className="h-3.5 w-3.5 text-indigo-500" />
                   <span>Shablonlar:</span>
                 </span>
-                {TEMPLATES.map((tpl) => (
-                  <button
-                    key={tpl.id}
-                    type="button"
-                    onClick={() => handleLoadTemplate(tpl)}
-                    className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-800 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200"
-                  >
-                    {tpl.label}
-                  </button>
-                ))}
+                {TEMPLATES.map((tpl) => {
+                  const isActive = activeTemplateId === tpl.id;
+                  return (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() => handleLoadTemplate(tpl)}
+                      className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+                        isActive
+                          ? 'border-indigo-500 bg-indigo-600 text-white shadow-sm'
+                          : 'border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200'
+                      }`}
+                    >
+                      {tpl.label}
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -367,17 +425,23 @@ export default function ResearchLabPage({ projectorMode = false }) {
                 <button
                   key={fb.label}
                   type="button"
-                  onClick={() => handleInsertFormula(fb.tex)}
+                  onClick={() => handleInsertFormula(fb)}
                   className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:border-emerald-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                 >
                   + {fb.label}
                 </button>
               ))}
             </div>
+
+            {actionToast && (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
+                {actionToast}
+              </div>
+            )}
           </section>
 
           {/* Ikki panelli muharrir va jonli ko'rinish */}
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 print:block">
             {/* Chap: Markdown + LaTeX manba */}
             <section className="print:hidden flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -391,7 +455,10 @@ export default function ResearchLabPage({ projectorMode = false }) {
                 <input
                   type="text"
                   value={author}
-                  onChange={(e) => setAuthor(e.target.value)}
+                  onChange={(e) => {
+                    setAuthorEdited(true);
+                    setAuthor(e.target.value);
+                  }}
                   placeholder="Muallif ismi"
                   className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
@@ -400,7 +467,13 @@ export default function ResearchLabPage({ projectorMode = false }) {
               <textarea
                 ref={editorRef}
                 value={markdown}
-                onChange={(e) => setMarkdown(e.target.value)}
+                onChange={(e) => {
+                  setMarkdown(e.target.value);
+                  syncCursorRange();
+                }}
+                onClick={syncCursorRange}
+                onKeyUp={syncCursorRange}
+                onSelect={syncCursorRange}
                 rows={18}
                 className="w-full flex-1 resize-y rounded-xl border border-slate-200 bg-slate-50 p-4 font-mono text-xs leading-relaxed text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 aria-label="Markdown va LaTeX muharriri"
@@ -408,31 +481,31 @@ export default function ResearchLabPage({ projectorMode = false }) {
             </section>
 
             {/* O'ng: Real vaqtdagi akademik KaTeX ko'rinishi (PDF bosma uchun asosiy oyna) */}
-            <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 print:border-0 print:shadow-none sm:p-8">
-              <header className="border-b border-slate-200 pb-4 text-center dark:border-slate-800">
-                <p className="text-[11px] font-extrabold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
+            <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 print:border-0 print:bg-white print:p-0 print:text-slate-900 print:shadow-none sm:p-8">
+              <header className="border-b border-slate-200 pb-4 text-center dark:border-slate-800 print:border-slate-300">
+                <p className="text-[11px] font-extrabold uppercase tracking-widest text-indigo-600 dark:text-indigo-400 print:text-indigo-700">
                   QO&apos;QON UNIVERSITETI · ILMIY MAQOLA KONSPEKTI
                 </p>
-                <h2 className="mt-2 text-xl font-extrabold text-slate-900 dark:text-white sm:text-2xl">
+                <h2 className="mt-2 text-xl font-extrabold text-slate-900 dark:text-white print:text-slate-900 sm:text-2xl">
                   {title}
                 </h2>
-                <p className="mt-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
+                <p className="mt-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 print:text-slate-700">
                   Muallif: {author} · <Sparkles className="inline h-3 w-3 text-amber-500" /> KaTeX Akademik Format
                 </p>
               </header>
 
-              <div className="mt-5 space-y-3.5 text-sm leading-relaxed text-slate-800 dark:text-slate-200">
+              <div className="mt-5 space-y-3.5 text-sm leading-relaxed text-slate-800 dark:text-slate-200 print:text-slate-900">
                 {previewBlocks.map((blk, idx) => {
                   if (blk.type === 'h1') {
                     return (
-                      <h3 key={idx} className="pt-2 text-lg font-extrabold text-slate-900 dark:text-white">
+                      <h3 key={idx} className="pt-2 text-lg font-extrabold text-slate-900 dark:text-white print:text-slate-900">
                         <RichMath text={blk.content} />
                       </h3>
                     );
                   }
                   if (blk.type === 'h2') {
                     return (
-                      <h4 key={idx} className="pt-1 text-base font-bold text-indigo-800 dark:text-indigo-300">
+                      <h4 key={idx} className="pt-1 text-base font-bold text-indigo-800 dark:text-indigo-300 print:text-indigo-900">
                         <RichMath text={blk.content} />
                       </h4>
                     );
@@ -449,7 +522,7 @@ export default function ResearchLabPage({ projectorMode = false }) {
                   }
                   if (blk.type === 'math') {
                     return (
-                      <div key={idx} className="my-3 overflow-x-auto rounded-xl bg-slate-50 px-4 py-3 text-center dark:bg-slate-950">
+                      <div key={idx} className="my-3 overflow-x-auto rounded-xl bg-slate-50 px-4 py-3 text-center dark:bg-slate-950 print:bg-slate-100">
                         <RichMath text={blk.content} />
                       </div>
                     );

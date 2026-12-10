@@ -335,7 +335,7 @@ export default function FloatingAiTutor({
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className={`fixed right-4 bottom-4 z-40 flex items-center gap-2.5 rounded-full border border-indigo-400/50 bg-slate-900/95 text-white shadow-xl backdrop-blur-md transition hover:-translate-y-0.5 hover:bg-indigo-950 ${
+          className={`print:hidden fixed right-4 bottom-4 z-40 flex items-center gap-2.5 rounded-full border border-indigo-400/50 bg-slate-900/95 text-white shadow-xl backdrop-blur-md transition hover:-translate-y-0.5 hover:bg-indigo-950 ${
             projectorMode ? 'px-3 py-2 text-xs' : 'px-3.5 py-2.5 text-sm'
           }`}
           aria-label="AI Ustozni ochish"
@@ -353,7 +353,7 @@ export default function FloatingAiTutor({
       {/* AI Ustoz chat oynasi */}
       {isOpen && (
         <div
-          className="fixed right-4 bottom-4 z-50 flex h-[540px] max-h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-md flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+          className="print:hidden fixed right-4 bottom-4 z-50 flex h-[540px] max-h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-md flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
           role="dialog"
           aria-label="AI Ustoz bilan jonli suhbat"
         >

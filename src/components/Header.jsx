@@ -42,7 +42,7 @@ export default function Header({
     (progress.studentName && progress.studentName !== 'Siz (Talaba)' ? progress.studentName : '');
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
+    <header className="print:hidden sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
       <div className="flex min-h-16 items-center justify-between gap-4 px-6 lg:px-8 py-2">
         {/* Chap qism: proyektorda bosh sahifa tugmasi + joriy bo'lim/mavzu nomi */}
         <div className="flex min-w-0 items-center gap-3">
