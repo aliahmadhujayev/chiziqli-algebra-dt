@@ -190,7 +190,10 @@ export default async function handler(req, res) {
 
     if (activeProvider === 'gemini') {
       const envGemModel = String(process.env.GEMINI_MODEL || '').trim();
-      const geminiModel = ALLOWED_GEMINI_MODELS.has(envGemModel) ? envGemModel : DEFAULT_GEMINI_MODEL;
+      const primaryModel = ALLOWED_GEMINI_MODELS.has(envGemModel) ? envGemModel : DEFAULT_GEMINI_MODEL;
+      const fallbackModels = Array.from(
+        new Set([primaryModel, 'gemini-3.5-flash', 'gemini-3.8-flash', primaryModel]),
+      );
 
       const contents =
         mode === 'photo'
@@ -219,47 +222,80 @@ export default async function handler(req, res) {
               },
             ];
 
-      const upstream = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent`,
-        {
-          method: 'POST',
-          headers: {
-            'x-goog-api-key': geminiKey,
-            'content-type': 'application/json',
-          },
-          body: JSON.stringify({
-            systemInstruction: {
-              parts: [{ text: system }],
-            },
-            contents,
-            generationConfig: {
-              maxOutputTokens: 2048,
-            },
-          }),
-        },
-      );
+      let lastStatus = 503;
+      let lastMsg = '';
 
-      const data = await upstream.json().catch(() => ({}));
-      if (!upstream.ok) {
-        return res.status(upstream.status).json({
-          ok: false,
-          code: 'GEMINI_ERROR',
-          error: data?.error?.message || `Gemini API xatosi (${upstream.status})`,
-        });
+      for (let i = 0; i < fallbackModels.length; i += 1) {
+        const candidateModel = fallbackModels[i];
+        if (i > 0) {
+          await new Promise((resolve) => setTimeout(resolve, 350));
+        }
+
+        const upstream = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${candidateModel}:generateContent`,
+          {
+            method: 'POST',
+            headers: {
+              'x-goog-api-key': geminiKey,
+              'content-type': 'application/json',
+            },
+            body: JSON.stringify({
+              systemInstruction: {
+                parts: [{ text: system }],
+              },
+              contents,
+              generationConfig: {
+                maxOutputTokens: 2048,
+              },
+            }),
+          },
+        );
+
+        const data = await upstream.json().catch(() => ({}));
+        if (upstream.ok) {
+          const reply = Array.isArray(data?.candidates?.[0]?.content?.parts)
+            ? data.candidates[0].content.parts
+                .map((part) => part?.text)
+                .filter(Boolean)
+                .join('\n\n')
+            : '';
+
+          return res.status(200).json({
+            ok: true,
+            reply: reply || 'Javob olinmadi.',
+            model: candidateModel,
+          });
+        }
+
+        lastStatus = upstream.status;
+        lastMsg = data?.error?.message || `Gemini API xatosi (${upstream.status})`;
+        const isTransient =
+          upstream.status === 429 ||
+          upstream.status === 503 ||
+          upstream.status === 500 ||
+          /high demand|overloaded|unavailable|no longer available/i.test(lastMsg);
+
+        if (!isTransient) {
+          return res.status(upstream.status).json({
+            ok: false,
+            code: 'GEMINI_ERROR',
+            error: lastMsg,
+          });
+        }
       }
 
-      const reply = Array.isArray(data?.candidates?.[0]?.content?.parts)
-        ? data.candidates[0].content.parts
-            .map((part) => part?.text)
-            .filter(Boolean)
-            .join('\n\n')
-        : '';
-
-      return res.status(200).json({
-        ok: true,
-        reply: reply || 'Javob olinmadi.',
-        model: geminiModel,
-      });
+      if (!claudeKey) {
+        const friendly =
+          lastStatus === 503 || lastStatus === 429 || /high demand|overloaded/i.test(lastMsg)
+            ? "Google AI serverida hozir yuklama vaqtincha juda yuqori (tirbandlik). 10-15 soniyadan keyin qayta urinib ko'ring!"
+            : lastMsg;
+        return res.status(lastStatus).json({
+          ok: false,
+          code: 'GEMINI_OVERLOADED',
+          error: friendly,
+        });
+      }
+      // Agar zaxira sifatida Claude kaliti ham mavjud bo'lsa, pastda Claude ga o'tadi
     }
 
     // Claude (Anthropic) rejimi
