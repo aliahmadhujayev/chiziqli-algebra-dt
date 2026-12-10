@@ -16,7 +16,7 @@ import QuickSearchModal from './components/QuickSearchModal';
 import SectionPlaceholderPage from './components/SectionPlaceholderPage';
 import ErrorBoundary from './components/ErrorBoundary';
 import AuthModal from './components/AuthModal';
-import { getTopicById } from './data/topics';
+import { getTopicById, getTopicNumber } from './data/topics';
 import { TOPIC_COMPONENTS } from './topics';
 import { useLanguage } from './context/LanguageContext';
 import { safeGetItem, safeSetItem } from './utils/safeStorage';
@@ -286,7 +286,7 @@ export default function App() {
     : extraMeta
       ? t(extraMeta.labelKey)
       : activeTopic
-        ? `${activeTopic.id}. ${activeTopic.title}`
+        ? `${getTopicNumber(activeTopic)}. ${activeTopic.title}`
         : t('app.homeTitle');
 
   const navSearchItems = [

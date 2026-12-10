@@ -196,7 +196,7 @@ function Explanation() {
     <div className="space-y-6">
       <SectionTitle>Yuqori tartibli chiziqli bir jinsli DT nima?</SectionTitle>
       <p className="text-base leading-relaxed text-slate-700 dark:text-slate-300">
-        12-mavzuda biz 2-tartibli tenglamalarni (<MathTex math="y'' + py' + qy = 0" />) ko&apos;rdik.
+        13-mavzuda biz 2-tartibli tenglamalarni (<MathTex math="y'' + py' + qy = 0" />) ko&apos;rdik.
         Agar tenglamada <MathTex math="y'''" />, <MathTex math="y^{(4)}" /> yoki umumiy{' '}
         <MathTex math="n" />-tartibli hosila qatnashsa va koeffitsiyentlar o&apos;zgarmas sonlar
         bo&apos;lsa, bunday tenglama{' '}

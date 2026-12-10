@@ -13,7 +13,7 @@ import {
 import { RichMath } from '../components/MathTex';
 import MathLab3D from '../components/MathLab3D';
 import MathExperimentsPanel from '../components/MathExperimentsPanel';
-import { TOPICS } from '../data/topics';
+import { TOPICS, getTopicNumber } from '../data/topics';
 import { awardXp, unlockAchievement, useProgress } from '../utils/progressStore';
 
 const STORAGE_KEY = 'chiziqli-algebra-research-draft-v1';
@@ -550,7 +550,7 @@ export default function ResearchLabPage({ projectorMode = false }) {
             >
               {TOPICS.map((tp) => (
                 <option key={tp.id} value={tp.id}>
-                  {tp.id}. {tp.title}
+                  {getTopicNumber(tp)}. {tp.title}
                 </option>
               ))}
             </select>

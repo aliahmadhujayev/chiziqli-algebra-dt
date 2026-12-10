@@ -14,7 +14,7 @@ import {
   LogOut,
   Sparkles,
 } from 'lucide-react';
-import { TOPICS } from '../data/topics';
+import { TOPICS, getTopicNumber } from '../data/topics';
 import { RichMath } from '../components/MathTex';
 import { clearProgress, useProgress } from '../utils/progressStore';
 import { useAuth } from '../context/AuthContext';
@@ -272,7 +272,7 @@ export default function AnalyticsPage({ onSelectTopic }) {
       ...st,
       level: getLevelLabel(st.avgPct),
       currentTopicTitle: st.currentTopicId
-        ? `${st.currentTopicId}. ${topicMap[st.currentTopicId]?.title || ''}`
+        ? `${getTopicNumber(st.currentTopicId)}. ${topicMap[st.currentTopicId]?.title || ''}`
         : '—',
     }));
 
@@ -310,7 +310,7 @@ export default function AnalyticsPage({ onSelectTopic }) {
       if (!counts[key]) {
         counts[key] = {
           topicId: m.topicId || 1,
-          topic: `${key}${m.topicId ? ` (${m.topicId}-mavzu)` : ''}`,
+          topic: `${key}${m.topicId ? ` (${getTopicNumber(m.topicId)}-mavzu)` : ''}`,
           count: 0,
           formula: m.formula || '',
         };
@@ -489,7 +489,7 @@ export default function AnalyticsPage({ onSelectTopic }) {
                         className="w-44 truncate text-left font-bold text-slate-800 hover:text-indigo-600 dark:text-slate-200"
                         title={tp.title}
                       >
-                        {tp.id}. {tp.title}
+                        {getTopicNumber(tp)}. {tp.title}
                       </button>
                       <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                         <div
@@ -521,7 +521,7 @@ export default function AnalyticsPage({ onSelectTopic }) {
                     {weakFormulas.slice(0, 5).map((m, idx) => (
                       <div key={idx} className="rounded-xl border border-rose-100 bg-rose-50/50 p-3 text-xs dark:border-rose-900/40 dark:bg-rose-950/30">
                         <p className="font-extrabold text-rose-800 dark:text-rose-200">
-                          {m.conceptTag || `${m.topicId}-mavzu xatosi`}
+                          {m.conceptTag || `${getTopicNumber(m.topicId)}-mavzu xatosi`}
                         </p>
                         {m.formula && (
                           <div className="mt-1.5">
@@ -547,7 +547,7 @@ export default function AnalyticsPage({ onSelectTopic }) {
                   Individual harakat rejasi
                 </h3>
                 <p className="mt-1 text-xs text-slate-700 dark:text-slate-300">
-                  Keyingi tavsiya etilgan qadam: <strong>{recommendedTopic.id}. {recommendedTopic.title}</strong> mavzusini ko&apos;rib chiqing va testini ishlang.
+                  Keyingi tavsiya etilgan qadam: <strong>{getTopicNumber(recommendedTopic)}. {recommendedTopic.title}</strong> mavzusini ko&apos;rib chiqing va testini ishlang.
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button

@@ -25,9 +25,10 @@ export const TOPIC_STATUS = {
 };
 
 export const TOPICS = [
-  // 1-bo'lim: Chiziqli algebra (1–8)
+  // 1-bo'lim: Chiziqli algebra (1–9)
   {
     id: 1,
+    number: 1,
     sectionId: 'linear-algebra',
     title: 'Matritsalar nazariyasi',
     shortDesc: "Matritsa turlari, qo'shish, songa ko'paytirish, ko'paytirish va transponirlash.",
@@ -35,6 +36,7 @@ export const TOPICS = [
   },
   {
     id: 2,
+    number: 2,
     sectionId: 'linear-algebra',
     title: 'Determinantlar nazariyasi (Laplas teoremasi)',
     shortDesc: "2- va 3-tartibli determinantlar, minor, algebraik to'ldiruvchi va Laplas yoyilmasi.",
@@ -42,6 +44,7 @@ export const TOPICS = [
   },
   {
     id: 3,
+    number: 3,
     sectionId: 'linear-algebra',
     title: 'Matritsa rangi va teskari matritsa',
     shortDesc: "Elementar almashtirishlar, Gauss usuli bilan rang topish va teskari matritsa qurish.",
@@ -49,6 +52,7 @@ export const TOPICS = [
   },
   {
     id: 4,
+    number: 4,
     sectionId: 'linear-algebra',
     title: 'Chiziqli algebraik tenglamalar sistemasi',
     shortDesc: "Kramer qoidasi, matritsa usuli, Gauss usuli va Kroneker-Kapelli teoremasi.",
@@ -56,6 +60,7 @@ export const TOPICS = [
   },
   {
     id: 5,
+    number: 5,
     sectionId: 'linear-algebra',
     title: 'Bir jinsli chiziqli tenglamalar sistemasi',
     shortDesc: "Trivial va notrivial yechimlar, fundamental yechimlar sistemasi (FYS).",
@@ -63,6 +68,7 @@ export const TOPICS = [
   },
   {
     id: 6,
+    number: 6,
     sectionId: 'linear-algebra',
     title: 'Vektorlar nazariyasi elementlari',
     shortDesc: "Vektorlar ustida amallar, skalyar, vektor va aralash ko'paytmalar geometriyasi.",
@@ -70,6 +76,7 @@ export const TOPICS = [
   },
   {
     id: 7,
+    number: 7,
     sectionId: 'linear-algebra',
     title: 'Chiziqli fazo. Yevklid fazosi',
     shortDesc: "Bazis, o'lcham, koordinatalar, ortogonallik va Gram-Shmidt ortogonallashtirish jarayoni.",
@@ -77,6 +84,7 @@ export const TOPICS = [
   },
   {
     id: 8,
+    number: 8,
     sectionId: 'linear-algebra',
     title: 'Chiziqli operatorlar va ularning xossalari',
     shortDesc: "Operator matritsasi, xos qiymatlar, xos vektorlar va diagonalizatsiya.",
@@ -84,6 +92,7 @@ export const TOPICS = [
   },
   {
     id: 16,
+    number: 9,
     sectionId: 'linear-algebra',
     title: "Fazoda tekisliklar va to'g'ri chiziqlar",
     shortDesc:
@@ -91,9 +100,10 @@ export const TOPICS = [
     status: TOPIC_STATUS.READY,
   },
 
-  // 2-bo'lim: Differensial tenglamalar (9–15, 17)
+  // 2-bo'lim: Differensial tenglamalar (10–17)
   {
     id: 9,
+    number: 10,
     sectionId: 'differential-equations',
     title: 'Differensial tenglamalar nazariyasiga kirish',
     shortDesc: "Asosiy tushunchalar, tartib, umumiy va xususiy yechimlar, Koshi masalasi va izoklinlar.",
@@ -101,6 +111,7 @@ export const TOPICS = [
   },
   {
     id: 10,
+    number: 11,
     sectionId: 'differential-equations',
     title: "O'zgaruvchilari ajralgan va bir jinsli 1-tartibli tenglamalar",
     shortDesc: "O'zgaruvchilarni ajratish usuli, bir jinsli funksiyalar va y = u·x almashtirish.",
@@ -108,6 +119,7 @@ export const TOPICS = [
   },
   {
     id: 11,
+    number: 12,
     sectionId: 'differential-equations',
     title: 'Birinchi tartibli chiziqli va Bernulli tenglamalari',
     shortDesc: "Bernulli usuli (y = u·v), variatsiya usuli va chiziqli tenglamalarga keltirish.",
@@ -115,6 +127,7 @@ export const TOPICS = [
   },
   {
     id: 12,
+    number: 13,
     sectionId: 'differential-equations',
     title: 'Ikkinchi tartibli differensial tenglamalar',
     shortDesc: "Tartibni pasaytirish, o'zgarmas koeffitsiyentli bir jinsli va bir jinsli bo'lmagan tenglamalar.",
@@ -122,6 +135,7 @@ export const TOPICS = [
   },
   {
     id: 13,
+    number: 14,
     sectionId: 'differential-equations',
     title: "To'la differensialli tenglamalar",
     shortDesc: "To'la differensial sharti (∂P/∂y = ∂Q/∂x) va integrallovchi ko'paytuvchi usuli.",
@@ -129,6 +143,7 @@ export const TOPICS = [
   },
   {
     id: 14,
+    number: 15,
     sectionId: 'differential-equations',
     title: 'Hosilaga nisbatan yechilmagan tenglamalar',
     shortDesc: "Parametr kiritish usuli, Lagranj va Klero tenglamalari, maxsus yechimlar.",
@@ -136,6 +151,7 @@ export const TOPICS = [
   },
   {
     id: 15,
+    number: 16,
     sectionId: 'differential-equations',
     title: 'Oddiy differensial tenglamalar sistemasi',
     shortDesc: "Normal sistema, eliminatsiya usuli, xos qiymatlar orqali yechish va faza portreti.",
@@ -143,6 +159,7 @@ export const TOPICS = [
   },
   {
     id: 17,
+    number: 17,
     sectionId: 'differential-equations',
     title: "Yuqori tartibli o'zgarmas koeffitsiyentli chiziqli DT",
     shortDesc:
@@ -152,3 +169,11 @@ export const TOPICS = [
 ];
 
 export const getTopicById = (id) => TOPICS.find((topic) => topic.id === id);
+
+export const getTopicNumber = (topicOrId) => {
+  if (topicOrId && typeof topicOrId === 'object') {
+    return topicOrId.number ?? topicOrId.id;
+  }
+  const found = TOPICS.find((topic) => topic.id === Number(topicOrId));
+  return found ? found.number : Number(topicOrId) || 1;
+};

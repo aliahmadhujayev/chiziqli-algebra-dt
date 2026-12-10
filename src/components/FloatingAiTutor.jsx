@@ -16,6 +16,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useProgress } from '../utils/progressStore';
 import { callAiUstoz, cleanLatexForSpeech } from '../utils/aiClient';
 import { compressImageFile } from '../utils/imageUtils';
+import { getTopicNumber } from '../data/topics';
 
 const SPEECH_LANG_MAP = {
   uz: 'uz-UZ',
@@ -196,7 +197,7 @@ export default function FloatingAiTutor({
         : avatarState === 'speaking'
           ? 'Tushuntiryapman...'
           : currentTopic
-            ? `${currentTopic.id}-mavzu yordamchisi`
+            ? `${getTopicNumber(currentTopic)}-mavzu yordamchisi`
             : 'Tayyor · Savol bering';
 
   const handleToggleVoiceInput = () => {
@@ -315,7 +316,7 @@ export default function FloatingAiTutor({
             .filter((m) => m.id !== 'welcome')
             .slice(-8)
             .map((m) => ({ role: m.role, content: m.content })),
-          topicTitle: currentTopic ? `${currentTopic.id}. ${currentTopic.title}` : '',
+          topicTitle: currentTopic ? `${getTopicNumber(currentTopic)}. ${currentTopic.title}` : '',
           lang,
           weakConcepts: (progress.mistakes || []).slice(0, 4),
         };

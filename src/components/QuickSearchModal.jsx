@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X, BookOpen, Compass, ArrowRight } from 'lucide-react';
-import { SECTIONS, TOPICS } from '../data/topics';
+import { SECTIONS, TOPICS, getTopicNumber } from '../data/topics';
 import { TOPIC_EXTRAS } from '../data/topicExtras';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -32,7 +32,8 @@ export default function QuickSearchModal({ isOpen, onClose, onSelectTopic, onNav
       const section = SECTIONS.find((s) => s.id === topic.sectionId);
       const bank = TOPIC_EXTRAS[topic.id]?.formulaBank || [];
       const bankText = bank.map((f) => `${f.title} ${f.formula} ${f.rule}`).join(' ');
-      const haystack = `${topic.id} ${topic.id}-mavzu ${topic.title} ${topic.shortDesc} ${section?.title || ''} ${bankText}`.toLowerCase();
+      const num = getTopicNumber(topic);
+      const haystack = `${topic.id} ${num} ${num}-mavzu ${topic.title} ${topic.shortDesc} ${section?.title || ''} ${bankText}`.toLowerCase();
       if (q && !haystack.includes(q)) return null;
 
       const matchedFormula = q
@@ -43,7 +44,7 @@ export default function QuickSearchModal({ isOpen, onClose, onSelectTopic, onNav
         kind: 'topic',
         id: `topic-${topic.id}`,
         topicId: topic.id,
-        title: `${topic.id}. ${topic.title}`,
+        title: `${num}. ${topic.title}`,
         subtitle: matchedFormula
           ? `Formula: ${matchedFormula.title} — ${matchedFormula.rule}`
           : `${section?.shortTitle || ''} — ${topic.shortDesc}`,

@@ -19,7 +19,7 @@ import { RichMath } from '../components/MathTex';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { MUSTAQIL_EXERCISES_BY_SECTION } from '../data/mustaqilExercises';
-import { SECTIONS, TOPICS } from '../data/topics';
+import { SECTIONS, TOPICS, getTopicNumber } from '../data/topics';
 import { awardXp, updateIndependentWork, useProgress } from '../utils/progressStore';
 import { safeGetJson, safeSetJson } from '../utils/safeStorage';
 
@@ -299,9 +299,10 @@ export default function MustaqilIshPage({ projectorMode = false }) {
 
     return TOPICS.map((topic) => {
       const secData = MUSTAQIL_EXERCISES_BY_SECTION[topic.id] || {
-        deadline: `${topic.id}-hafta`,
+        deadline: `${getTopicNumber(topic)}-hafta`,
         items: [],
       };
+      const displayNum = getTopicNumber(topic);
       const extraItems = (customByTopic[topic.id] || []).map((ct, idx) => ({
         num: `Q${idx + 1}`,
         group: idx === 0 ? "O'qituvchi qo'shgan qo'shimcha topshiriqlar:" : undefined,
@@ -312,12 +313,15 @@ export default function MustaqilIshPage({ projectorMode = false }) {
       return {
         uid: `topic-${topic.id}`,
         topicId: topic.id,
+        displayNum,
         topic,
-        deadline: secData.deadline,
+        deadline: `${displayNum}-hafta`,
         items: [...secData.items, ...extraItems],
       };
     });
   }, [customTasks]);
+
+  const selectedTopicIndex = TOPICS.findIndex((tp) => tp.id === Number(selectedSection));
 
   const isFilteringAll =
     selectedSection === 'all' ||
@@ -331,7 +335,7 @@ export default function MustaqilIshPage({ projectorMode = false }) {
       if (!isFilteringAll && Number(sec.topicId) !== Number(selectedSection)) {
         return false;
       }
-      if (sectionFilter !== 'all' && sec.topic?.section !== sectionFilter) {
+      if (sectionFilter !== 'all' && sec.topic?.sectionId !== sectionFilter) {
         return false;
       }
       const isVerified = workState.verifiedIds.includes(sec.uid);
@@ -340,6 +344,7 @@ export default function MustaqilIshPage({ projectorMode = false }) {
       if (!q) return true;
       return (
         sec.topic.title.toLowerCase().includes(q) ||
+        String(sec.displayNum) === q ||
         String(sec.topicId) === q ||
         sec.items.some((it) => it.prompt.toLowerCase().includes(q))
       );
@@ -460,7 +465,7 @@ export default function MustaqilIshPage({ projectorMode = false }) {
 
   const handleAskAiExercise = (sec, item, userAns) => {
     const draft = userAns ? `\n\nMening hozirgi javobim: ${userAns}` : '';
-    const prompt = `${sec.topicId}-bo'lim (${sec.topic.title}) — ${item.num}-misol:\n${item.prompt}${draft}\n\nShu misolni bosqichma-bosqich yechib, tushuntirib bering.`;
+    const prompt = `${sec.displayNum}-bo'lim (${sec.topic.title}) — ${item.num}-misol:\n${item.prompt}${draft}\n\nShu misolni bosqichma-bosqich yechib, tushuntirib bering.`;
     window.dispatchEvent(new CustomEvent('open-ai-ustoz', { detail: { prompt } }));
   };
 
@@ -658,7 +663,7 @@ export default function MustaqilIshPage({ projectorMode = false }) {
             >
               {TOPICS.map((tp) => (
                 <option key={tp.id} value={tp.id}>
-                  {tp.id}-bo‘lim: {tp.title}
+                  {getTopicNumber(tp)}-bo‘lim: {tp.title}
                 </option>
               ))}
             </select>
@@ -772,10 +777,12 @@ export default function MustaqilIshPage({ projectorMode = false }) {
               <>
                 <button
                   type="button"
-                  disabled={Number(selectedSection) <= 1}
-                  onClick={() =>
-                    setSelectedSection((prev) => Math.max(1, Number(prev) - 1))
-                  }
+                  disabled={selectedTopicIndex <= 0}
+                  onClick={() => {
+                    if (selectedTopicIndex > 0) {
+                      setSelectedSection(TOPICS[selectedTopicIndex - 1].id);
+                    }
+                  }}
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-40 cursor-pointer"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
@@ -783,12 +790,12 @@ export default function MustaqilIshPage({ projectorMode = false }) {
                 </button>
                 <button
                   type="button"
-                  disabled={Number(selectedSection) >= TOTAL_SECTIONS}
-                  onClick={() =>
-                    setSelectedSection((prev) =>
-                      Math.min(TOTAL_SECTIONS, Number(prev) + 1),
-                    )
-                  }
+                  disabled={selectedTopicIndex < 0 || selectedTopicIndex >= TOPICS.length - 1}
+                  onClick={() => {
+                    if (selectedTopicIndex >= 0 && selectedTopicIndex < TOPICS.length - 1) {
+                      setSelectedSection(TOPICS[selectedTopicIndex + 1].id);
+                    }
+                  }}
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-40 cursor-pointer"
                 >
                   {L.nextSection}
@@ -840,7 +847,7 @@ export default function MustaqilIshPage({ projectorMode = false }) {
                 }`}
               >
                 <span className="truncate">
-                  {tp.id}-{L.sectionWord}
+                  {getTopicNumber(tp)}-{L.sectionWord}
                 </span>
                 {secVerified && <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
               </button>
@@ -886,7 +893,7 @@ export default function MustaqilIshPage({ projectorMode = false }) {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-200 text-xs font-bold">
                         <Layers className="w-3.5 h-3.5" />
-                        {sec.topicId}-{L.sectionWord}
+                        {sec.displayNum}-{L.sectionWord}
                       </span>
                       <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold">
                         {sec.deadline}

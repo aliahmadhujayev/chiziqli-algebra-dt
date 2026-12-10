@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Sparkles, HelpCircle, CheckCircle2, ChevronDown, ChevronUp, MessageCircle } from 'lucide-react';
 import { MathTex, RichMath } from './MathTex';
 import { useTopic } from './TopicLayout';
+import { getTopicNumber } from '../data/topics';
 
 /**
  * AI Ustoz bo'limi uchun qadamma-qadam o'rgatuvchi kartochkalar va interaktiv savol-javob bloki
@@ -18,7 +19,7 @@ export function TeachingSteps({ title = "AI Ustoz qadamma-qadam o'rgatadi", step
         <div className="flex items-center gap-2">
           {topic && (
             <span className="rounded-lg bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
-              {topic.id}-mavzu
+              {getTopicNumber(topic)}-mavzu
             </span>
           )}
           <button
@@ -28,7 +29,7 @@ export function TeachingSteps({ title = "AI Ustoz qadamma-qadam o'rgatadi", step
                 new CustomEvent('open-ai-ustoz', {
                   detail: {
                     prompt: topic
-                      ? `${topic.id}-mavzu (${topic.title}) bo'yicha ushbu yechimni qo'shimcha tushuntirib bering.`
+                      ? `${getTopicNumber(topic)}-mavzu (${topic.title}) bo'yicha ushbu yechimni qo'shimcha tushuntirib bering.`
                       : '',
                   },
                 }),

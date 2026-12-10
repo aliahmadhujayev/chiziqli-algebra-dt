@@ -148,7 +148,7 @@ export default function Sidebar({
                                     : 'bg-slate-100 text-slate-600 group-hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:group-hover:bg-slate-700'
                                 }`}
                               >
-                                {topic.id}
+                                {topic.number ?? topic.id}
                               </span>
                               <span className="line-clamp-2 leading-normal">{topic.title}</span>
                             </div>

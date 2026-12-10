@@ -10,7 +10,7 @@ import {
   Construction,
   Bot,
 } from 'lucide-react';
-import { SECTIONS, TOPICS } from '../data/topics';
+import { SECTIONS, TOPICS, getTopicNumber } from '../data/topics';
 import StatusBadge from './StatusBadge';
 import TopicVideoBlock from './TopicVideoBlock';
 import TopicPracticeTab from './TopicPracticeTab';
@@ -193,7 +193,7 @@ export default function TopicLayout({
                 </div>
                 <div>
                   <p className="text-sm font-extrabold text-slate-900 dark:text-white">
-                    {topic.id}-mavzu bo&apos;yicha jonli AI Ustoz
+                    {getTopicNumber(topic)}-mavzu bo&apos;yicha jonli AI Ustoz
                   </p>
                   <p className="text-xs text-slate-600 dark:text-slate-400">
                     Savol yozing, ovozda so&apos;rang yoki daftardagi masalani suratga olib yuklang.
@@ -238,7 +238,7 @@ export default function TopicLayout({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="inline-flex items-center rounded-lg bg-indigo-600 px-3 py-1 text-sm font-extrabold text-white dark:bg-indigo-500">
-              {topic.id}{t('topicLayout.topicLabel', '-mavzu')}
+              {getTopicNumber(topic)}{t('topicLayout.topicLabel', '-mavzu')}
             </span>
             {section && (
               <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
@@ -317,7 +317,7 @@ export default function TopicLayout({
                   {t('topicLayout.prevTopic', 'Oldingi mavzu')}
                 </p>
                 <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
-                  {prevTopic.id}. {prevTopic.title}
+                  {getTopicNumber(prevTopic)}. {prevTopic.title}
                 </p>
               </div>
             </button>
@@ -336,7 +336,7 @@ export default function TopicLayout({
                   {t('topicLayout.nextTopic', 'Keyingi mavzu')}
                 </p>
                 <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
-                  {nextTopic.id}. {nextTopic.title}
+                  {getTopicNumber(nextTopic)}. {nextTopic.title}
                 </p>
               </div>
               <ChevronRight className="h-5 w-5 shrink-0 text-slate-500 dark:text-slate-400" />

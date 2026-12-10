@@ -23,7 +23,7 @@ import {
   ArrowDownRight,
   ArrowRight,
 } from 'lucide-react';
-import { TOPICS } from '../data/topics';
+import { TOPICS, getTopicNumber } from '../data/topics';
 import { checkGeneratedAnswer, generateProblem } from '../utils/problemGenerator';
 import { RichMath } from '../components/MathTex';
 import {
@@ -381,7 +381,7 @@ export default function CompetitionPage({ onSelectTopic, onNavigateView }) {
         return {
           pct: Math.min(100, Math.round((Math.min(completedCount, 5) / 5) * 100)),
           statusText: `${Math.min(completedCount, 5)} / 5 mavzu`,
-          actionLabel: `${nextTopic.id}-mavzuni yechish`,
+          actionLabel: `${getTopicNumber(nextTopic)}-mavzuni yechish`,
           onAction: () => onSelectTopic?.(nextTopic.id),
         };
       case 'zero-mistakes':
@@ -427,7 +427,7 @@ export default function CompetitionPage({ onSelectTopic, onNavigateView }) {
         return {
           pct: Math.min(100, Math.round((completedCount / TOPICS.length) * 100)),
           statusText: `${completedCount} / ${TOPICS.length} mavzu`,
-          actionLabel: `${nextTopic.id}-mavzuga o‘tish`,
+          actionLabel: `${getTopicNumber(nextTopic)}-mavzuga o‘tish`,
           onAction: () => onSelectTopic?.(nextTopic.id),
         };
     }
@@ -583,7 +583,7 @@ export default function CompetitionPage({ onSelectTopic, onNavigateView }) {
                 <div className={`flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-950/80 ${smartboardMode ? 'lg:col-span-7' : ''}`}>
                   <div>
                     <p className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                      {problem.topicId}-mavzu · {problem.conceptTag}
+                      {getTopicNumber(problem.topicId)}-mavzu · {problem.conceptTag}
                     </p>
                     <div className="mt-3 text-lg font-bold leading-relaxed text-slate-900 dark:text-white xl:text-xl">
                       <RichMath text={problem.question} />
@@ -823,8 +823,8 @@ export default function CompetitionPage({ onSelectTopic, onNavigateView }) {
                         {row.name}
                       </p>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                        {row.group} · {row.completed}/16 mavzu · Blitz: {row.blitz}
-                        {topicMeta ? ` · ${t('leaderboard.currentTopicPrefix', 'Hozir:')} ${topicMeta.id}-mavzu` : ''}
+                        {row.group} · {row.completed}/{TOPICS.length} mavzu · Blitz: {row.blitz}
+                        {topicMeta ? ` · ${t('leaderboard.currentTopicPrefix', 'Hozir:')} ${getTopicNumber(topicMeta)}-mavzu` : ''}
                       </p>
                     </div>
                   </div>

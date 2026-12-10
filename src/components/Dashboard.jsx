@@ -12,7 +12,7 @@ import {
   AlertCircle,
   GraduationCap,
 } from 'lucide-react';
-import { SECTIONS, TOPICS, TOPIC_STATUS } from '../data/topics';
+import { SECTIONS, TOPICS, TOPIC_STATUS, getTopicNumber } from '../data/topics';
 import StatusBadge from './StatusBadge';
 import { RichMath } from './MathTex';
 import { useLanguage } from '../context/LanguageContext';
@@ -125,7 +125,7 @@ export default function Dashboard({ onSelectTopic, projectorMode }) {
                 Tavsiya etilgan keyingi mavzu
               </p>
               <p className="mt-1 text-sm font-extrabold leading-normal text-slate-900 dark:text-white">
-                {recommendedTopic.id}. {recommendedTopic.title}
+                {getTopicNumber(recommendedTopic)}. {recommendedTopic.title}
               </p>
             </div>
             <ArrowRight className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
@@ -284,7 +284,7 @@ export default function Dashboard({ onSelectTopic, projectorMode }) {
                               : 'bg-emerald-600 text-white dark:bg-emerald-500'
                           }`}
                         >
-                          {topic.id}-mavzu
+                          {topic.number ?? topic.id}-mavzu
                         </span>
                         <StatusBadge status={topic.status} />
                       </div>

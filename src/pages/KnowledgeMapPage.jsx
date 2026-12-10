@@ -10,7 +10,7 @@ import {
   Circle,
   GitBranch,
 } from 'lucide-react';
-import { TOPICS, SECTIONS } from '../data/topics';
+import { TOPICS, SECTIONS, getTopicNumber } from '../data/topics';
 import { useProgress } from '../utils/progressStore';
 
 const NODE_W = 166;
@@ -371,7 +371,7 @@ export default function KnowledgeMapPage({ onSelectTopic }) {
                     }}
                     tabIndex={0}
                     role="button"
-                    aria-label={`${topic.id}-mavzu: ${topic.title} (${st.label})`}
+                    aria-label={`${getTopicNumber(topic)}-mavzu: ${topic.title} (${st.label})`}
                     className="cursor-pointer focus:outline-none"
                   >
                     <rect
@@ -400,7 +400,7 @@ export default function KnowledgeMapPage({ onSelectTopic }) {
                       textAnchor="middle"
                       className="fill-white text-[10px] font-extrabold"
                     >
-                      {topic.id}-mavzu
+                      {getTopicNumber(topic)}-mavzu
                     </text>
 
                     {/* Status nuqtasi va foizi */}
@@ -438,7 +438,7 @@ export default function KnowledgeMapPage({ onSelectTopic }) {
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-extrabold text-white">
-                {activeTopic.id}-mavzu
+                {getTopicNumber(activeTopic)}-mavzu
               </span>
               {activeSection && (
                 <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
@@ -468,7 +468,7 @@ export default function KnowledgeMapPage({ onSelectTopic }) {
                       onClick={() => onSelectTopic?.(p.id)}
                       className="rounded-md bg-slate-100 px-2 py-0.5 font-semibold hover:bg-indigo-100 dark:bg-slate-800 dark:hover:bg-indigo-950"
                     >
-                      {p.id}. {NODE_POSITIONS[p.id]?.short || p.title}
+                      {getTopicNumber(p)}. {NODE_POSITIONS[p.id]?.short || p.title}
                     </button>
                   ))
                 ) : (
@@ -487,7 +487,7 @@ export default function KnowledgeMapPage({ onSelectTopic }) {
                       onClick={() => onSelectTopic?.(u.id)}
                       className="rounded-md bg-slate-100 px-2 py-0.5 font-semibold hover:bg-emerald-100 dark:bg-slate-800 dark:hover:bg-emerald-950"
                     >
-                      {u.id}. {NODE_POSITIONS[u.id]?.short || u.title}
+                      {getTopicNumber(u)}. {NODE_POSITIONS[u.id]?.short || u.title}
                     </button>
                   ))}
                 </div>

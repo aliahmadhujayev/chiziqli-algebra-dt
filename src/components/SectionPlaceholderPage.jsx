@@ -100,7 +100,7 @@ export default function SectionPlaceholderPage({
               onClick={() => onSelectTopic(16)}
               className="inline-flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-sm font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200"
             >
-              <span>16-mavzu: Fazoda tekisliklar →</span>
+              <span>9-mavzu: Fazoda tekisliklar →</span>
             </button>
           )}
         </div>
