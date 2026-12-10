@@ -21,6 +21,7 @@ import {
   Check,
   ArrowUpRight,
   ArrowDownRight,
+  ArrowRight,
 } from 'lucide-react';
 import { TOPICS } from '../data/topics';
 import { checkGeneratedAnswer, generateProblem } from '../utils/problemGenerator';
@@ -102,7 +103,7 @@ function pickTopicForScope(scope) {
   return chosen.id;
 }
 
-export default function CompetitionPage() {
+export default function CompetitionPage({ onSelectTopic, onNavigateView }) {
   const progress = useProgress();
   const { user, profile, saveDisplayName } = useAuth();
   const { t } = useLanguage();
@@ -345,6 +346,92 @@ export default function CompetitionPage() {
   }, [leaderboardTab, remoteAll, remoteFriends, progress.localFriends, youRow]);
 
   const unlockedSet = new Set(progress.achievements || []);
+  const unlockedCatalogCount = BADGES_CATALOG.filter((b) => unlockedSet.has(b.id)).length;
+
+  const completedCount = Object.keys(progress.completedTopics || {}).length;
+  const quizResults = progress.quizResults || {};
+  const topic2Pct = Number(quizResults?.[2]?.percentage) || 0;
+  const bestQuizPct = Object.values(quizResults).reduce(
+    (mx, q) => Math.max(mx, Number(q?.percentage) || 0),
+    0,
+  );
+  const blitzBest = progress.blitzStats?.bestScore || 0;
+  const blitzCorrect = progress.blitzStats?.bestCorrect || 0;
+  const streakDays = progress.streakDays || 0;
+  const nextTopic =
+    TOPICS.find((tp) => !progress.completedTopics?.[tp.id]) || TOPICS[0];
+
+  const getBadgeProgressAndAction = (badgeId) => {
+    switch (badgeId) {
+      case 'first-topic':
+        return {
+          pct: Math.min(100, Math.round((Math.min(completedCount, 1) / 1) * 100)),
+          statusText: `${Math.min(completedCount, 1)} / 1 mavzu`,
+          actionLabel: 'Mavzu testiga o‘tish',
+          onAction: () => onSelectTopic?.(nextTopic.id),
+        };
+      case 'laplace-master':
+        return {
+          pct: Math.min(100, Math.round((topic2Pct / 80) * 100)),
+          statusText: `2-mavzu: ${topic2Pct}% / 80%`,
+          actionLabel: '2-mavzuga o‘tish',
+          onAction: () => onSelectTopic?.(2),
+        };
+      case 'five-topics':
+        return {
+          pct: Math.min(100, Math.round((Math.min(completedCount, 5) / 5) * 100)),
+          statusText: `${Math.min(completedCount, 5)} / 5 mavzu`,
+          actionLabel: `${nextTopic.id}-mavzuni yechish`,
+          onAction: () => onSelectTopic?.(nextTopic.id),
+        };
+      case 'zero-mistakes':
+        return {
+          pct: unlockedSet.has('zero-mistakes') ? 100 : bestQuizPct,
+          statusText: unlockedSet.has('zero-mistakes')
+            ? '100% bajarildi'
+            : `Eng yuqori: ${bestQuizPct}%`,
+          actionLabel: 'Test topshirish',
+          onAction: () => onSelectTopic?.(nextTopic.id),
+        };
+      case 'blitz-champion':
+        return {
+          pct: unlockedSet.has('blitz-champion')
+            ? 100
+            : Math.min(
+                99,
+                Math.max(Math.round((blitzBest / 80) * 100), Math.round((blitzCorrect / 5) * 100)),
+              ),
+          statusText: `Rekord: ${blitzBest} ball · ${blitzCorrect} to‘g‘ri`,
+          actionLabel: 'Blitz boshlash',
+          onAction: () => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (phase !== 'playing') handleStartBlitz();
+          },
+        };
+      case 'researcher':
+        return {
+          pct: unlockedSet.has('researcher') ? 100 : 0,
+          statusText: unlockedSet.has('researcher') ? 'Eksport qilingan' : '0 / 1 eksport',
+          actionLabel: 'Ilmiy labga o‘tish',
+          onAction: () => onNavigateView?.('lab'),
+        };
+      case 'streak-3':
+        return {
+          pct: Math.min(100, Math.round((Math.min(streakDays, 3) / 3) * 100)),
+          statusText: `${Math.min(streakDays, 3)} / 3 kun`,
+          actionLabel: 'Bilim xaritasiga',
+          onAction: () => onNavigateView?.('knowledge-map'),
+        };
+      case 'all-topics':
+      default:
+        return {
+          pct: Math.min(100, Math.round((completedCount / TOPICS.length) * 100)),
+          statusText: `${completedCount} / ${TOPICS.length} mavzu`,
+          actionLabel: `${nextTopic.id}-mavzuga o‘tish`,
+          onAction: () => onSelectTopic?.(nextTopic.id),
+        };
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -776,46 +863,76 @@ export default function CompetitionPage() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-4 dark:border-slate-800">
           <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-900 dark:text-white">
             <Award className="h-5 w-5 text-emerald-600" />
-            <span>Yutuqlar kolleksiyasi ({unlockedSet.size} / {BADGES_CATALOG.length})</span>
+            <span>Yutuqlar kolleksiyasi ({unlockedCatalogCount} / {BADGES_CATALOG.length})</span>
           </h2>
         </div>
 
         <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
           {BADGES_CATALOG.map((badge) => {
             const unlocked = unlockedSet.has(badge.id);
+            const meta = getBadgeProgressAndAction(badge.id);
             return (
               <div
                 key={badge.id}
-                className={`rounded-xl border p-4 transition ${
+                className={`flex flex-col justify-between rounded-xl border p-4 transition ${
                   unlocked
                     ? 'border-emerald-300 bg-emerald-50/50 shadow-sm dark:border-emerald-800 dark:bg-emerald-950/30'
-                    : 'border-slate-200 bg-slate-50/60 opacity-70 dark:border-slate-800 dark:bg-slate-800/30'
+                    : 'border-slate-200 bg-slate-50/60 hover:border-indigo-300 dark:border-slate-800 dark:bg-slate-800/30 dark:hover:border-indigo-700'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div
-                    className={`flex h-10 w-10 items-center justify-center rounded-xl text-white ${
-                      unlocked ? `bg-gradient-to-br ${badge.color}` : 'bg-slate-400 dark:bg-slate-700'
-                    }`}
-                  >
-                    {unlocked ? <CheckCircle2 className="h-5 w-5" /> : <Lock className="h-4 w-4" />}
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div
+                      className={`flex h-10 w-10 items-center justify-center rounded-xl text-white ${
+                        unlocked ? `bg-gradient-to-br ${badge.color}` : 'bg-slate-400 dark:bg-slate-700'
+                      }`}
+                    >
+                      {unlocked ? <CheckCircle2 className="h-5 w-5" /> : <Lock className="h-4 w-4" />}
+                    </div>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
+                        unlocked
+                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
+                          : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                      }`}
+                    >
+                      {unlocked ? 'Ochilgan' : 'Yopiq'}
+                    </span>
                   </div>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
+                  <h3 className="mt-3 text-sm font-extrabold text-slate-900 dark:text-white">
+                    {badge.title}
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                    {badge.desc}
+                  </p>
+                </div>
+
+                <div className="mt-3 space-y-2 border-t border-slate-200/70 pt-3 dark:border-slate-800">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                    <span>{meta.statusText}</span>
+                    <span>{meta.pct}%</span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                    <div
+                      className={`h-full rounded-full transition-all ${
+                        unlocked ? 'bg-emerald-500' : 'bg-indigo-500'
+                      }`}
+                      style={{ width: `${meta.pct}%` }}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={meta.onAction}
+                    className={`inline-flex w-full items-center justify-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-extrabold transition ${
                       unlocked
-                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
-                        : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                        ? 'border border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300'
+                        : 'bg-indigo-600 text-white hover:bg-indigo-700'
                     }`}
                   >
-                    {unlocked ? 'Ochilgan' : 'Yopiq'}
-                  </span>
+                    <span>{unlocked ? 'Qayta ko‘rish' : meta.actionLabel}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
                 </div>
-                <h3 className="mt-3 text-sm font-extrabold text-slate-900 dark:text-white">
-                  {badge.title}
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                  {badge.desc}
-                </p>
               </div>
             );
           })}

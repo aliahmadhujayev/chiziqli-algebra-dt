@@ -92,22 +92,39 @@ function persistAndNotify(nextState, { skipSync = false } = {}) {
   }
 }
 
+function getLocalDateStr(offsetDays = 0) {
+  const d = new Date(Date.now() + offsetDays * 86400000);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 function updateStreakAndAchievements(state) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getLocalDateStr(0);
   let streakDays = state.streakDays || 0;
   if (state.lastActiveDate !== today) {
-    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-    streakDays = state.lastActiveDate === yesterday ? streakDays + 1 : 1;
+    const yesterday = getLocalDateStr(-1);
+    streakDays = state.lastActiveDate === yesterday ? streakDays + 1 : Math.max(1, streakDays ? 1 : 1);
   }
 
-  const completedCount = Object.keys(state.completedTopics).length;
+  const completedCount = Object.keys(state.completedTopics || {}).length;
+  const quizResults = state.quizResults || {};
+  const quizVals = Object.values(quizResults);
+  const blitz = state.blitzStats || {};
+
   const ach = new Set(state.achievements || []);
-  if (completedCount >= 1) ach.add('first-topic');
+  if (completedCount >= 1 || quizVals.length >= 1) ach.add('first-topic');
+  if (Number(quizResults?.[2]?.percentage) >= 80) ach.add('laplace-master');
   if (completedCount >= 5) ach.add('five-topics');
-  if (completedCount >= TOPICS.length) ach.add('all-topics');
-  if (state.xp >= 100) ach.add('xp-100');
-  if (state.xp >= 500) ach.add('xp-500');
+  if (quizVals.some((q) => Number(q?.percentage) === 100 || (q?.total > 0 && q?.score === q?.total))) {
+    ach.add('zero-mistakes');
+  }
+  if ((blitz.bestScore || 0) >= 80 || (blitz.bestCorrect || 0) >= 5) ach.add('blitz-champion');
   if (streakDays >= 3) ach.add('streak-3');
+  if (completedCount >= TOPICS.length) ach.add('all-topics');
+  if ((state.xp || 0) >= 100) ach.add('xp-100');
+  if ((state.xp || 0) >= 500) ach.add('xp-500');
 
   return {
     ...state,
@@ -250,8 +267,20 @@ export function unlockAchievement(badgeId) {
   });
 }
 
+export function recordDailyVisit() {
+  const today = getLocalDateStr(0);
+  const next = updateStreakAndAchievements(currentState);
+  const changed =
+    currentState.lastActiveDate !== today ||
+    next.streakDays !== currentState.streakDays ||
+    next.achievements.length !== (currentState.achievements || []).length;
+  if (changed) {
+    persistAndNotify(next);
+  }
+}
+
 export function recordBlitzResult({ score = 0, correct = 0, maxCombo = 0 }) {
-  const prev = currentState.blitzStats || { bestScore: 0, gamesPlayed: 0, bestCombo: 0 };
+  const prev = currentState.blitzStats || { bestScore: 0, bestCorrect: 0, gamesPlayed: 0, bestCombo: 0 };
   const earnedXp = Math.max(10, score);
   const ach = new Set(currentState.achievements || []);
   if (score >= 80 || correct >= 5) ach.add('blitz-champion');
@@ -262,6 +291,7 @@ export function recordBlitzResult({ score = 0, correct = 0, maxCombo = 0 }) {
     achievements: Array.from(ach),
     blitzStats: {
       bestScore: Math.max(prev.bestScore || 0, score),
+      bestCorrect: Math.max(prev.bestCorrect || 0, correct),
       gamesPlayed: (prev.gamesPlayed || 0) + 1,
       bestCombo: Math.max(prev.bestCombo || 0, maxCombo),
       lastPlayedAt: new Date().toISOString(),

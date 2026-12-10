@@ -19,6 +19,7 @@ import { getTopicById } from './data/topics';
 import { TOPIC_COMPONENTS } from './topics';
 import { useLanguage } from './context/LanguageContext';
 import { safeGetItem, safeSetItem } from './utils/safeStorage';
+import { recordDailyVisit } from './utils/progressStore';
 
 const FloatingAiTutor = lazy(() => import('./components/FloatingAiTutor'));
 const CalculatorHubPage = lazy(() => import('./pages/CalculatorHubPage'));
@@ -123,6 +124,10 @@ export default function App() {
   const [pwaNotice, setPwaNotice] = useState('');
 
   const { t } = useLanguage();
+
+  useEffect(() => {
+    recordDailyVisit();
+  }, []);
 
   const handleSplashFinish = () => {
     setShowSplash(false);
@@ -344,7 +349,10 @@ export default function App() {
                 ) : activeView === 'board' ? (
                   <WhiteboardPage projectorMode={projectorMode} />
                 ) : activeView === 'arena' ? (
-                  <CompetitionPage />
+                  <CompetitionPage
+                    onSelectTopic={handleSelectTopic}
+                    onNavigateView={handleNavigateView}
+                  />
                 ) : activeView === 'lab' ? (
                   <ResearchLabPage projectorMode={projectorMode} />
                 ) : activeView === 'analytics' ? (
