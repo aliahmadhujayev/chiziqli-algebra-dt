@@ -14,11 +14,14 @@ const ALLOWED_MODELS = new Set([
 const DEFAULT_MODEL = 'claude-sonnet-4-20250514';
 
 const ALLOWED_GEMINI_MODELS = new Set([
+  'gemini-3.5-flash-lite',
+  'gemini-3.5-flash',
+  'gemini-3.8-flash',
   'gemini-2.5-flash',
   'gemini-2.5-pro',
   'gemini-2.0-flash',
 ]);
-const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
 // Oddiy IP bo'yicha daqiqalik limit (DDoS va kvotani himoyalash)
 const rateBuckets = new Map();
@@ -230,7 +233,6 @@ export default async function handler(req, res) {
             },
             contents,
             generationConfig: {
-              temperature: 0.3,
               maxOutputTokens: 2048,
             },
           }),
