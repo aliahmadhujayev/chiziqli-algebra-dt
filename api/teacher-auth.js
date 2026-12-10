@@ -358,6 +358,12 @@ export default async function handler(req, res) {
         nextTimestamps[taskUid] = new Date().toLocaleDateString('uz-UZ');
       }
 
+      const verifiedSectionCount = nextVerified.filter((id) =>
+        /^topic-(1[0-7]|[1-9])$/.test(String(id)),
+      ).length;
+      const computedScore =
+        verifiedSectionCount >= 17 ? 10 : (verifiedSectionCount * 10) / 17;
+
       const nextProgress = {
         ...prevProgress,
         independentWork: {
@@ -365,6 +371,7 @@ export default async function handler(req, res) {
           verifiedIds: nextVerified,
           xpClaimedIds: nextClaimed,
           timestamps: nextTimestamps,
+          score: computedScore,
         },
       };
 
