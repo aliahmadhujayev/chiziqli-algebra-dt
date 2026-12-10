@@ -159,7 +159,15 @@ function loadLegacyExerciseAnswers() {
     : {};
 }
 
-export default function MustaqilIshPage({ projectorMode = false }) {
+function getStudentParamFromHash() {
+  if (typeof window === 'undefined') return '';
+  const rawHash = window.location.hash.replace(/^#/, '');
+  const [, queryPart = ''] = rawHash.split('?');
+  if (!queryPart) return '';
+  return new URLSearchParams(queryPart).get('student') || '';
+}
+
+export default function MustaqilIshPage({ projectorMode = false, initialStudentId = '' }) {
   const { lang } = useLanguage();
   const { profile, isTeacher, teacherToken } = useAuth();
   const progress = useProgress();
@@ -170,20 +178,31 @@ export default function MustaqilIshPage({ projectorMode = false }) {
   );
 
   const [studentsList, setStudentsList] = useState([]);
-  const [selectedStudentId, setSelectedStudentId] = useState('local');
+  const [studentsLoading, setStudentsLoading] = useState(false);
+  const [selectedStudentId, setSelectedStudentId] = useState(
+    () => initialStudentId || getStudentParamFromHash() || 'local',
+  );
   const [verifyingUid, setVerifyingUid] = useState(null);
   const [teacherActionError, setTeacherActionError] = useState('');
+
+  useEffect(() => {
+    if (initialStudentId) {
+      setSelectedStudentId(initialStudentId);
+    }
+  }, [initialStudentId]);
 
   useEffect(() => {
     let cancelled = false;
     if (!isTeacher || !teacherToken) {
       setStudentsList([]);
+      setStudentsLoading(false);
       setSelectedStudentId('local');
       return () => {
         cancelled = true;
       };
     }
 
+    setStudentsLoading(true);
     fetch('/api/teacher-auth', {
       method: 'POST',
       headers: {
@@ -198,7 +217,10 @@ export default function MustaqilIshPage({ projectorMode = false }) {
           setStudentsList(data.students);
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setStudentsLoading(false);
+      });
 
     return () => {
       cancelled = true;
@@ -615,7 +637,14 @@ export default function MustaqilIshPage({ projectorMode = false }) {
             </span>
             <select
               value={selectedStudentId}
-              onChange={(e) => setSelectedStudentId(e.target.value)}
+              onChange={(e) => {
+                const nextId = e.target.value;
+                setSelectedStudentId(nextId);
+                window.location.hash =
+                  nextId && nextId !== 'local'
+                    ? `mustaqil-ish?student=${encodeURIComponent(nextId)}`
+                    : 'mustaqil-ish';
+              }}
               className="rounded-xl border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm font-semibold text-slate-900 dark:text-slate-100"
             >
               <option value="local">{L.localProfileLabel}</option>
@@ -625,7 +654,9 @@ export default function MustaqilIshPage({ projectorMode = false }) {
                 const verifiedCnt = Array.isArray(
                   st.progress?.independentWork?.verifiedIds,
                 )
-                  ? st.progress.independentWork.verifiedIds.length
+                  ? st.progress.independentWork.verifiedIds.filter((id) =>
+                      /^topic-(1[0-7]|[1-9])$/.test(String(id)),
+                    ).length
                   : 0;
                 return (
                   <option key={st.id} value={st.id}>
@@ -634,6 +665,11 @@ export default function MustaqilIshPage({ projectorMode = false }) {
                 );
               })}
             </select>
+            {studentsLoading && selectedStudentId !== 'local' && !selectedRemoteStudent && (
+              <span className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+                Talaba ishlari yuklanmoqda...
+              </span>
+            )}
           </div>
           {teacherActionError && (
             <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">

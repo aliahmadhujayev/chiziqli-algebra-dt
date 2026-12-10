@@ -104,6 +104,14 @@ function getInitialViewFromHash() {
   return 'home';
 }
 
+function getStudentIdFromHash() {
+  const rawHash = window.location.hash.replace(/^#/, '');
+  const [, queryPart = ''] = rawHash.split('?');
+  if (!queryPart) return 'local';
+  const params = new URLSearchParams(queryPart);
+  return params.get('student') || 'local';
+}
+
 function getInitialDarkMode() {
   const saved = safeGetItem('chiziqli-algebra-theme');
   if (saved === 'dark') return true;
@@ -113,6 +121,7 @@ function getInitialDarkMode() {
 
 export default function App() {
   const [activeView, setActiveView] = useState(getInitialViewFromHash);
+  const [inspectStudentId, setInspectStudentId] = useState(getStudentIdFromHash);
   const [projectorMode, setProjectorMode] = useState(false);
   const [darkMode, setDarkMode] = useState(getInitialDarkMode);
   const [showSplash, setShowSplash] = useState(true);
@@ -165,6 +174,7 @@ export default function App() {
   useEffect(() => {
     const onHashChange = () => {
       setActiveView(getInitialViewFromHash());
+      setInspectStudentId(getStudentIdFromHash());
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -243,8 +253,22 @@ export default function App() {
       handleSelectHome();
       return;
     }
+    if (viewId === 'independent-work') {
+      setInspectStudentId('local');
+    }
     setActiveView(viewId);
     window.location.hash = meta.hash;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenStudentIndependentWork = (studentId) => {
+    const targetId = studentId || 'local';
+    setInspectStudentId(targetId);
+    setActiveView('independent-work');
+    window.location.hash =
+      targetId && targetId !== 'local'
+        ? `mustaqil-ish?student=${encodeURIComponent(targetId)}`
+        : 'mustaqil-ish';
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -372,9 +396,15 @@ export default function App() {
                 ) : activeView === 'lab' ? (
                   <ResearchLabPage projectorMode={projectorMode} />
                 ) : activeView === 'independent-work' ? (
-                  <MustaqilIshPage projectorMode={projectorMode} />
+                  <MustaqilIshPage
+                    projectorMode={projectorMode}
+                    initialStudentId={inspectStudentId}
+                  />
                 ) : activeView === 'analytics' ? (
-                  <AnalyticsPage onSelectTopic={handleSelectTopic} />
+                  <AnalyticsPage
+                    onSelectTopic={handleSelectTopic}
+                    onOpenStudentWork={handleOpenStudentIndependentWork}
+                  />
                 ) : extraMeta ? (
                   <SectionPlaceholderPage
                     viewId={activeView}

@@ -13,6 +13,7 @@ import {
   KeyRound,
   LogOut,
   Sparkles,
+  ClipboardList,
 } from 'lucide-react';
 import { TOPICS, getTopicNumber } from '../data/topics';
 import { RichMath } from '../components/MathTex';
@@ -36,7 +37,7 @@ function escapeCsvCell(val) {
   return s;
 }
 
-export default function AnalyticsPage({ onSelectTopic }) {
+export default function AnalyticsPage({ onSelectTopic, onOpenStudentWork }) {
   const progress = useProgress();
   const {
     isTeacher,
@@ -84,6 +85,17 @@ export default function AnalyticsPage({ onSelectTopic }) {
         row.completed_topics && typeof row.completed_topics === 'object' && !Array.isArray(row.completed_topics)
           ? row.completed_topics
           : {};
+      const indep =
+        prog.independentWork && typeof prog.independentWork === 'object' && !Array.isArray(prog.independentWork)
+          ? prog.independentWork
+          : {};
+      const indepVerified = Array.isArray(indep.verifiedIds)
+        ? indep.verifiedIds.filter((id) => /^topic-(1[0-7]|[1-9])$/.test(String(id))).length
+        : 0;
+      const indepAnswered =
+        indep.exerciseAnswers && typeof indep.exerciseAnswers === 'object'
+          ? Object.values(indep.exerciseAnswers).filter((v) => String(v || '').trim()).length
+          : 0;
       return {
         id: row.id,
         name: row.display_name || row.full_name || row.name || row.email || 'Talaba',
@@ -94,6 +106,8 @@ export default function AnalyticsPage({ onSelectTopic }) {
         currentTopicId: prog.currentTopicId || row.current_topic_id || null,
         weakConcept: firstMistake?.conceptTag || firstMistake?.topicTitle || 'Aniqlanmagan',
         mistakes: mistakesList,
+        indepVerified,
+        indepAnswered,
       };
     });
 
@@ -904,15 +918,31 @@ export default function AnalyticsPage({ onSelectTopic }) {
                               </button>
                             </div>
                           ) : (
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteId(st.id)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/50"
-                              title="Talabani o'chirish"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                              <span>O&apos;chirish</span>
-                            </button>
+                            <div className="inline-flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => onOpenStudentWork?.(st.id)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200 dark:hover:bg-indigo-900/60"
+                                title="Talabaning yechgan mustaqil ishini ko'rish"
+                              >
+                                <ClipboardList className="h-3.5 w-3.5" />
+                                <span>Mustaqil ish</span>
+                                {(st.indepVerified > 0 || st.indepAnswered > 0) && (
+                                  <span className="rounded bg-indigo-600/15 px-1.5 py-0.5 text-[10px] font-extrabold text-indigo-800 dark:bg-indigo-400/20 dark:text-indigo-200">
+                                    {st.indepVerified > 0 ? `${st.indepVerified}/17` : `${st.indepAnswered}`}
+                                  </span>
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(st.id)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/50"
+                                title="Talabani o'chirish"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                                <span>O&apos;chirish</span>
+                              </button>
+                            </div>
                           )}
                         </td>
                       </tr>
