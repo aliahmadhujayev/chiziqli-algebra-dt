@@ -122,8 +122,8 @@ export default function SplashScreen({ onFinish }) {
       </div>
 
       {/* Yuqori Universitet & Kafedra Badge */}
-      <div className="animate-splash-fade-up relative z-10 px-6 py-2.5 rounded-full bg-slate-900/75 border border-cyan-300/35 shadow-[0_0_24px_rgba(34,211,238,0.2)] text-center max-w-2xl">
-        <span className="text-xs sm:text-sm md:text-base font-semibold tracking-wide text-slate-100">
+      <div className="animate-splash-fade-up relative z-10 px-3.5 py-2 sm:px-6 sm:py-2.5 rounded-2xl sm:rounded-full bg-slate-900/75 border border-cyan-300/35 shadow-[0_0_24px_rgba(34,211,238,0.2)] text-center max-w-2xl">
+        <span className="text-[11px] sm:text-sm md:text-base font-semibold tracking-wide text-slate-100 leading-snug">
           QO&apos;QON UNIVERSITETI • Raqamli texnologiyalar va matematika kafedrasi
         </span>
       </div>

@@ -130,6 +130,7 @@ function getInitialDarkMode() {
 export default function App() {
   const [activeView, setActiveView] = useState(getInitialViewFromHash);
   const [inspectStudentId, setInspectStudentId] = useState(getStudentIdFromHash);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [projectorMode, setProjectorMode] = useState(false);
   const [darkMode, setDarkMode] = useState(getInitialDarkMode);
   const [showSplash, setShowSplash] = useState(true);
@@ -183,9 +184,17 @@ export default function App() {
     const onHashChange = () => {
       setActiveView(getInitialViewFromHash());
       setInspectStudentId(getStudentIdFromHash());
+      setMobileSidebarOpen(false);
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setMobileSidebarOpen(false);
     };
     window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('hashchange', onHashChange);
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, []);
 
   // Online / Offline va PWA beforeinstallprompt hodisalarini kuzatish
@@ -353,6 +362,8 @@ export default function App() {
           onSelectTopic={handleSelectTopic}
           onNavigateView={handleNavigateView}
           projectorMode={projectorMode}
+          mobileOpen={mobileSidebarOpen}
+          onCloseMobile={() => setMobileSidebarOpen(false)}
         />
 
         {/* O'ng taraf: Yuqori panel + Asosiy dars maydoni */}
@@ -362,6 +373,7 @@ export default function App() {
             isHome={isHome}
             isTopicView={isTopicView}
             onSelectHome={handleSelectHome}
+            onOpenMobileMenu={() => setMobileSidebarOpen(true)}
             onOpenSearch={() => setSearchOpen(true)}
             projectorMode={projectorMode}
             onToggleProjector={() => setProjectorMode((prev) => !prev)}
@@ -381,7 +393,7 @@ export default function App() {
             </div>
           )}
 
-          <main className="min-w-0 flex-1 overflow-x-hidden px-6 py-6 lg:px-8 xl:px-10 lg:py-8">
+          <main className="min-w-0 flex-1 overflow-x-hidden px-3 py-4 sm:px-6 sm:py-6 lg:px-8 xl:px-10 lg:py-8">
             <div className={`lesson-surface mx-auto w-full ${projectorMode ? 'max-w-[1840px]' : 'max-w-[1600px]'}`}>
               <ErrorBoundary onReset={handleSelectHome}>
                 <Suspense fallback={<PageLoader />}>

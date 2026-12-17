@@ -11,6 +11,7 @@ import {
   ClipboardList,
   Newspaper,
   BarChart3,
+  X,
 } from 'lucide-react';
 import { SECTIONS, TOPICS } from '../data/topics';
 import StatusBadge from './StatusBadge';
@@ -34,6 +35,8 @@ export default function Sidebar({
   onSelectTopic,
   onNavigateView,
   projectorMode,
+  mobileOpen = false,
+  onCloseMobile = () => {},
 }) {
   const { t } = useLanguage();
 
@@ -47,19 +50,31 @@ export default function Sidebar({
     } else {
       onNavigateView(viewId);
     }
+    onCloseMobile();
   };
 
   const handleTopicClick = (topicId) => {
     onSelectTopic(topicId);
+    onCloseMobile();
   };
 
   return (
-    <aside
-      className="print:hidden sticky top-0 flex h-screen w-72 shrink-0 flex-col border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 xl:w-80"
-      aria-label="Asosiy navigatsiya menyusi"
-    >
+    <>
+      {mobileOpen && (
+        <div
+          onClick={onCloseMobile}
+          className="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-xs lg:hidden"
+          aria-hidden="true"
+        />
+      )}
+      <aside
+        className={`print:hidden fixed inset-y-0 left-0 z-50 flex h-screen w-72 max-w-[85vw] shrink-0 flex-col border-r border-slate-200 bg-white transition-transform duration-200 ease-out dark:border-slate-800 dark:bg-slate-900 lg:sticky lg:top-0 lg:z-auto lg:w-72 lg:translate-x-0 xl:w-80 ${
+          mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
+        }`}
+        aria-label="Asosiy navigatsiya menyusi"
+      >
       {/* Tepasida sarlavha */}
-      <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+      <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3.5 sm:px-5 sm:py-4 dark:border-slate-800">
         <button
           type="button"
           onClick={() => handleNavClick('home')}
@@ -76,6 +91,15 @@ export default function Sidebar({
               {t('app.brandSubtitle', 'Interaktiv vizual darslik')}
             </p>
           </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={onCloseMobile}
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 lg:hidden"
+          aria-label="Menyuni yopish"
+        >
+          <X className="h-4 w-4" />
         </button>
       </div>
 
@@ -184,5 +208,6 @@ export default function Sidebar({
         </p>
       </div>
     </aside>
+    </>
   );
 }

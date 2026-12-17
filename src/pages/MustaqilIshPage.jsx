@@ -581,41 +581,41 @@ export default function MustaqilIshPage({ projectorMode = false, initialStudentI
       </div>
 
       {/* Hero Header Card */}
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-gradient-to-br from-indigo-950 via-slate-900 to-cyan-950 text-white p-6 md:p-7 shadow-lg print:hidden">
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6">
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-gradient-to-br from-indigo-950 via-slate-900 to-cyan-950 text-white p-4 sm:p-6 md:p-7 shadow-lg print:hidden">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 sm:gap-6">
           <div className="space-y-2 max-w-3xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-xs font-semibold tracking-wider">
-              <ClipboardList className="w-3.5 h-3.5" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-[11px] sm:text-xs font-semibold tracking-wider">
+              <ClipboardList className="w-3.5 h-3.5 shrink-0" />
               {L.badge}
             </div>
             <h2
               className={`font-extrabold tracking-tight ${
-                projectorMode ? 'text-3xl md:text-4xl' : 'text-2xl md:text-3xl'
+                projectorMode ? 'text-3xl md:text-4xl' : 'text-xl sm:text-2xl md:text-3xl'
               }`}
             >
               {L.title}
             </h2>
-            <p className="text-sm md:text-base text-slate-300 leading-relaxed">
+            <p className="text-xs sm:text-sm md:text-base text-slate-300 leading-relaxed">
               {L.subtitle}
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-3 shrink-0">
-            <div className="rounded-xl bg-white/10 backdrop-blur border border-white/15 px-4 py-3 text-center">
-              <div className="text-xs text-slate-300">{L.completed}</div>
-              <div className="text-2xl font-extrabold text-emerald-300 mt-0.5">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 shrink-0">
+            <div className="rounded-xl bg-white/10 backdrop-blur border border-white/15 px-2.5 py-2.5 sm:px-4 sm:py-3 text-center">
+              <div className="text-[11px] sm:text-xs text-slate-300">{L.completed}</div>
+              <div className="text-xl sm:text-2xl font-extrabold text-emerald-300 mt-0.5">
                 {verifiedSectionCount}/{TOTAL_SECTIONS}
               </div>
             </div>
-            <div className="rounded-xl bg-white/10 backdrop-blur border border-white/15 px-4 py-3 text-center">
-              <div className="text-xs text-slate-300">{L.progressPct}</div>
-              <div className="text-2xl font-extrabold text-cyan-300 mt-0.5">
+            <div className="rounded-xl bg-white/10 backdrop-blur border border-white/15 px-2.5 py-2.5 sm:px-4 sm:py-3 text-center">
+              <div className="text-[11px] sm:text-xs text-slate-300">{L.progressPct}</div>
+              <div className="text-xl sm:text-2xl font-extrabold text-cyan-300 mt-0.5">
                 {completionPct}%
               </div>
             </div>
-            <div className="rounded-xl bg-white/10 backdrop-blur border border-white/15 px-4 py-3 text-center">
-              <div className="text-xs text-slate-300">{L.earnedScore}</div>
-              <div className="text-2xl font-extrabold text-amber-300 mt-0.5">
+            <div className="rounded-xl bg-white/10 backdrop-blur border border-white/15 px-2.5 py-2.5 sm:px-4 sm:py-3 text-center">
+              <div className="text-[11px] sm:text-xs text-slate-300">{L.earnedScore}</div>
+              <div className="text-xl sm:text-2xl font-extrabold text-amber-300 mt-0.5">
                 {compactScore} / 10
               </div>
             </div>
@@ -808,14 +808,14 @@ export default function MustaqilIshPage({ projectorMode = false, initialStudentI
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
+          <div className="relative flex-1 sm:flex-initial">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={L.searchPlaceholder}
-              className="pl-9 pr-3 py-1.5 w-64 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="pl-9 pr-3 py-1.5 w-full sm:w-64 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
           <select
@@ -886,7 +886,7 @@ export default function MustaqilIshPage({ projectorMode = false, initialStudentI
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-9 gap-2">
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-9 gap-2">
           {TOPICS.map((tp) => {
             const secUid = `topic-${tp.id}`;
             const secVerified = workState.verifiedIds.includes(secUid);

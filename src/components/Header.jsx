@@ -11,6 +11,7 @@ import {
   UserCheck,
   GraduationCap,
   LogIn,
+  Menu,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
@@ -21,6 +22,7 @@ export default function Header({
   isHome,
   isTopicView,
   onSelectHome,
+  onOpenMobileMenu,
   onOpenSearch,
   projectorMode,
   onToggleProjector,
@@ -43,9 +45,20 @@ export default function Header({
 
   return (
     <header className="print:hidden sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
-      <div className="flex min-h-16 items-center justify-between gap-4 px-6 lg:px-8 py-2">
-        {/* Chap qism: proyektorda bosh sahifa tugmasi + joriy bo'lim/mavzu nomi */}
-        <div className="flex min-w-0 items-center gap-3">
+      <div className="flex flex-col gap-2 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6 lg:px-8">
+        {/* Chap qism: mobil menyu tugmasi + proyektorda bosh sahifa + joriy bo'lim/mavzu nomi */}
+        <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+          {!projectorMode && (
+            <button
+              type="button"
+              onClick={onOpenMobileMenu}
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 lg:hidden"
+              aria-label="Menyuni ochish"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+          )}
+
           {projectorMode && !isHome && (
             <button
               type="button"
@@ -58,8 +71,8 @@ export default function Header({
             </button>
           )}
 
-          <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
               {isHome
                 ? t('header.mainPanel', 'Asosiy panel')
                 : isTopicView
@@ -67,7 +80,7 @@ export default function Header({
                   : t('header.currentSection', "Joriy bo'lim")}
             </p>
             <h2
-              className={`truncate font-bold text-slate-900 dark:text-white ${
+              className={`truncate font-bold leading-snug text-slate-900 dark:text-white ${
                 projectorMode ? 'text-xl sm:text-2xl' : 'text-sm sm:text-lg'
               }`}
               title={currentTitle}
@@ -78,7 +91,7 @@ export default function Header({
         </div>
 
         {/* O'ng qism: Qidiruv (Ctrl+K) + Online/Offline + PWA + Rol + UZ/RU/EN + Proyektor + Tema */}
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-slate-100 pt-1.5 dark:border-slate-800 sm:justify-end sm:gap-2 sm:border-0 sm:pt-0">
           {/* Tezkor qidiruv Ctrl+K */}
           <button
             type="button"
@@ -170,12 +183,12 @@ export default function Header({
             ))}
           </div>
 
-          {/* Proyektor rejimi */}
+          {/* Proyektor rejimi (faqat planshet/kompyuterda) */}
           <button
             type="button"
             onClick={onToggleProjector}
             aria-pressed={projectorMode}
-            className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition-all sm:px-3 ${
+            className={`hidden md:inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition-all sm:px-3 ${
               projectorMode
                 ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 dark:border-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-600'
                 : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700'

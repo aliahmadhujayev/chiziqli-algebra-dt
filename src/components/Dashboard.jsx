@@ -57,9 +57,9 @@ export default function Dashboard({ onSelectTopic, projectorMode }) {
   const recommendedTopic = weakTopic || nextUnfinished || TOPICS[0];
 
   return (
-    <div className="lesson-surface space-y-8">
+    <div className="lesson-surface space-y-5 sm:space-y-8">
       {/* Individual ta'lim paneli */}
-      <section className="rounded-2xl border border-indigo-200/80 bg-gradient-to-r from-indigo-50/90 via-white to-emerald-50/60 p-5 shadow-sm dark:border-indigo-900/60 dark:from-indigo-950/40 dark:via-slate-900 dark:to-emerald-950/20 sm:p-6">
+      <section className="rounded-2xl border border-indigo-200/80 bg-gradient-to-r from-indigo-50/90 via-white to-emerald-50/60 p-4 shadow-sm dark:border-indigo-900/60 dark:from-indigo-950/40 dark:via-slate-900 dark:to-emerald-950/20 sm:p-6">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex-1 space-y-3">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -133,46 +133,46 @@ export default function Dashboard({ onSelectTopic, projectorMode }) {
         </div>
       </section>
       {/* Fan haqida qisqa ma'lumot */}
-      <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8">
-        <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="max-w-3xl space-y-3">
-            <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-indigo-700 dark:border-indigo-800/70 dark:bg-indigo-950/60 dark:text-indigo-300">
+      <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+        <div className="relative z-10 flex flex-col gap-5 sm:gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-3xl space-y-2.5 sm:space-y-3">
+            <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-indigo-700 dark:border-indigo-800/70 dark:bg-indigo-950/60 dark:text-indigo-300">
               <BookOpen className="h-3.5 w-3.5" />
               <span>{t('app.platformBadge', "O'quv platformasi")}</span>
             </div>
 
-            <h1 className="lesson-title text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl lg:text-4xl">
+            <h1 className="lesson-title text-xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl lg:text-4xl">
               {t('app.heroTitle', 'Chiziqli algebra va differensial tenglamalar')}
             </h1>
 
-            <p className="lesson-subtitle text-base leading-relaxed text-slate-600 dark:text-slate-300 sm:text-lg">
+            <p className="lesson-subtitle text-sm leading-relaxed text-slate-600 dark:text-slate-300 sm:text-lg">
               {t('app.heroSubtitle')}
             </p>
           </div>
 
           {/* Qisqa statistika */}
-          <div className="grid shrink-0 grid-cols-3 gap-3 sm:gap-4">
-            <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-center dark:border-slate-800 dark:bg-slate-800/60">
-              <p className="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400">
+          <div className="grid shrink-0 grid-cols-3 gap-2 sm:gap-4">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 px-2 py-2.5 text-center dark:border-slate-800 dark:bg-slate-800/60 sm:px-4 sm:py-3">
+              <p className="text-xl sm:text-2xl font-extrabold text-indigo-600 dark:text-indigo-400">
                 {TOPICS.length}
               </p>
-              <p className="mt-0.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <p className="mt-0.5 text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300">
                 {t('app.totalTopics', 'Jami mavzu')}
               </p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-center dark:border-slate-800 dark:bg-slate-800/60">
-              <p className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 px-2 py-2.5 text-center dark:border-slate-800 dark:bg-slate-800/60 sm:px-4 sm:py-3">
+              <p className="text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
                 {SECTIONS.length}
               </p>
-              <p className="mt-0.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <p className="mt-0.5 text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300">
                 {t('app.mainSections', "Asosiy bo'lim")}
               </p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-center dark:border-slate-800 dark:bg-slate-800/60">
-              <p className="text-2xl font-extrabold text-slate-900 dark:text-white">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 px-2 py-2.5 text-center dark:border-slate-800 dark:bg-slate-800/60 sm:px-4 sm:py-3">
+              <p className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
                 {readyCount}
               </p>
-              <p className="mt-0.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <p className="mt-0.5 text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300">
                 {t('app.readyLessons', 'Tayyor dars')}
               </p>
             </div>
@@ -181,38 +181,38 @@ export default function Dashboard({ onSelectTopic, projectorMode }) {
 
         {/* O'quv bosqichlari haqida qisqa eslatma */}
         <div
-          className={`mt-6 grid grid-cols-1 gap-2.5 border-t border-slate-200 pt-6 dark:border-slate-800 sm:grid-cols-2 lg:grid-cols-3 ${
+          className={`mt-5 grid grid-cols-2 gap-2 border-t border-slate-200 pt-5 dark:border-slate-800 sm:mt-6 sm:pt-6 sm:gap-2.5 lg:grid-cols-3 ${
             aiTabEnabled ? 'xl:grid-cols-5' : 'xl:grid-cols-4'
           }`}
         >
-          <div className="flex items-center gap-2.5 rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-slate-800/50">
+          <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-2.5 py-2 dark:bg-slate-800/50 sm:gap-2.5 sm:px-3 sm:py-2.5">
             <BookOpen className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
-            <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+            <span className="text-[11px] sm:text-xs font-bold leading-snug text-slate-800 dark:text-slate-200">
               {t('topicLayout.tabExplanation', '1. Nazariya & Video')}
             </span>
           </div>
-          <div className="flex items-center gap-2.5 rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-slate-800/50">
+          <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-2.5 py-2 dark:bg-slate-800/50 sm:gap-2.5 sm:px-3 sm:py-2.5">
             <Box className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
-            <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+            <span className="text-[11px] sm:text-xs font-bold leading-snug text-slate-800 dark:text-slate-200">
               {t('topicLayout.tabVisual', '2. 2D / 3D Laboratoriya')}
             </span>
           </div>
-          <div className="flex items-center gap-2.5 rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-slate-800/50">
+          <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-2.5 py-2 dark:bg-slate-800/50 sm:gap-2.5 sm:px-3 sm:py-2.5">
             <Calculator className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-            <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+            <span className="text-[11px] sm:text-xs font-bold leading-snug text-slate-800 dark:text-slate-200">
               {t('topicLayout.tabPractice', '3. Masalalar & Generator')}
             </span>
           </div>
-          <div className="flex items-center gap-2.5 rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-slate-800/50">
+          <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-2.5 py-2 dark:bg-slate-800/50 sm:gap-2.5 sm:px-3 sm:py-2.5">
             <CheckSquare className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-            <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+            <span className="text-[11px] sm:text-xs font-bold leading-snug text-slate-800 dark:text-slate-200">
               {t('topicLayout.tabQuiz', '4. Test & Diagnostika')}
             </span>
           </div>
           {aiTabEnabled && (
-            <div className="flex items-center gap-2.5 rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-slate-800/50">
+            <div className="col-span-2 sm:col-span-1 flex items-center gap-2 rounded-xl bg-slate-50 px-2.5 py-2 dark:bg-slate-800/50 sm:gap-2.5 sm:px-3 sm:py-2.5">
               <Sparkles className="h-4 w-4 shrink-0 text-violet-600 dark:text-violet-400" />
-              <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+              <span className="text-[11px] sm:text-xs font-bold leading-snug text-slate-800 dark:text-slate-200">
                 {t('topicLayout.tabAi', '5. ✨ AI Ustoz (Kalkulyator)')}
               </span>
             </div>
@@ -221,7 +221,7 @@ export default function Dashboard({ onSelectTopic, projectorMode }) {
       </section>
 
       {/* 2 ta bo'lim bo'yicha kartochkalar */}
-      <div className="space-y-8">
+      <div className="space-y-5 sm:space-y-8">
         {SECTIONS.map((section) => {
           const sectionTopics = TOPICS.filter((topic) => topic.sectionId === section.id);
           const isAlgebra = section.number === 1;
@@ -230,7 +230,7 @@ export default function Dashboard({ onSelectTopic, projectorMode }) {
           return (
             <section
               key={section.id}
-              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-7"
+              className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-7"
             >
               {/* Bo'lim sarlavhasi */}
               <div className="mb-6 flex flex-col gap-3 border-b border-slate-200 pb-5 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">

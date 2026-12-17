@@ -346,7 +346,7 @@ export default function FloatingAiTutor({
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className={`group print:hidden fixed right-4 bottom-4 z-40 flex items-center rounded-full border border-indigo-400/50 bg-slate-900/95 text-white shadow-xl backdrop-blur-md transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-indigo-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+          className={`group print:hidden fixed right-3 bottom-3 sm:right-4 sm:bottom-4 z-40 flex items-center rounded-full border border-indigo-400/50 bg-slate-900/95 text-white shadow-xl backdrop-blur-md transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-indigo-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
             projectorMode
               ? 'p-1.5 text-xs hover:pr-3.5 focus-visible:pr-3.5'
               : 'p-1.5 text-sm hover:pr-4 focus-visible:pr-4'
@@ -354,7 +354,7 @@ export default function FloatingAiTutor({
           aria-label="AI Ustozni ochish"
           title="AI Ustoz"
         >
-          <TeacherAvatar state={avatarState} size={projectorMode ? 32 : 40} />
+          <TeacherAvatar state={avatarState} size={projectorMode ? 32 : 36} />
           <div className="max-w-0 overflow-hidden whitespace-nowrap text-left opacity-0 transition-all duration-300 ease-out group-hover:ml-2.5 group-hover:max-w-[200px] group-hover:opacity-100 group-focus-visible:ml-2.5 group-focus-visible:max-w-[200px] group-focus-visible:opacity-100">
             <p className="font-extrabold leading-tight">AI Ustoz</p>
             {!projectorMode && (
@@ -367,7 +367,7 @@ export default function FloatingAiTutor({
       {/* AI Ustoz chat oynasi */}
       {isOpen && (
         <div
-          className="print:hidden fixed right-4 bottom-4 z-50 flex h-[540px] max-h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-md flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+          className="print:hidden fixed left-2 right-2 bottom-2 sm:left-auto sm:right-4 sm:bottom-4 z-50 flex h-[78vh] max-h-[540px] w-auto sm:w-full max-w-md flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
           role="dialog"
           aria-label="AI Ustoz bilan jonli suhbat"
         >

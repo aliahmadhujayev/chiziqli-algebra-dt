@@ -15,6 +15,7 @@
   body {
     margin: 0;
     min-height: 100vh;
+    overflow-x: clip;
     transition: background-color 0.2s ease, color 0.2s ease;
   }
 
@@ -118,9 +119,21 @@
   border-width: 2px;
 }
 
-/* KaTeX formulalar o'lchami va proyektor moslashuvi */
+/* KaTeX formulalar o'lchami va mobil/proyektor moslashuvi */
+.katex-block {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
 .katex-block .katex {
   font-size: 1.18em;
+}
+
+@media (max-width: 639px) {
+  .katex-block .katex {
+    font-size: 1.02em;
+  }
 }
 
 .projector-active .katex-block .katex,
@@ -130,6 +143,10 @@
 
 .katex-display {
   margin: 0.35em 0 !important;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 2px;
 }
 
 /* Maxsus skrollbar */
